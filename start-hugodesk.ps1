@@ -6,9 +6,12 @@
     .\start-hugodesk.ps1 -Site "C:\path\to\my-hugo-site"   this site, this time
     .\start-hugodesk.ps1 -Site ..\my-site -Remember        this site, and save it in hugodesk.json for next time
     .\start-hugodesk.ps1 -Browser                          in a normal browser tab instead of an app window
+    .\start-hugodesk.ps1 -EdgeWindow                       in an Edge/Chrome app window instead of the WebView2 window
   or right-click this file > "Run with PowerShell".
 
-  The app window is Microsoft Edge (or Google Chrome) without tabs and address bar, with its own profile.
+  The app window is a desktop window with Microsoft Edge WebView2 inside (hugodesk-window.ps1): no browser, tabs or
+  address bar. The first start downloads the WebView2 SDK DLLs (about 10 MB, Microsoft's NuGet package) into
+  %LOCALAPPDATA%\HugoDesk\webview2-sdk. If WebView2 can't be used, an Edge/Chrome window in app mode opens instead.
   Closing the app window stops HugoDesk (and its Hugo preview). Ctrl+C in this console window does the same.
 
   Without a website (first start), HugoDesk opens with a welcome screen to choose the website folder in File Explorer.
@@ -22,7 +25,9 @@ param(
   # Save -Site in hugodesk.json, so the next start uses it without asking
   [switch]$Remember,
   # Open HugoDesk in a normal browser tab instead of an app window
-  [switch]$Browser
+  [switch]$Browser,
+  # Use an Edge/Chrome app window instead of the WebView2 window
+  [switch]$EdgeWindow
 )
 $ErrorActionPreference = 'Stop'
 $startDir = (Get-Location).Path
@@ -59,7 +64,68 @@ function Get-FreePort([int]$from) {
   throw "No free port found between $from and $($from + 49)."
 }
 
-# ---------------------------------------------------------------- app window
+# ---------------------------------------------------------------- app window: WebView2
+# A desktop window with WebView2 inside (hugodesk-window.ps1). It needs the WebView2 SDK's DLLs: downloaded once from
+# Microsoft's NuGet package (pinned version, checked against its SHA-256) into %LOCALAPPDATA%\HugoDesk\webview2-sdk.
+# The WebView2 Runtime itself is part of Windows 11 and up-to-date Windows 10.
+$webView2Version = '1.0.4370.26'
+$webView2Sha256  = '1C0DACAC84B70109B3FD42F90C53A0BA942ABC3A87590D7A4E0CCD86E4A06CF4'
+$webView2Lib     = Join-Path $env:LOCALAPPDATA "HugoDesk\webview2-sdk\$webView2Version"
+$webView2Error   = Join-Path $env:LOCALAPPDATA 'HugoDesk\webview2-error.txt'
+function Get-WebView2Lib {
+  if (Test-Path -LiteralPath (Join-Path $webView2Lib 'ok')) { return $webView2Lib }
+  $tmp = Join-Path $env:TEMP "hugodesk-webview2-$PID.zip"
+  try {
+    Write-Host '  First start in its own window: downloading Microsoft WebView2 (about 10 MB, only once)...' -ForegroundColor Cyan
+    $ProgressPreference = 'SilentlyContinue'   # the progress bar makes Invoke-WebRequest very slow in PowerShell 5.1
+    Invoke-WebRequest -UseBasicParsing -OutFile $tmp -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$webView2Version/microsoft.web.webview2.$webView2Version.nupkg"
+    if ((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $webView2Sha256) { throw 'the downloaded file is not the expected one' }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($tmp)
+    try {
+      foreach ($entry in $zip.Entries) {
+        $dest = if ($entry.FullName -match '^lib/net462/(Microsoft\.Web\.WebView2\.(Core|WinForms)\.dll)$') { Join-Path $webView2Lib $Matches[1] }
+                elseif ($entry.FullName -match '^runtimes/win-(x64|x86|arm64)/native/WebView2Loader\.dll$') { Join-Path $webView2Lib "$($Matches[1])\WebView2Loader.dll" }
+        if (-not $dest) { continue }
+        New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $dest, $true)
+      }
+    } finally { $zip.Dispose() }
+    Set-Content -LiteralPath (Join-Path $webView2Lib 'ok') -Value $webView2Version
+    return $webView2Lib
+  } catch {
+    Write-Host "  Could not set up WebView2 ($($_.Exception.Message)): using an Edge/Chrome app window instead." -ForegroundColor Yellow
+    return $null
+  } finally {
+    Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
+  }
+}
+function Write-WebView2Failure($p) {
+  $why = if (Test-Path -LiteralPath $webView2Error) { (Get-Content -LiteralPath $webView2Error -Raw).Trim() } else { "exit code $($p.ExitCode)" }
+  Write-Host "  The WebView2 window could not open ($why): using an Edge/Chrome app window instead." -ForegroundColor Yellow
+}
+function Open-WebView2Window([string]$u) {
+  # Returns the window's process, or $null when WebView2 can't be used here
+  $lib = Get-WebView2Lib
+  if (-not $lib) { return $null }
+  # Always Windows PowerShell 5.1 (also when this script runs in PowerShell 7): it loads the SDK's .NET Framework DLLs
+  $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  $p = Start-Process -FilePath $ps -PassThru -WindowStyle Hidden -ArgumentList @(
+    '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
+    '-File', "`"$PSScriptRoot\hugodesk-window.ps1`"", '-Url', $u, '-Lib', "`"$lib`"", '-Icon', "`"$PSScriptRoot\public\img\hugodesk-icon.png`"")
+  $null = $p.Handle   # to read its exit code later
+  # Wait until the window shows (up to 15 s), or until it gives up (exit code 3: no WebView2 here)
+  for ($i = 0; $i -lt 60 -and -not $p.HasExited; $i++) {
+    $p.Refresh()
+    if ($p.MainWindowHandle -ne [IntPtr]::Zero) { return $p }
+    Start-Sleep -Milliseconds 250
+  }
+  if (-not $p.HasExited) { return $p }
+  Write-WebView2Failure $p
+  return $null
+}
+
+# ---------------------------------------------------------------- app window: Edge/Chrome (when WebView2 can't be used)
 # Its own Edge/Chrome profile: the window is a separate process (so we notice when it closes), and its size
 # and HugoDesk's own settings (light/dark, autosave…) are remembered between starts.
 $windowProfile = Join-Path $env:LOCALAPPDATA 'HugoDesk\app-window'
@@ -70,13 +136,23 @@ function Find-AppBrowser {
     "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") |
     Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 }
-function Open-HugoDeskWindow([string]$u) {
-  # Returns the window's process, or $null when it was opened as a normal browser tab
-  $exe = if ($Browser) { $null } else { Find-AppBrowser }
+function Open-BrowserAppWindow([string]$u) {
+  # Returns @{ Kind = 'app' }, or $null when it was opened as a normal browser tab (no Edge or Chrome found)
+  $exe = Find-AppBrowser
   if (-not $exe) { Start-Process $u; return $null }
   New-Item -ItemType Directory -Force -Path $windowProfile | Out-Null
-  return Start-Process -FilePath $exe -PassThru -ArgumentList @(
+  $null = Start-Process -FilePath $exe -PassThru -ArgumentList @(
     "--app=$u", "--user-data-dir=`"$windowProfile`"", '--window-size=1440,920', '--no-first-run', '--no-default-browser-check')
+  return [pscustomobject]@{ Kind = 'app'; Process = $null }
+}
+function Open-HugoDeskWindow([string]$u) {
+  # Returns @{ Kind = 'webview2' | 'app'; Process }, or $null when it was opened as a normal browser tab
+  if ($Browser) { Start-Process $u; return $null }
+  if (-not $EdgeWindow) {
+    $p = Open-WebView2Window $u
+    if ($p) { return [pscustomobject]@{ Kind = 'webview2'; Process = $p } }
+  }
+  return Open-BrowserAppWindow $u
 }
 function Test-HugoDeskWindowOpen {
   # Edge's first process hands the window to another one and exits, so look for any browser process using
@@ -174,6 +250,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'node_modules'))) {
 # ---------------------------------------------------------------- start
 Write-Host "Starting HugoDesk on $url" -ForegroundColor Green
 # The server runs in this console window (its messages stay visible here)
+$window = $null
 $server = Start-Process -FilePath $node.Source -ArgumentList 'server.js' -NoNewWindow -PassThru
 $null = $server.Handle   # without this, PowerShell can't read the exit code later
 try {
@@ -188,7 +265,18 @@ try {
   }
 
   $window = Open-HugoDeskWindow $url
-  if ($window) {
+  if ($window -and $window.Kind -eq 'webview2') {
+    Write-Host 'HugoDesk is open in its own window. Close that window (or press Ctrl+C here) to stop HugoDesk.' -ForegroundColor Green
+    while (-not $server.HasExited -and -not $window.Process.HasExited) { Start-Sleep -Milliseconds 500 }
+    if (-not $server.HasExited -and $window.Process.ExitCode -eq 3) {
+      # WebView2 failed after the window appeared: carry on in an Edge/Chrome app window
+      Write-WebView2Failure $window.Process
+      $window = Open-BrowserAppWindow $url
+    } elseif (-not $server.HasExited) {
+      Write-Host 'The HugoDesk window was closed: stopping HugoDesk.'
+    }
+  }
+  if ($window -and $window.Kind -eq 'app') {
     # Wait for the window to appear (up to 15 s), then until it is closed
     for ($i = 0; $i -lt 30 -and -not (Test-HugoDeskWindowOpen); $i++) { Start-Sleep -Milliseconds 500 }
     if (Test-HugoDeskWindowOpen) {
@@ -199,11 +287,13 @@ try {
       Write-Host 'Could not follow the HugoDesk window. Press Ctrl+C here to stop HugoDesk.' -ForegroundColor Yellow
       $server.WaitForExit()
     }
-  } else {
+  } elseif (-not $window) {
     Write-Host "Opened in your browser. Press Ctrl+C here to stop HugoDesk." -ForegroundColor Green
     $server.WaitForExit()
   }
   if ($server.HasExited -and $server.ExitCode -ne 0) { Read-Host "HugoDesk stopped with an error (exit code $($server.ExitCode)). Press Enter to close" }
 } finally {
   Stop-Server $server
+  # Ctrl+C: close the WebView2 window too
+  if ($window -and $window.Kind -eq 'webview2' -and -not $window.Process.HasExited) { $window.Process.Kill() }
 }

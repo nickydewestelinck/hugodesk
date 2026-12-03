@@ -18,3 +18,9 @@ website-backups/
 hugodesk.log
 
 sites.json
+
+# Built by build-portable.ps1
+dist/
+
+# Maintenance mode settings (Tools → Maintenance mode)
+maintenance-settings.json

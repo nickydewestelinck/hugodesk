@@ -1,0 +1,16 @@
+{
+  "id": "styled-boxes",
+  "name": "Styled boxes",
+  "group": "Content",
+  "order": 15,
+  "description": "Coloured boxes in your posts for an Info, Warning, OK or Error message, with an icon and a title. Insert them with Box… in the post editor.",
+  "details": "Installs a blockquote template (layouts/_markup/render-blockquote.html) that turns Markdown alerts into boxes: > [!INFO], > [!WARNING], > [!OK], > [!ERROR] (GitHub's NOTE, TIP, IMPORTANT, CAUTION work too). A custom title can follow the type: > [!WARNING] Read this first. Ordinary quotes stay quotes. Needs Hugo 0.132 or newer.",
+  "files": ["layouts/_markup/render-blockquote.html"],
+  "css": "addon.css",
+  "editor": ["styledBoxes"],
+  "hooks": { "head": true },
+  "detect": {
+    "theme": ["layouts/_markup/render-blockquote.html", "layouts/_default/_markup/render-blockquote.html"],
+    "site": ["layouts/_default/_markup/render-blockquote.html"]
+  }
+}

@@ -16,6 +16,9 @@ import { Social } from './social.js';
 import { optimizePostImages } from './image-optimize.js';
 import { Addons, AddonError } from './addons.js';
 import { Maintenance } from './maintenance.js';
+import { addTheme, themeNameFrom, removeTheme, looksLikeTheme } from './themes-add.js';
+import { Prereqs } from './prereqs.js';
+import { GitHub } from './github.js';
 import domino from '@mixmark-io/domino';
 import { parseText, stringifyText, formatOfFile, leadingComments, updateYamlText, splitFrontMatter as splitFm, joinFrontMatter as joinFm, setTopLevelFrontMatter, setConfigValue } from './formats.js';
 
@@ -27,6 +30,8 @@ fs.mkdirSync(CMS_DIR, { recursive: true });
 /** Hugo looks for these names, in this order. config/_default/ is used when there is no root config file. */
 const CONFIG_NAMES = ['hugo.toml', 'hugo.yaml', 'hugo.yml', 'hugo.json', 'config.toml', 'config.yaml', 'config.yml', 'config.json'];
 const SETTINGS = loadSettings();
+/** HugoDesk itself (About HugoDesk): name, version, license and links from package.json */
+const APP = (() => { try { return JSON.parse(fs.readFileSync(path.join(APP_DIR, 'package.json'), 'utf8')); } catch { return {}; } })();
 // The site being edited. Not constant: the site menu under the logo can switch to another site (openSite()).
 let { root: ROOT, configFile: CONFIG_FILE } = findSite();
 /** false = no website chosen yet: HugoDesk shows its welcome screen and only the site-choosing API answers */
@@ -83,15 +88,32 @@ let DATA_DIR = path.join(ROOT, 'data');
 /** Folder under static/ for the media library and image uploads */
 const MEDIA = String(SETTINGS.mediaFolder || 'images').replace(/^[/\\]+|[/\\]+$/g, '') || 'images';
 const MEDIA_RE = new RegExp('^' + MEDIA.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\/|$)');
-/** Optional screens / tools. The "beacon" preset turns on the screens made for the beacon theme. */
-const PRESET = SETTINGS.preset || 'generic';
-const FEATURES = {
+/**
+ * The preset: which screens are shown. "beacon" turns on the screens made for the Beacon theme (About page, Speaking
+ * sessions, Events, Header & top bar, Sidebar, Footer). Set "preset" in hugodesk.json to fix it; otherwise it follows
+ * the open website: "beacon" when its active theme is a Beacon theme (beacon, beacon-christmas…) or its theme.toml
+ * says preset = "beacon", else "generic". Worked out per request, because the website can be switched while running.
+ */
+async function sitePreset() {
+  if (SETTINGS.preset) return SETTINGS.preset;
+  if (!SITE_OPEN) return 'generic';
+  try {
+    const theme = [].concat((await readConfig()).theme || [])[0] || '';
+    if (/^beacon([-_].*)?$/i.test(theme)) return 'beacon'; // beacon, beacon-christmas, beacon_easter…
+    const t = await fsp.readFile(path.join(ROOT, 'themes', theme, 'theme.toml'), 'utf8').catch(() => '');
+    if (t.split('\n').some(l => l.replace(/[\s"']/g, '') === 'preset=beacon')) return 'beacon';
+  } catch { /* no config: generic */ }
+  return 'generic';
+}
+const PRESET_SETTING = SETTINGS.preset || 'auto';
+/** Optional screens / tools for a preset (hugodesk.json "features" switches them on or off). */
+const featuresFor = preset => ({
   wordpress: true, analytics: true, social: true, backup: true, seo: true, themes: true,
-  beacon: PRESET === 'beacon',
+  beacon: preset === 'beacon',
   ...(SETTINGS.features || {}),
-};
-/** Where the Google Analytics Measurement ID lives in the config. Hugo's own setting by default. */
-const ANALYTICS_KEY = SETTINGS.analyticsIdKey || (PRESET === 'beacon' ? 'params.analytics.google' : 'services.googleAnalytics.id');
+});
+/** Where the Google Analytics Measurement ID lives in the config: Beacon reads params.analytics.google, Hugo services.googleAnalytics.id. */
+const analyticsKeyFor = preset => SETTINGS.analyticsIdKey || (preset === 'beacon' ? 'params.analytics.google' : 'services.googleAnalytics.id');
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|avif|ico)$/i;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -163,7 +185,7 @@ async function listThemes() {
     if (!looksLikeTheme) continue;
     all.push({ id: d.name, name: t.name || d.name, description: t.description || '', swatches: Array.isArray(t.swatches) ? t.swatches : [], cms: t.cms === true, palettes: t.palettes === true });
   }
-  return all.some(t => t.cms) ? all.filter(t => t.cms) : all;
+  return all;
 }
 
 // ---------------------------------------------------------------- site config (any format)
@@ -476,25 +498,27 @@ async function hugoVersion() {
   return hugoVersionCache;
 }
 let addons = new Addons({ root: ROOT, appDir: APP_DIR, trashDir: TRASH_DIR, readConfig, setConfig: (k, v) => setConfig(k, v), backup: f => backup(f), hugoVersion });
+let github = new GitHub({ root: ROOT });
 let maintenance = new Maintenance({
   root: ROOT, cmsDir: CMS_DIR, run: (cmd, args) => run(cmd, args), backup: file => backup(file),
   siteTitle: async () => { try { return (await readConfig()).title || 'Website'; } catch { return 'Website'; } },
+  siteConfig: async () => { try { return await readConfig(); } catch { return {}; } },
 });
 let maintenanceBusy = false, addonsBusy = false;
 
 /**
- * The Google Analytics Measurement ID in the site config, at ANALYTICS_KEY (Hugo's services.googleAnalytics.id
+ * The Google Analytics Measurement ID in the site config, at analyticsKeyFor(preset) (Beacon: params.analytics.google; Hugo's services.googleAnalytics.id
  * by default; set "analyticsIdKey" in hugodesk.json when your theme reads it elsewhere). Empty = remove it.
  */
 async function readMeasurementId() {
-  try { return ANALYTICS_KEY.split('.').reduce((o, k) => o?.[k], await readConfig()) || ''; } catch { return ''; }
+  try { return analyticsKeyFor(await sitePreset()).split('.').reduce((o, k) => o?.[k], await readConfig()) || ''; } catch { return ''; }
 }
 async function writeMeasurementId(input) {
   const id = String(input || '').trim().toUpperCase();
   if (id && !/^G-[A-Z0-9]{4,20}$/.test(id))
     throw new HttpError(400, 'A Measurement ID looks like G-AB12CD34EF (Google Analytics → Admin → Data streams → your web stream).');
   if (!id && !(await readMeasurementId())) return;
-  await setConfig(ANALYTICS_KEY, id || undefined);
+  await setConfig(analyticsKeyFor(await sitePreset()), id || undefined);
 }
 
 /** Matches page paths and titles from statistics to the site's posts and pages (old WordPress URLs and aliases too). */
@@ -541,9 +565,11 @@ async function openSite(dir) {
   fmFormatCache = null;
   backups = new BackupStore({ cmsDir: CMS_DIR, siteDir: ROOT });
   addons = new Addons({ root: ROOT, appDir: APP_DIR, trashDir: TRASH_DIR, readConfig, setConfig: (k, v) => setConfig(k, v), backup: f => backup(f), hugoVersion });
+  github = new GitHub({ root: ROOT });
   maintenance = new Maintenance({
     root: ROOT, cmsDir: CMS_DIR, run: (cmd, args) => run(cmd, args), backup: file => backup(file),
     siteTitle: async () => { try { return (await readConfig()).title || 'Website'; } catch { return 'Website'; } },
+    siteConfig: async () => { try { return await readConfig(); } catch { return {}; } },
   });
   social = new Social({ cmsDir: CMS_DIR, siteDir: ROOT, port: PORT });
   await rememberSite(ROOT);
@@ -557,7 +583,7 @@ if (SITE_OPEN) rememberSite(ROOT).catch(() => { /* the list is only a convenienc
  * the full path of a folder you pick. Resolves with the chosen folder, or '' when cancelled.
  * Windows: PowerShell 7 if installed (the modern Explorer-style dialog), else Windows PowerShell.
  */
-function pickFolder(start) {
+function pickFolder(start, prompt = 'Choose the folder of your Hugo website (the folder with hugo.toml)') {
   const run1 = (cmd, args, env = {}) => new Promise(resolve => {
     const p = spawn(cmd, args, { windowsHide: true, env: { ...process.env, ...env } });
     let out = '', err = '';
@@ -609,7 +635,7 @@ public static class HdFront {
 $owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false; Opacity = 0; StartPosition = 'CenterScreen'; Width = 1; Height = 1 }
 $owner.Show()
 $d = New-Object System.Windows.Forms.FolderBrowserDialog
-$d.Description = 'Choose the folder of your Hugo website (the folder with hugo.toml)'
+$d.Description = $env:HD_PROMPT
 $d.ShowNewFolderButton = $false
 try { $d.UseDescriptionForTitle = $true } catch { }
 if ($env:HD_START -and (Test-Path -LiteralPath $env:HD_START)) { $d.SelectedPath = $env:HD_START }
@@ -625,31 +651,34 @@ $timer.Stop(); $owner.Close()
 `;
     // Passed encoded (UTF-16LE base64), so quotes and line breaks reach PowerShell unchanged
     const args = ['-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')];
-    return run1('pwsh', args, { HD_START: start }).then(r => r.missing ? run1('powershell.exe', args, { HD_START: start }) : r)
+    return run1('pwsh', args, { HD_START: start, HD_PROMPT: prompt }).then(r => r.missing ? run1('powershell.exe', args, { HD_START: start, HD_PROMPT: prompt }) : r)
       .then(r => { if (r.error || (r.code && !r.out)) throw new HttpError(500, 'Could not open the folder picker: ' + (r.error || r.err || 'exit code ' + r.code)); return r.out; });
   }
   if (process.platform === 'darwin') {
-    return run1('osascript', ['-e', 'POSIX path of (choose folder with prompt "Choose the folder of your Hugo website")'])
+    return run1('osascript', ['-e', `POSIX path of (choose folder with prompt ${JSON.stringify(prompt)})`])
       .then(r => (r.code === 0 ? r.out.replace(/\/$/, '') : ''));
   }
-  return run1('zenity', ['--file-selection', '--directory', '--title=Choose the folder of your Hugo website', '--filename=' + start + '/'])
+  return run1('zenity', ['--file-selection', '--directory', '--title=' + prompt, '--filename=' + start + '/'])
     .then(r => { if (r.missing) throw new HttpError(501, 'No folder picker found (install zenity), or type the path instead.'); return r.code === 0 ? r.out : ''; });
 }
 
 // ---------------------------------------------------------------- hugo + git processes
 let hugoServer = null;
+/** The last commit started on the Publish page: { running, step, out, code, push, message, started, finished } */
+let commitJob = null;
 const hugoLog = [];
 function pushLog(chunk) {
   for (const line of String(chunk).split(/\r?\n/)) if (line.trim()) hugoLog.push(line);
   if (hugoLog.length > 400) hugoLog.splice(0, hugoLog.length - 400);
 }
 
-function run(cmd, args, opts = {}) {
+/** Run a program in the site folder. opts.onData(text) gets the output as it comes (e.g. a slow git push). */
+function run(cmd, args, { onData, ...opts } = {}) {
   return new Promise(resolve => {
     const p = spawn(cmd, args, { cwd: ROOT, shell: false, windowsHide: true, ...opts });
     let out = '';
-    p.stdout.on('data', d => (out += d));
-    p.stderr.on('data', d => (out += d));
+    p.stdout.on('data', d => { out += d; onData?.(String(d)); });
+    p.stderr.on('data', d => { out += d; onData?.(String(d)); });
     p.on('error', e => resolve({ code: -1, out: out + e.message }));
     p.on('close', code => resolve({ code, out }));
   });
@@ -837,25 +866,48 @@ async function addonJob(fn) {
 }
 
 /** What the welcome screen may use before a website is open (everything else answers 409 "Choose a website first") */
-const NO_SITE_ROUTES = new Set(['GET /api/hugodesk', 'GET /api/sites', 'POST /api/sites/open', 'POST /api/sites/browse', 'POST /api/sites/forget', 'POST /api/sites/reset', 'GET /api/hugo/status']);
+const prereqs = new Prereqs();
+const NO_SITE_ROUTES = new Set(['GET /api/docs', 'GET /api/prereqs', 'POST /api/prereqs/install', 'GET /api/prereqs/install', 'GET /api/hugodesk', 'GET /api/sites', 'POST /api/sites/open', 'POST /api/sites/browse', 'POST /api/sites/forget', 'POST /api/sites/reset', 'GET /api/hugo/status']);
 
 // ---------------------------------------------------------------- API routes
 const routes = {
   // ---- HugoDesk itself: what the screens need to know about this site and the settings
   'GET /api/hugodesk': async () => {
+    const preset = await sitePreset();
     let cfg = {};
     try { cfg = await readConfig(); } catch { /* shown as an error on the screens */ }
     return {
       needsSite: !SITE_OPEN, site: SITE_OPEN ? ROOT : '', configFile: relConfig(), configFormat: CONFIG_FORMAT, settingsFile: SETTINGS._file,
-      preset: PRESET, features: FEATURES, postSections: await postSections(), mediaFolder: MEDIA,
-      frontMatter: await newFrontMatterFormat(), analyticsKey: ANALYTICS_KEY,
+      preset, features: featuresFor(preset), postSections: await postSections(), mediaFolder: MEDIA,
+      frontMatter: await newFrontMatterFormat(), analyticsKey: analyticsKeyFor(preset),
       // Hugo accepts [menus] and [menu]; edit the one the site already uses
       menuKey: cfg.menus ? 'menus' : cfg.menu ? 'menu' : 'menus',
       title: cfg.title || '', hugoPort: HUGO_PORT,
+      app: { name: 'HugoDesk', version: APP.version || '', license: APP.license || '', homepage: APP.homepage || '', bugs: APP.bugs?.url || '',
+        funding: (typeof APP.funding === 'string' ? APP.funding : APP.funding?.url) || '', author: APP.author || '',
+        node: process.versions.node, platform: process.platform, dataDir: CMS_DIR },
+      // The site's GitHub repository (origin remote), for Site publish → GitHub Actions; null when not on GitHub
+      github: SITE_OPEN ? await github.repo().catch(() => null) : null,
+      // The theme has its own sidebar settings ([params.sidebar], e.g. Beacon): Site layout → Sidebar edits them
+      themeSidebar: !!(cfg.params?.sidebar && typeof cfg.params.sidebar === 'object'),
     };
   },
 
   // ---- add-ons (addons.js): extra features for any theme, as website-level files
+  // ---- Docs: HugoDesk's own README and installation instructions (Docs in the menu)
+  'GET /api/docs': async (req, url) => {
+    const files = { readme: 'README.md', install: 'InstallInstructions.md', license: 'LICENSE' };
+    const file = files[url.searchParams.get('name')];
+    if (!file) throw new HttpError(404, 'Unknown document');
+    return { name: file, text: await fsp.readFile(path.join(APP_DIR, file), 'utf8') };
+  },
+  // ---- System check: the software HugoDesk uses, and installing what is missing (prereqs.js)
+  'GET /api/prereqs': async () => prereqs.status(),
+  'POST /api/prereqs/install': async (req) => prereqs.install((await readJson(req)).id),
+  'GET /api/prereqs/install': async () => ({ job: prereqs.job && { ...prereqs.job } }),
+  // ---- GitHub Actions of the site's repository (github.js): read with the GitHub CLI or GitHub's public API
+  'GET /api/github/actions': async () => github.runs(),
+  'POST /api/github/signin': async () => github.signIn(),
   'GET /api/addons': async () => addons.status(),
   'POST /api/addons/install': async (req) => addonJob(async () => addons.install((await readJson(req)).id)),
   'POST /api/addons/uninstall': async (req) => addonJob(async () => addons.uninstall((await readJson(req)).id)),
@@ -951,8 +1003,30 @@ const routes = {
   'GET /api/themes': async () => {
     const config = await readConfig();
     const active = [].concat(config.theme || [])[0] || '';
-    return { active, themes: await listThemes(), modules: !config.theme && !!config.module?.imports };
+    const themes = await listThemes();
+    // Folders in themes/ that are not a theme (e.g. a project of Hugo Modules added by mistake): listed so they can be removed
+    const notThemes = [];
+    for (const d of await fsp.readdir(path.join(ROOT, 'themes'), { withFileTypes: true }).catch(() => []))
+      if (d.isDirectory() && !themes.some(t => t.id === d.name) && !(await looksLikeTheme(path.join(ROOT, 'themes', d.name)))) notThemes.push(d.name);
+    return { active, themes, notThemes, modules: !config.theme && !!config.module?.imports, git: await exists(path.join(ROOT, '.git')) };
   },
+  // ---- adding a theme: a Git link, a ZIP (link or upload) or a folder on this PC (themes-add.js)
+  'POST /api/themes/add': async (req) => {
+    const { source, url, folder, name, submodule } = await readJson(req);
+    return addTheme({ siteDir: ROOT, workDir: path.join(CMS_DIR, 'tmp'), source, url, folder, name: name || themeNameFrom(url || folder), submodule: !!submodule }, run);
+  },
+  'POST /api/themes/upload': async (req, url) => {
+    const zip = await readBody(req, 200 * 1024 * 1024);
+    const name = url.searchParams.get('name') || themeNameFrom(url.searchParams.get('file'));
+    return addTheme({ siteDir: ROOT, workDir: path.join(CMS_DIR, 'tmp'), source: 'zip', zip, name }, run);
+  },
+  'POST /api/themes/remove': async (req) => {
+    const { name } = await readJson(req);
+    const active = [].concat((await readConfig()).theme || [])[0] || '';
+    if (name === active) throw new HttpError(400, 'This is the active theme. Activate another theme first.');
+    return removeTheme({ siteDir: ROOT, trashDir: TRASH_DIR, name }, run);
+  },
+  'POST /api/themes/browse': async () => ({ path: await pickFolder(path.dirname(ROOT), 'Choose the folder of the Hugo theme to add (the folder with theme.toml or layouts)') }),
   // ---- colour palettes (data/palettes.toml, chosen in params.palette; used by themes with palettes = true in theme.toml)
   'GET /api/palettes': async () => {
     const config = await readConfig();
@@ -1393,17 +1467,47 @@ const routes = {
     const l = await run('git', ['log', '--oneline', '-10']);
     return { status: s.out, log: l.out, ok: s.code === 0 };
   },
+  /** Commit history: ?n=100&skip=0 → { commits: [{ id, hash, message, date, author }], more } */
+  'GET /api/git/log': async (req, url) => {
+    const n = Math.min(500, Math.max(1, Number(url.searchParams.get('n')) || 100));
+    const skip = Math.max(0, Number(url.searchParams.get('skip')) || 0);
+    // Unit separator between fields, so messages may contain any character
+    const r = await run('git', ['log', `--max-count=${n + 1}`, `--skip=${skip}`, '--pretty=format:%h%x1f%H%x1f%s%x1f%aI%x1f%an']);
+    if (r.code) {
+      if (/does not have any commits/i.test(r.out)) return { commits: [], more: false };
+      throw new HttpError(500, r.out.trim().split('\n').pop() || 'git log failed');
+    }
+    const commits = r.out.split(/\r?\n/).filter(Boolean).map(l => {
+      const [id, hash, message, date, author] = l.split('\x1f');
+      return { id, hash, message, date, author };
+    });
+    return { commits: commits.slice(0, n), more: commits.length > n };
+  },
+  /**
+   * Commit (and push) in the background: returns at once. GET /api/git/commit tells how far it is (Publish → Check
+   * status), so a slow push doesn't leave the page waiting without news.
+   */
   'POST /api/git/commit': async (req) => {
     const { message, push } = await readJson(req);
     if (!message || !message.trim()) throw new HttpError(400, 'A commit message is required');
-    let out = '';
-    const a = await run('git', ['add', '-A']); out += a.out;
-    if (a.code) return { code: a.code, out };
-    const c = await run('git', ['commit', '-m', message.trim()]); out += c.out;
-    if (c.code) return { code: c.code, out };
-    if (push) { const p = await run('git', ['push']); out += '\n' + p.out; return { code: p.code, out }; }
-    return { code: 0, out };
+    if (commitJob?.running) throw new HttpError(409, 'A commit is still running. Use Check status to follow it.');
+    const job = commitJob = { running: true, step: '', out: '', code: null, push: !!push, message: message.trim(), started: Date.now(), finished: null };
+    const step = async (label, args) => {
+      job.step = label;
+      job.out += (job.out ? '\n' : '') + `$ git ${args.join(' ')}\n`;
+      const r = await run('git', args, { onData: d => { job.out += d; } });
+      return r.code;
+    };
+    (async () => {
+      let code = await step('Adding the changed files', ['add', '-A']);
+      if (!code) code = await step('Committing', ['commit', '-m', job.message]);
+      if (!code && job.push) code = await step('Pushing to the remote', ['push', '--progress']);
+      job.code = code;
+    })().catch(e => { job.out += '\n' + e.message; job.code = -1; })
+      .finally(() => { job.running = false; if (job.code === 0) job.step = 'Done'; job.finished = Date.now(); }); // on failure, step keeps the one that failed
+    return { started: true };
   },
+  'GET /api/git/commit': async () => ({ job: commitJob && { ...commitJob, now: Date.now() } }),
 };
 
 /** 'config' = the site config file; 'data:<name>' = a file in data/ */
@@ -1494,7 +1598,7 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`\n  HugoDesk running at  http://localhost:${PORT}/`);
   if (SITE_OPEN) {
     console.log(`  Editing site in      ${ROOT}`);
-    console.log(`  Config file          ${relConfig()}   (preset: ${PRESET})`);
+    console.log(`  Config file          ${relConfig()}   (preset: ${PRESET_SETTING === 'auto' ? 'automatic' : PRESET_SETTING})`);
   } else console.log('  No website chosen yet: choose one in HugoDesk (welcome screen).');
   console.log('  Press Ctrl+C to stop.\n');
 });

@@ -61,6 +61,8 @@ Everything else in these instructions explains these steps in detail.
 | **Hugo**, *extended* edition, **0.146 or newer** ([gohugo.io/installation](https://gohugo.io/installation/)) | The preview, the build button, image optimisation and **add-ons** | `hugo version` shows `v0.146` or higher and `+extended` |
 | **Git** (optional) ([git-scm.com](https://git-scm.com/)) | The Publish screen (commit & push), maintenance mode, social posts | `git --version` |
 
+**HugoDesk checks this for you.** When it starts without a website, the first screen is a **system check**: every program above (plus the GitHub CLI, Go and, on Windows, the WebView2 Runtime) in green when it is installed or red when it is missing, with an **Install** button that uses winget (Windows) or Homebrew (macOS). Find it again later under **General → System check**.
+
 On Windows, the easiest way to install them is with `winget` in a terminal:
 
 ```powershell
@@ -162,21 +164,38 @@ Windows' default.) The script:
 - **picks free ports**: when another program already uses port 4321 (or the preview port 1313), it uses the next
   free one and tells you;
 - opens HugoDesk **in its own app window** as soon as it's ready: titled *HugoDesk | Your local CMS*, with the
-  HugoDesk icon in the taskbar and no tabs or address bar. It's Microsoft Edge (or Google Chrome) in app mode,
-  with its own profile in `%LOCALAPPDATA%\HugoDesk\app-window`, so it remembers its size and HugoDesk's own
-  settings. **Closing the window stops HugoDesk** and its Hugo preview. The console window shows the server's
-  messages; Ctrl+C there also stops everything;
+  HugoDesk icon in the taskbar and no tabs or address bar (see [The app window (WebView2)](#the-app-window-webview2)).
+  **Closing the window stops HugoDesk** and its Hugo preview. The console window shows the server's messages;
+  Ctrl+C there also stops everything;
 - if HugoDesk is already running, it only brings up its window.
 
-Choose the site directly when starting, or use a normal browser tab:
+Choose the site directly when starting, or how HugoDesk opens:
 
 ```powershell
 .\start-hugodesk.ps1 -Site "C:\Projects\my-hugo-site"             # this time
 .\start-hugodesk.ps1 -Site ..\my-hugo-site -Remember              # and remember it
 .\start-hugodesk.ps1 -Browser                                     # a browser tab instead of the app window
+.\start-hugodesk.ps1 -EdgeWindow                                  # an Edge/Chrome app window instead of WebView2
 ```
 
-Without Edge or Chrome, HugoDesk opens in your default browser.
+#### The app window (WebView2)
+
+On Windows, HugoDesk's window is a normal desktop window with **Microsoft Edge WebView2** inside: the same
+engine as Edge, but no browser is opened. The window is made by `hugodesk-window.ps1`, which the start script runs
+for you.
+
+- **What it needs.** The *WebView2 Runtime*, which is part of Windows 11 and of up-to-date Windows 10. On the
+  **first start**, the start script downloads the WebView2 SDK files it uses (about 10 MB, Microsoft's official
+  `Microsoft.Web.WebView2` package from nuget.org, a fixed version checked against its SHA-256 fingerprint) into
+  `%LOCALAPPDATA%\HugoDesk\webview2-sdk`. After that, no internet connection is needed for the window.
+- **Links.** HugoDesk itself stays in the window. Links to other websites, *View* on a post and the Hugo preview
+  open in your **default browser**.
+- **What it remembers.** Its size and position (`%LOCALAPPDATA%\HugoDesk\window.json`) and HugoDesk's own
+  settings such as light/dark and the accent colour (`%LOCALAPPDATA%\HugoDesk\webview2-data`). Coming from an
+  older HugoDesk that used an Edge app window? Those settings start fresh once.
+- **When it can't be used** (no WebView2 Runtime, the download is blocked, …) the start script tells you why in
+  the console and opens an **Edge or Chrome window in app mode** instead (its own profile in
+  `%LOCALAPPDATA%\HugoDesk\app-window`). Without Edge or Chrome, HugoDesk opens in your default browser.
 
 **macOS / Linux:** run `./start-hugodesk.sh`. Set the site with `hugodesk.json` (below) or per run with
 `HUGO_SITE=/path/to/my-hugo-site ./start-hugodesk.sh`.
@@ -184,6 +203,26 @@ Without Edge or Chrome, HugoDesk opens in your default browser.
 **Any system:** `npm start` in the HugoDesk folder, then open <http://localhost:4321/>.
 
 The terminal shows which site and which config file HugoDesk is editing. Press **Ctrl+C** in the terminal to stop it.
+
+### Portable version (Windows): HugoDesk.exe
+
+A folder with **HugoDesk.exe** that runs without installing anything: Node.js and the packages come with it. Handy
+on a PC where you can't install software, on a USB stick or in OneDrive.
+
+- **Build it** on a PC with Node.js and the packages (`npm install`): run `.\build-portable.ps1` in the HugoDesk
+  folder. The result is `dist\HugoDesk-portable\` and `dist\HugoDesk-portable-<version>.zip` (about 40 MB). It uses
+  the C# compiler that is part of Windows; nothing else to install.
+- **Use it:** unpack the zip anywhere and double-click **HugoDesk.exe**. It starts HugoDesk with the bundled Node.js
+  on free ports, opens it in its own window (WebView2) and stops it when the window closes. Open a website straight
+  away with `HugoDesk.exe "C:\path\to\my-hugo-site"`.
+- **Settings travel with it:** everything HugoDesk keeps (settings, recent websites, backups, trash, the window's
+  size) is in the folder's `data\`, not in the program files. To update, replace everything except `data\`.
+- **Not included:** Hugo and Git. The first screen (system check) shows whether they are installed and installs
+  them. Without the WebView2 Runtime, HugoDesk opens in the default browser instead.
+- **Something wrong?** `data\hugodesk-server.log` has the server's messages.
+
+The folder holds `HugoDesk.exe`, `app\` (HugoDesk), `runtime\` (node.exe), `webview2\` (the window's SDK files) and
+`data\` (made on the first start).
 
 ### 4. Remembering the site without the script
 
@@ -228,22 +267,29 @@ welcome screen. Until a website is chosen, the other screens are hidden.
 
 | Screen | What it does |
 |---|---|
-| **Dashboard** | Post and page counts, recent posts, build the site. |
+| **Dashboard** | Post and page counts, recent posts, build the site. While the preview runs, a small **live preview** of your site (desktop or mobile) that updates as you save; click it to open the full preview. |
+| **About HugoDesk** | Name, version, the MIT license and links to GitHub (source code, license, report a problem) and Buy Me a Coffee. |
+| **About HugoDesk → Support HugoDesk** | Why support HugoDesk and a thank-you, with the Buy Me a Coffee support form built in (needs an internet connection; payment is handled by Buy Me a Coffee). The link comes from `funding` in `package.json`. |
 | **Preview bar** | Always at the bottom of the window: **Start preview** / **Stop preview** and **Open preview** (greyed out until the preview runs), with its status and address. |
 | **Posts / Pages** | Lists with **Published / Drafts / Scheduled / All posts / Pages** tabs, search, and bulk publish, unpublish or **delete** (tick posts; the Delete button turns red). Deleted items go to the trash. |
 | **Post editor** | See [Writing posts](#writing-posts). |
-| **Data files** | Every TOML, YAML or JSON file in `data/`, as a form built from its contents. |
 | **Media** | **Site images**: the library in `static/images/` (or the folder you choose): upload, browse, delete. **Post & page images**: every image stored next to a post, grouped per post, with a filter for images the post doesn't use (safe to delete). |
 | **WordPress import** | Copy posts **and pages** from a WordPress site: text, images, tags, SEO data. Pages keep their old address (also sub-pages like `/services/intune/`) and can be added to a menu straight away. Content made with page builders (Divi, Elementor…) or leftover WordPress shortcodes is pointed out. |
 | **Navigation menus** | Hugo's `main` menu (with drop-downs) and any other menu your theme uses. |
 | **Theme settings** | Everything under `params` in your config, as a form, plus **+ Add setting** for options from your theme's docs. |
-| **Publish** | Put your changes live with Git: the branch, whether it's in sync with the remote, every changed file, a commit message box with *Push after commit*, and the recent commits. |
-| **Theme** | Switch between the themes in `themes/`. Themes that support colour palettes (`palettes = true` in their `theme.toml`, palettes in `data/palettes.toml`) also get a **Colour palette** picker with a light and dark preview. |
+| **Site publish → Status** | The branch, whether it's in sync with the remote, and every file changed since the last commit. |
+| **Site publish → Publish** | Put your changes live with Git: a commit message box with *Push after commit*. The commit runs in the background: **Check status** shows the current step (adding, committing, pushing), how long it has been running and Git's output so far, which helps when a push is slow; the page also checks by itself every few seconds. Also opened by the **Publish** button at the top right of every screen. |
+| **Site publish → Commit history** | Every commit, newest first: its ID (on a green background), message and date/time; commits not pushed yet are marked. *Show older commits* loads more. |
+| **Site publish → GitHub Actions** | Only for a site whose repository is on GitHub: the latest workflow runs (usually the build and deploy after a push) with their status (Success, Failed, Running…), workflow, branch, start time and duration, and a link to each run on GitHub. Updates itself every 15 seconds while a run is busy. A **private** repository needs the GitHub CLI, signed in once (*Sign in to GitHub…* opens GitHub's own sign-in; HugoDesk never sees your password). |
+| **Theme** | Switch between the themes in `themes/` (those with `cms = true` in their `theme.toml` first, the others below them). **Add a theme** puts a new one in `themes/` from a **Git link** (as a Git submodule when your site is a Git repository, else the files are copied; without Git, GitHub links are downloaded as a ZIP), a **ZIP file** (a link or a file on your PC) or a **folder on this PC**; it then shows what the theme needs (minimum Hugo version, an `exampleSite/` with its settings) and an **Activate** button. Something that is not a theme (for example HugoBlox kit, a project of Hugo Modules) is refused with an explanation, and nothing is left behind; folders in `themes/` that are not a theme are listed under **Not recognised as a theme** with a **Remove** button (a Git submodule is removed the Git way, a plain folder goes to the trash). Themes that support colour palettes (`palettes = true` in their `theme.toml`, palettes in `data/palettes.toml`) also get a **Colour palette** picker with a light and dark preview. |
 | **Settings** | Title, base URL, language, copyright, posts per page, code highlighting, permalinks, Google Analytics ID. |
 | **Add-ons** | Check which extra features your theme already has, and activate or deactivate the rest. See [Add-ons](#add-ons-extra-features-for-your-theme). Active add-ons get their own screen under **Add-ons** in the menu. |
 | **Backup & restore** | Zip the whole site to a local folder and/or Azure Blob Storage, and restore it. |
 | **Raw files** | Edit the config file and the data files as text (checked before saving, comments kept). |
-| **Analytics** | Google Analytics 4 numbers per page, referrer, country and device, plus a **Realtime** tab. Optional. |
+| **General → Data files** | Every TOML, YAML or JSON file in `data/`, as a form built from its contents. |
+| **Google Analytics → Stats** | Google Analytics 4 numbers per page, referrer, country and device, with four tabs: **Overview**, **Months** (the last 12 months or one year, day by day: shaded by how busy each day was, with month totals, the change against the month before and the same month a year earlier, and the posts published per month), **Years** (every year side by side, month by month, with year totals, the change against the year before and the posts published per year) and **Realtime**. Click a year, month or day to open it in the Overview. Optional. |
+| **Google Analytics → Import** | Import older Google Analytics exports (Universal Analytics, GA4 CSV files), so the Stats go back further than your GA4 property. |
+| **Google Analytics → Settings** | Connect your GA4 property (service account key) and set the Measurement ID your website uses. |
 | **Social posts** | Schedule posts about your articles on X, Bluesky and LinkedIn (sent by GitHub Actions). Optional. |
 
 WordPress import, Analytics, Social posts, Backup, the SEO panel and the Theme screen can be switched off (see
@@ -311,13 +357,16 @@ and take them away again. They never change the theme itself, so updating the th
 | Add-on | What it adds | After activating |
 |---|---|---|
 | **Code blocks** | Code in posts gets editor colours, line numbers and a bar with the language and a **Copy** button. | Write code blocks with a language: use **Code block…** in the editor, or `` ```powershell `` … `` ``` ``. Blocks without a language show as plain text. Hide numbers for one block with `` ```powershell {linenos=false} ``. |
+| **Styled boxes** | Coloured **Info**, **Warning**, **OK** and **Error** boxes in posts, with an icon and a title. Built into the Beacon theme; this add-on brings them to any theme. | In the editor, pick a type under **Box…** (select text first to put it in the box). In Markdown: `> [!WARNING] Optional title` followed by `> Your text`. GitHub's `NOTE`, `TIP`, `IMPORTANT` and `CAUTION` work too; ordinary quotes stay quotes. Needs Hugo 0.132 or newer. |
 | **Link cards** | A link shown as a card with the page's image, title and description. | In the editor, click **Link card** and paste an address. HugoDesk reads the page, saves its preview image next to your post and inserts `{{< link-card url="…" title="…" … >}}`, which you can edit. |
 | **Images & captions** | Images in posts centred (at most 75% wide, full width on phones), a caption underneath, click to enlarge. | Captions: fill in **Caption** when inserting an image, or write `{caption="…"}` on the line directly under the image. |
 | **Sidebar** | A sidebar next to your content with **About me**, **Recommendations** (the first few, with a **More** link to a **links page** that lists all of them) and **Latest posts**. | Open **Add-ons → Sidebar**: fill in the About box, add recommendations (paste a link: the title and icon are fetched for you), choose how many show in the sidebar and on which pages the sidebar appears. The links page is `content/links.md`; add it to a menu if you like. Per post: **Options → Table of contents in the sidebar** shows only that post's table of contents there, highlighting the section being read. |
 | **Top bar** | A slim bar above everything with a short message, a few links and social icons. | Open **Add-ons → Top bar**: write the message (Markdown links allowed), add social links (LinkedIn, X, Bluesky, GitHub…), pick colours. For links in the bar, add a menu named `top` under **Navigation menus**. |
-| **Speaking page** | `content/speaking.md`: your talks, upcoming (highlighted) and past, with event, location, abstract and links to slides and recordings. | Add talks under **Add-ons → Speaking sessions**. Future dates show under "Upcoming" automatically. Add the page to your main menu under **Navigation menus** (page `/speaking`). |
+| **Speaking page** | `content/speaking.md`: your talks, upcoming (highlighted) and past, with event, location, abstract and links to slides and recordings. | Add talks under **Add-ons → Speaking**. Future dates show under "Upcoming" automatically. Add the page to your main menu under **Navigation menus** (page `/speaking`). |
 | **Events page** | `content/events.md`: events you organise, upcoming with a **Register** button, past with recording, slides and photos. | Add events under **Add-ons → Events**, then add `/events` to a menu. |
 | **Maintenance mode** | One switch that shows a maintenance page for **every** address of your live site, and puts it back online. | Only for sites on **Azure Static Web Apps** that deploy from Git. Open **Add-ons → Maintenance mode**, set the text, and use the red button. HugoDesk commits and pushes only the maintenance files; the change is live a few minutes after the deployment. |
+
+**Maintenance page look.** The maintenance page is made in your website's style, always in its **light mode** (also for visitors who use dark mode): the website's light background with a white card, its logo on top (built into the page; without a logo, the site's title and tagline), and its fonts (Google Fonts) for all the text. The colours are read from the theme's CSS and Beacon's colour palette. **Maintenance mode → Look** shows what was found; set another logo, font, accent or background colour there, or switch the website's style off for a neutral page.
 
 **Colours.** Add-ons use their own neutral styling that follows your visitors' light / dark mode, and themes with
 a dark-mode switch (`data-theme="dark"` or class `dark`, as in PaperMod). Choose the accent colour for links and
@@ -395,7 +444,7 @@ Every key is optional.
 | Key | Default | What it does |
 |---|---|---|
 | `site` | the folder above HugoDesk | Folder of your Hugo site. The Windows start script can write this for you (`-Remember`). |
-| `preset` | `"generic"` | `"generic"` for any theme. `"beacon"` adds the screens made for the Beacon theme (see [Presets](#presets)). |
+| `preset` | automatic | Leave it out to let HugoDesk choose per website. `"generic"` or `"beacon"` fixes it (see [Presets](#presets)). |
 | `postsSection` | from `params.mainSections`, else `"posts"` | Folder(s) in `content/` that hold your blog posts, e.g. `"blog"` or `["blog", "news"]`. New posts go into the first one. |
 | `mediaFolder` | `"images"` | Folder in `static/` used by the media library and image uploads. |
 | `frontMatter` | from `archetypes/default.md`, else the config format | Format for **new** files: `"toml"`, `"yaml"` or `"json"`. Existing files always keep their own format. |
@@ -408,14 +457,18 @@ Restart HugoDesk after changing `hugodesk.json`.
 
 ### Presets
 
-- **`generic`** (default) works with any theme. The post editor shows Hugo's own front matter fields (title, date,
+HugoDesk picks the preset **by itself, per website**: `beacon` when the website's active theme is a Beacon theme
+(`beacon`, `beacon-christmas`, …, or a theme whose `theme.toml` says `preset = "beacon"`), otherwise `generic`.
+It follows along when you switch websites. Set `preset` in `hugodesk.json` only to override that.
+
+- **`generic`** works with any theme. The post editor shows Hugo's own front matter fields (title, date,
   draft, slug, tags, categories, description, aliases). Every other field your theme uses, such as `cover.image`,
   `author` or `series`, shows under **Other front matter**. Use **+ Add field** there to add new ones; use a dot
   for nested fields, e.g. `cover.image`. Extra features come from [add-ons](#add-ons-extra-features-for-your-theme).
-- **`beacon`** is for sites built on the Beacon theme that HugoDesk was first made for. It adds the About page,
-  Speaking sessions, Events, Header & top bar, Sidebar and Footer screens for that theme's own features. It also
-  adds the featured image fields, the post options and the styled "Box…" callouts in the editor. Don't use it with
-  other themes.
+- **`beacon`** is for sites built on the Beacon theme that HugoDesk was first made for. It adds the About,
+  Speaking, Events, Header & top bar, Sidebar and Footer screens for that theme's own features. It also
+  adds the featured image fields, the post options and the styled "Box…" callouts in the editor, and saves the
+  Google Analytics ID where Beacon reads it (`params.analytics.google`). Don't force it on for other themes.
 
 ---
 
@@ -475,7 +528,7 @@ saved in JSON files in the HugoDesk folder, **never in your site**.
 - **WordPress import.** Public posts need no login. For drafts and private posts, use a WordPress
   *Application Password*.
 - **Analytics.** Needs a Google Analytics 4 property. To see the numbers inside HugoDesk, you also need a
-  Google Cloud service account with read access to that property.
+  Google Cloud service account with read access to that property (set up under **Google Analytics → Settings**).
 - **Social posts.** Needs your site in a **GitHub** repository and the GitHub CLI (`gh`). HugoDesk installs a
   workflow (`.github/workflows/social-posts.yml`) in your site and keeps the queue on a separate `social`
   branch, so it never triggers a site deploy.
@@ -501,6 +554,16 @@ already excludes them:
 | `social-queue/` | Git worktree of the `social` branch. |
 
 Never commit the secret files, and don't share the HugoDesk folder with them in it.
+
+**On Windows, in `%LOCALAPPDATA%\HugoDesk`** (the app window; safe to delete, it is set up again on the next start):
+
+| File / folder | Contents |
+|---|---|
+| `webview2-sdk/` | The WebView2 SDK files, downloaded on the first start. |
+| `webview2-data/` | The window's browser data: HugoDesk's own settings (light/dark, accent colour…). |
+| `window.json` | The window's size and position. |
+| `webview2-error.txt` | Why the WebView2 window could not open, if it couldn't. |
+| `app-window/` | The Edge/Chrome profile, only when that window is used instead. |
 
 **In your website**, only what you create (posts, pages, images, settings) and what active add-ons need (see
 [What activating changes in your website](#what-activating-changes-in-your-website)). These belong to your site:
@@ -533,7 +596,8 @@ commit them with it.
 
 ## Updating HugoDesk
 
-Replace the program files (`*.js`, `*.mjs`, `public/`, `addons/`, `package*.json`, the start scripts) with the
+Replace the program files (`*.js`, `*.mjs`, `public/`, `addons/`, `package*.json`, the start scripts and
+`hugodesk-window.ps1`) with the
 new version and run `npm install` again. Keep your `hugodesk.json`, the `*-settings.json` files and the
 `backups/`, `trash/` and `social-queue/` folders. After an update, open **Add-ons** and click **Check and update
 placement** if you use add-ons; to get newer versions of an add-on's files, deactivate and activate it again
@@ -544,6 +608,7 @@ placement** if you use add-ons; to get newer versions of an add-on's files, deac
 | Problem | Fix |
 |---|---|
 | HugoDesk opens with the welcome screen instead of my website | It didn't find a website (first start, or the folder moved). Choose it there, or start with `-Site "C:\path\to\site"`, or set `site` in `hugodesk.json`. The folder must contain `hugo.toml`, `hugo.yaml`, `hugo.json` (or `config.*`), directly or in `config/_default/`. |
+| HugoDesk opens in an Edge/Chrome window instead of its WebView2 window | The console says why. Usually the WebView2 Runtime is missing (install it from [Microsoft's WebView2 page](https://developer.microsoft.com/microsoft-edge/webview2/), *Evergreen Bootstrapper*) or the first-start download was blocked (check the internet connection or proxy, then start again). To start the window setup over, delete `%LOCALAPPDATA%\HugoDesk\webview2-sdk`. |
 | *Port 4321 is already in use* | The Windows start script picks the next free port by itself. With `npm start`, set `"port": 4322` in `hugodesk.json`. |
 | My posts show up as Pages | Your posts are in another folder than `params.mainSections` says. Set `postsSection` in `hugodesk.json`. |
 | **Start preview** does nothing | Hugo is not on your `PATH`. Run `hugo version` in a terminal to check. **Show preview log** on the dashboard shows Hugo's output. |

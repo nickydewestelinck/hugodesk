@@ -116,7 +116,7 @@ Don't need some of these? They can be switched off, so the menu only shows what 
 
 | Experience | How HugoDesk handles it |
 |---|---|
-| **Feels like an app** | Opens in its own window with its own icon in the taskbar: no browser tabs, no address bar. Prefer a normal browser tab? That's an option too. |
+| **Feels like an app** | Opens in its own window with its own icon in the taskbar: no browser tabs, no address bar. On Windows that window uses Microsoft Edge WebView2, so no browser is opened at all. Prefer a normal browser tab? That's an option too. |
 | **Easy first start** | A welcome screen helps you pick your website; HugoDesk remembers it for next time. |
 | **Several websites** | Click the website name under the logo to switch to another website, open a recent one, or choose a folder. **Clear website info** makes HugoDesk forget them all and start fresh. |
 | **Preview always at hand** | A bar at the bottom of the window shows whether the preview runs, with **Start preview** and **Open preview** buttons. |
@@ -157,3 +157,9 @@ Don't need some of these? They can be switched off, so the menu only shows what 
    explain how in a few steps).
 2. Install and start HugoDesk: see [Install and start HugoDesk](InstallInstructions.md#install-and-start-hugodesk).
 3. Choose your website on the welcome screen, and start writing.
+
+## License
+
+HugoDesk is free and open source under the [MIT License](LICENSE): you may use, copy, change and share it, as
+long as the license notice stays with it. In HugoDesk, see **About HugoDesk** (just under Dashboard in the menu) for
+the version and the license. Like HugoDesk? **Support HugoDesk**, just below it, lets you buy me a coffee.

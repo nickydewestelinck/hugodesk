@@ -1,0 +1,36 @@
+{{- /*
+  HugoDesk add-on: Styled boxes.
+  Blockquotes, plus styled callout boxes written as Markdown alerts:
+
+    > [!INFO]
+    > Your text here.
+
+  Types: INFO, WARNING, OK, ERROR (GitHub names NOTE, TIP, IMPORTANT, CAUTION also work).
+  A custom title can follow the type:  > [!WARNING] Read this first
+*/ -}}
+{{- if eq .Type "alert" }}
+  {{- $map := dict
+      "info" "info" "note" "info" "important" "info"
+      "warning" "warning" "warn" "warning"
+      "ok" "ok" "success" "ok" "tip" "ok" "done" "ok"
+      "error" "error" "danger" "error" "caution" "error" "fail" "error" }}
+  {{- $kind := index $map (lower .AlertType) | default "info" }}
+  {{- $labels := dict "info" "Info" "warning" "Warning" "ok" "OK" "error" "Error" }}
+  {{- $icons := dict
+      "info" "M12 11v6M12 7.5h.01"
+      "warning" "M12 6.5v7M12 17.5h.01"
+      "ok" "M6.5 12.5l3.5 3.5 7.5-8"
+      "error" "M7.5 7.5l9 9M16.5 7.5l-9 9" }}
+  {{- $title := .AlertTitle | default (index $labels $kind) }}
+<div class="callout callout-{{ $kind }}" role="note">
+  <span class="callout-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ index $icons $kind }}"/></svg></span>
+  <div class="callout-body">
+    <p class="callout-title">{{ $title }}</p>
+    {{ .Text }}
+  </div>
+</div>
+{{- else }}
+<blockquote{{ range $k, $v := .Attributes }} {{ $k }}="{{ $v }}"{{ end }}>
+  {{ .Text }}
+</blockquote>
+{{- end }}

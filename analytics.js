@@ -132,7 +132,7 @@ export class Analytics {
 
   async runReport(body, method = 'runReport') {
     const s = await this.settings();
-    if (!s.propertyId || !s.key) throw httpError(400, 'Google Analytics is not set up yet (Analytics → Settings)');
+    if (!s.propertyId || !s.key) throw httpError(400, 'Google Analytics is not set up yet (Google Analytics → Settings)');
     const token = await this.accessToken(s.key);
     const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${s.propertyId}:${method}`, {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -301,7 +301,7 @@ export class Analytics {
    * It has no page paths or traffic sources, only page titles, places and devices.
    */
   async realtime(matchPage, force = false) {
-    if (!(await this.connected())) throw httpError(400, 'Google Analytics is not set up yet (Analytics → Settings)');
+    if (!(await this.connected())) throw httpError(400, 'Google Analytics is not set up yet (Google Analytics → Settings)');
     return this.cached('realtime', async () => {
       const q = (dims, metrics, extra = {}) => this.runReport({
         dimensions: dims.map(name => ({ name })), metrics: metrics.map(name => ({ name })), limit: 250, ...extra,

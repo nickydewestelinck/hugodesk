@@ -81,6 +81,16 @@ button.brand-sub:focus-visible { outline: 2px solid var(--accent); outline-offse
 #nav a.active { background: var(--accent); color: var(--nav-active); }
 #nav a[hidden], .nav-group[hidden] { display: none; }
 .nav-group { text-transform: uppercase; font-size: 11px; letter-spacing: .06em; opacity: .55; padding: 14px 10px 4px; }
+/* Items under a group heading sit a little to the right */
+#nav .nav-group ~ a, #nav a.nav-sub { padding-left: 22px; }
+/* Group headings fold their items in and out (the chevron is drawn here, so the heading's text stays just its name) */
+.nav-group { cursor: pointer; user-select: none; display: flex; align-items: center; border-radius: 6px; }
+.nav-group::after { content: ""; width: 6px; height: 6px; margin-left: auto; margin-right: 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+.nav-group.is-collapsed::after { transform: rotate(-45deg); }
+.nav-group:hover { opacity: .85; }
+.nav-group:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; opacity: .85; }
+/* A folded group still shows the page you are on */
+#nav a.nav-folded:not(.active) { display: none; }
 .nav-foot { padding: 12px 16px; border-top: 1px solid var(--nav-border); display: grid; gap: 6px; }
 .nav-foot a { color: var(--nav-link); }
 .nav-foot .btn { color: var(--nav-strong); border-color: var(--nav-border); background: transparent; }
@@ -92,7 +102,12 @@ button.brand-sub:focus-visible { outline: 2px solid var(--accent); outline-offse
 .theme-switch button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 
 /* ---------- main area */
-#view { flex: 1; min-width: 0; height: calc(100vh - var(--footer-h)); overflow-y: auto; outline: none; }
+.main-col { flex: 1; min-width: 0; height: calc(100vh - var(--footer-h)); display: flex; flex-direction: column; }
+#view { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; outline: none; }
+/* Top bar above every screen, with Publish on the right */
+.app-topbar { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 28px; background: var(--panel); border-bottom: 1px solid var(--border); }
+.app-topbar-spacer { flex: 1; }
+.no-site .app-topbar { display: none; }
 .page { max-width: 1100px; margin: 0 auto; padding: 0 28px 60px; }
 .page.wide { max-width: none; }
 .topbar { position: sticky; top: 0; z-index: 5; background: var(--bg); display: flex; align-items: center; gap: 12px; padding: 18px 0 14px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; }
@@ -250,7 +265,11 @@ pre.log { background: #0d1117; color: #c9d1d9; padding: 12px; border-radius: 6px
   .nav { width: 100%; height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--nav-border); }
   #nav { display: flex; flex-wrap: wrap; }
   .nav-group { display: none; }
+  #nav a.nav-folded:not(.active) { display: block; }
+  #nav .nav-group ~ a, #nav a.nav-sub { padding-left: 10px; }
+  .main-col { height: auto; }
   #view { height: auto; overflow: visible; }
+  .app-topbar { padding: 0 16px; }
   .page { padding: 0 16px 40px; }
   .editor { grid-template-columns: 1fr; }
   .editor-side { position: static; }
@@ -555,3 +574,119 @@ body.no-site { --footer-h: 0px; }
 }
 /* site menu: "Clear website info" */
 .site-menu-clear .site-menu-title { color: var(--danger); }
+
+/* Dashboard: live preview of the site (the Hugo preview, scaled down) */
+.live-preview { margin: 4px 0 14px; }
+.live-preview-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.live-preview-bar .seg-btn { padding: 3px 10px; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); flex: none; }
+.live-preview-screen { position: relative; overflow: hidden; margin: 0 auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.live-preview-screen iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+.live-preview-open { position: absolute; inset: 0; cursor: zoom-in; }
+.live-preview-open:hover { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 8px; }
+.live-preview-off { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
+  aspect-ratio: 16 / 10; padding: 16px; border: 1px dashed var(--border); border-radius: 8px; background: var(--panel-2); }
+
+/* Analytics → Years: one row per year, one column per month, shaded by views */
+.years-wrap { overflow-x: auto; }
+.years-table { min-width: 860px; }
+.years-table th, .years-table td { padding: 7px 8px; }
+.years-table tbody th { font-size: 14px; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.years-cell { background: color-mix(in srgb, var(--accent) calc(var(--heat, 0) * 55%), transparent); }
+.years-cell a { color: inherit; text-decoration: none; display: block; }
+.years-cell a:hover { text-decoration: underline; }
+.years-cell.is-top { font-weight: 700; }
+.years-table tbody th a { color: var(--text); text-decoration: none; font-weight: 700; }
+.years-table tbody th a:hover { color: var(--accent); }
+/* Analytics → Months: 31 day columns, so smaller cells */
+.months-table { min-width: 940px; font-size: 11.5px; }
+.months-table th, .months-table td { padding: 6px 2px; }
+.months-table thead th { font-size: 10.5px; letter-spacing: 0; text-transform: none; }
+.months-table tbody th { font-size: 12.5px; padding-right: 6px; }
+.months-table th:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
+.note-ok { background: var(--ok-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--ok) 35%, var(--border)); border-radius: 6px; padding: 10px 14px; }
+.note-ok ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* Commit history: the short commit ID on a light green background */
+.commit-id { background: #dcfce7; color: #14532d; padding: 2px 7px; border-radius: 5px; font-size: 12.5px; white-space: nowrap; }
+:root[data-theme="dark"] .commit-id { background: #14532d; color: #dcfce7; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .commit-id { background: #14532d; color: #dcfce7; } }
+/* Publish: the commit running in the background (Check status) */
+.commit-job { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.commit-job .log { max-height: 260px; overflow: auto; margin-bottom: 0; }
+.commit-job-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+.commit-job.is-running .commit-job-dot { background: var(--warn); animation: preview-pulse 1s ease-in-out infinite; }
+.commit-job.is-ok { border-color: color-mix(in srgb, var(--ok) 40%, var(--border)); }
+.commit-job.is-ok .commit-job-dot { background: var(--ok); }
+.commit-job.is-failed { border-color: var(--danger); }
+.commit-job.is-failed .commit-job-dot { background: var(--danger); }
+
+/* Top bar: red notice while Maintenance mode is on */
+.topbar-maint { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; background: #c2341d; color: #fff;
+  font-weight: 600; font-size: 13px; text-decoration: none; }
+.topbar-maint[hidden] { display: none; }
+.topbar-maint:hover { background: #a02a17; }
+.topbar-maint-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: preview-pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .topbar-maint-dot { animation: none; } }
+
+/* Maintenance mode → Look: what was found on the website */
+.maint-found { display: flex; gap: 16px; align-items: center; padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); flex-wrap: wrap; }
+.maint-found-logo { max-height: 48px; max-width: 220px; object-fit: contain; background: #fff; padding: 4px 8px; border-radius: 6px; }
+.maint-found-name { font-weight: 800; }
+.maint-swatch { display: inline-block; width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border); vertical-align: middle; }
+
+/* A heading that starts a section of cards (Theme → Installed themes) */
+.section-title { margin: 24px 0 12px; font-size: 18px; }
+
+/* System check: green = installed, red = missing */
+.prereq-table td { padding: 10px 8px; vertical-align: middle; }
+.prereq-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.prereq-dot.is-ok { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
+.prereq-dot.is-missing { background: var(--danger); box-shadow: 0 0 0 4px var(--danger-soft); }
+.prereq-ok { color: var(--ok); font-weight: 600; font-size: 13px; }
+.pill.prereq-required { background: var(--accent-soft); color: var(--accent); }
+
+/* Site publish → GitHub Actions */
+.gh-runs td { vertical-align: middle; }
+.gh-title { font-weight: 600; }
+.gh-state { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.gh-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.gh-state.is-ok { background: var(--ok-soft); color: var(--ok); }
+.gh-state.is-failed { background: var(--danger-soft); color: var(--danger); }
+.gh-state.is-running { background: var(--warn-soft); color: var(--warn); }
+.gh-state.is-running::before { animation: preview-pulse 1s ease-in-out infinite; }
+.gh-state.is-other { background: var(--panel-2); color: var(--muted); }
+.gh-steps li { margin: 8px 0; }
+
+/* Docs: README and installation instructions, rendered */
+.doc-body { padding: 24px 32px; line-height: 1.65; }
+.doc-body h1 { font-size: 26px; margin: 4px 0 14px; }
+.doc-body h2 { font-size: 20px; margin: 30px 0 10px; padding-top: 14px; border-top: 1px solid var(--border); scroll-margin-top: 90px; }
+.doc-body h3 { font-size: 16px; margin: 22px 0 8px; scroll-margin-top: 90px; }
+.doc-body h4 { font-size: 14px; margin: 18px 0 6px; scroll-margin-top: 90px; }
+.doc-body h1:first-child, .doc-body h2:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+.doc-body p, .doc-body ul, .doc-body ol { margin: 0 0 12px; }
+.doc-body li { margin: 3px 0; }
+.doc-body img { max-width: 320px; height: auto; display: block; margin: 0 0 16px; }
+.doc-body code { font-family: var(--mono); font-size: .88em; background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+.doc-body pre { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow: auto; }
+.doc-body pre code { background: none; padding: 0; }
+.doc-body table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 13.5px; }
+.doc-body th, .doc-body td { border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; text-transform: none; letter-spacing: 0; }
+.doc-body th { color: var(--text); background: var(--panel-2); font-size: 13px; }
+.doc-body blockquote { margin: 0 0 12px; padding: 8px 14px; border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 4px; }
+.doc-body hr { border: 0; border-top: 1px solid var(--border); margin: 24px 0; }
+.doc-toc ul { columns: 2; margin: 8px 0 0; padding-left: 18px; }
+.doc-toc li { margin: 2px 0; break-inside: avoid; }
+
+/* About HugoDesk */
+.about-hero { padding: 28px 32px; }
+.about-logo .brand-logo { width: 290px; max-width: 100%; height: auto; } /* the original 880 × 170 proportions */
+/* Buy Me a Coffee: its own yellow, in light and dark mode */
+.btn.bmc { background: #ffdd00; border-color: #ffdd00; color: #000; font-weight: 600; }
+.btn.bmc:hover { background: #ffe433; border-color: #ffe433; color: #000; }
+/* Support HugoDesk: Buy Me a Coffee's support form, embedded (it has a white background of its own) */
+.support-frame { display: block; width: 100%; max-width: 480px; height: 640px; margin: 4px auto 0; border: 0; border-radius: 12px; background: #fff; }
+.about-tagline { font-size: 16px; margin: 14px 0 18px; color: var(--muted); }
+.about-facts { grid-template-columns: repeat(auto-fit, minmax(150px, max-content)); gap: 12px 36px; margin: 0; }
+.about-license { white-space: pre-wrap; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin: 0; }

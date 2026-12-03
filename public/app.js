@@ -187,7 +187,7 @@ function renderFields(fields, obj, ctx = {}) {
 function renderField(f, obj, ctx) {
   const val = getPath(obj, f.key);
   const id = 'f' + Math.random().toString(36).slice(2);
-  const label = h('label', { for: id }, f.label || f.key);
+  const label = h('label', { for: id, title: f.tip }, f.label || f.key); // tip: the raw setting name, for the theme's docs
   const help = f.help && h('div', { class: 'help', html: f.help });
   const wrap = (control, wide = f.wide) => h('div', { class: 'field' + (wide ? ' wide' : '') }, label, control, help);
   const set = v => setPath(obj, f.key, v);
@@ -204,7 +204,7 @@ function renderField(f, obj, ctx) {
         f.onChange?.(c, obj);
       };
       return h('div', { class: 'field' + (f.wide ? ' wide' : '') },
-        h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked, onchange }), f.label), help);
+        h('label', { class: 'switch', title: f.tip }, h('input', { type: 'checkbox', checked, onchange }), f.label), help);
     }
     case 'textarea':
       return wrap(h('textarea', { id, rows: f.rows || 4, placeholder: f.placeholder, value: val ?? '', oninput: e => set(e.target.value) }), f.wide ?? true);
@@ -259,9 +259,9 @@ function renderField(f, obj, ctx) {
       return wrap(h('textarea', { id, rows: f.rows || 4, value: (val || []).join('\n'), oninput: e => set(e.target.value.split('\n').map(s => s.trim()).filter(Boolean)) }), true);
     case 'group': {
       const [o, k] = parentOf(obj, f.key); o[k] ??= {};
-      return h('div', { class: 'field wide' }, h('div', { class: 'group' }, h('h3', {}, f.label), help, renderFields(f.fields, o[k], ctx)));
+      return h('div', { class: 'field wide' }, h('div', { class: 'group' }, h('h3', { title: f.tip }, f.label), help, renderFields(f.fields, o[k], ctx)));
     }
-    case 'list': return h('div', { class: 'field wide' }, f.label && h('label', {}, f.label), help, listEditor(f, obj, ctx));
+    case 'list': return h('div', { class: 'field wide' }, f.label && h('label', { title: f.tip }, f.label), help, listEditor(f, obj, ctx));
     case 'map': return h('div', { class: 'field wide' }, label, help, mapEditor(f, obj));
     case 'tagcolors': return h('div', { class: 'field wide' }, label, help, tagColorsEditor(f, obj));
     default:
@@ -486,18 +486,74 @@ function tagColorsEditor(f, obj) {
 function inferFields(obj, known) {
   return Object.keys(obj).filter(k => !known.includes(k)).map(k => inferField(k, obj[k]));
 }
-function inferField(key, v) {
-  const label = key;
-  if (typeof v === 'boolean') return { key, label, type: 'bool' };
-  if (typeof v === 'number') return { key, label, type: 'number' };
+
+// Readable names for settings found in the config (Hugo's own, Beacon, PaperMod, HugoDesk's add-ons…), instead of the
+// raw key. [label, help]. Keys not listed here are written out as words ("cookieConsent" → "Cookie consent").
+// The raw key stays visible as the label's tooltip, for the theme's documentation.
+const SETTING_NAMES = {
+  author: ['Author', 'Your name, shown on posts and in the page information for search engines.'],
+  tagline: ['Tagline', 'A short line under the site name in the header.'],
+  subtitle: ['Subtitle'],
+  description: ['Site description', 'One or two sentences about the site: used by search engines and when the site is shared.'],
+  mainSections: ['Sections with posts', 'The content folders that hold blog posts (usually "posts").'],
+  toc: ['Table of contents on posts', 'Show a table of contents at the top of each post.'],
+  favicon: ['Favicon', 'The small icon in the browser tab.'],
+  logo: ['Logo'], imageDark: ['Image for dark mode', 'Used instead of the normal image when the site is shown in dark mode.'],
+  height: ['Height (pixels)'], width: ['Width (pixels)'],
+  sidebar: ['Sidebar'], about: ['About me box'], communities: ['Communities box'], coffee: ['"Buy me a coffee" box'],
+  recommendations: ['Recommendations box'], latest: ['Latest posts box'],
+  topbar: ['Top bar'], header: ['Header'], footer: ['Footer'], social: ['Social links'], socialIcons: ['Social icons'],
+  analytics: ['Analytics'], cookieConsent: ['Cookie consent banner'], speaking: ['Speaking page'], events: ['Events page'],
+  tagColors: ['Tag colours'], palette: ['Colour palette'], hugodesk: ['HugoDesk add-ons'],
+  title: ['Title'], name: ['Name'], role: ['Role or job title'], image: ['Image'], photo: ['Photo'], icon: ['Icon'],
+  link: ['Link'], links: ['Links'], text: ['Text'], url: ['Link (URL)', 'A page on this site (e.g. /about/) or a full address (https://…).'],
+  href: ['Link (URL)'], button: ['Button text'], username: ['Username'], email: ['E-mail address'], label: ['Label'],
+  interval: ['Rotation speed (milliseconds)', 'How long each item is shown before the next one: 4000 = 4 seconds.'],
+  count: ['Number of items'], limit: ['Maximum number'], max: ['Maximum'], min: ['Minimum'],
+  enable: ['Show it'], enabled: ['Show it'], show: ['Show it'], disable: ['Hide it'], hidden: ['Hidden'],
+  items: ['Items'], color: ['Colour'], colour: ['Colour'], background: ['Background colour'],
+  date: ['Date'], language: ['Language'], locale: ['Language and region'], id: ['ID'], policyPage: ['Privacy policy page'],
+  // PaperMod and other common themes
+  defaultTheme: ['Light / dark mode', '"auto" follows the visitor\'s system; "light" or "dark" fixes it.'],
+  ShowReadingTime: ['Show reading time'], ShowShareButtons: ['Show share buttons'], ShowPostNavLinks: ['Show previous / next post links'],
+  ShowBreadCrumbs: ['Show breadcrumbs'], ShowCodeCopyButtons: ['Show copy buttons on code'], ShowWordCount: ['Show word count'],
+  ShowRssButtonInSectionTermList: ['Show RSS button on lists'], ShowToc: ['Show table of contents'], TocOpen: ['Table of contents open by default'],
+  disableThemeToggle: ['Hide the light / dark switch'], disableSpecial1stPost: ['No highlighted first post'], comments: ['Comments'],
+  homeInfoParams: ['Home page introduction'], profileMode: ['Profile mode (home page)'],
+  assets: ['Icons and assets'], editPost: ['"Suggest changes" link'], fuseOpts: ['Search options'],
+  env: ['Environment'], images: ['Images for sharing', 'Shown when a page is shared on social media and has no image of its own.'],
+  keywords: ['Keywords'], DateFormat: ['Date format'],
+};
+const WORDS = { url: 'URL', id: 'ID', rss: 'RSS', toc: 'table of contents', seo: 'SEO', api: 'API', css: 'CSS', ga: 'Google Analytics' };
+/** "cookieConsent" / "show_reading_time" / "ShowReadingTime" → "Cookie consent" / "Show reading time" */
+const humanize = key => {
+  const words = String(key).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().split(/\s+/)
+    .map(w => WORDS[w.toLowerCase()] || w.toLowerCase());
+  const s = words.join(' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+/** A readable label (and help) for a setting; parent = the label of the group it is in ("Show the sidebar"). */
+function settingName(key, parent) {
+  const known = SETTING_NAMES[key] && Object.hasOwn(SETTING_NAMES, key) ? SETTING_NAMES[key] : null;
+  let [label, help] = known || [humanize(key)];
+  if (parent && /^(enable|enabled|show)$/i.test(key)) label = `Show the ${parent.replace(/ box$/i, ' box').toLowerCase()}`;
+  if (parent && /^(disable|hidden)$/i.test(key)) label = `Hide the ${parent.toLowerCase()}`;
+  if (parent && key === 'items') label = parent.replace(/ box$/i, '');
+  return { label, help };
+}
+function inferField(key, v, parent = '', path = key) {
+  const { label, help } = settingName(key, parent);
+  const base = { key, label, help, tip: `Setting: ${path}` };
+  if (typeof v === 'boolean') return { ...base, type: 'bool' };
+  if (typeof v === 'number') return { ...base, type: 'number' };
   if (Array.isArray(v)) {
-    if (v.every(x => typeof x !== 'object')) return { key, label, type: 'tags' };
+    if (v.every(x => typeof x !== 'object')) return { ...base, type: 'tags' };
     const keys = [...new Set(v.flatMap(x => Object.keys(x || {})))];
-    return { key, label, type: 'list', fields: keys.map(kk => inferField(kk, v.find(x => x?.[kk] != null)?.[kk] ?? '')) };
+    return { ...base, type: 'list', fields: keys.map(kk => inferField(kk, v.find(x => x?.[kk] != null)?.[kk] ?? '', label, `${path}[].${kk}`)) };
   }
-  if (v && typeof v === 'object') return { key, label, type: 'group', fields: Object.keys(v).map(kk => inferField(kk, v[kk])) };
-  if (/image|logo|photo/i.test(key)) return { key, label, type: 'image' };
-  return { key, label, type: String(v).length > 80 ? 'textarea' : 'text' };
+  if (v && typeof v === 'object') return { ...base, type: 'group', fields: Object.keys(v).map(kk => inferField(kk, v[kk], label, `${path}.${kk}`)) };
+  if (/image|logo|photo|favicon|icon$/i.test(key) && /\.(png|jpe?g|webp|gif|svg|avif|ico)$/i.test(String(v)) || /image|logo|photo/i.test(key)) return { ...base, type: 'image' };
+  return { ...base, type: String(v).length > 80 ? 'textarea' : 'text' };
 }
 
 // =====================================================================================
@@ -772,6 +828,59 @@ function drawPreviewBar() {
   link.setAttribute('aria-disabled', String(!run));
   link.title = run ? 'Open the preview in your browser' : 'Start the preview first';
   if (run) link.href = state.hugo.url; else link.removeAttribute('href');
+  drawLivePreview();
+}
+
+// ---------- Live preview on the Dashboard: the running Hugo preview, scaled down to fit the card.
+// Hugo's own live reload refreshes it whenever a file is saved, so it follows your edits in real time.
+const LIVE_SIZES = { desktop: [1280, 800], mobile: [390, 780] }; // the page is laid out at this size, then scaled
+let liveDevice = 'desktop';
+try { liveDevice = localStorage.getItem('hugodesk-live-device') === 'mobile' ? 'mobile' : 'desktop'; } catch { /* storage off */ }
+function drawLivePreview(box = $('#live-preview')) {
+  if (!box) return;
+  const run = !!state.hugo.running, url = state.hugo.url;
+  // Nothing changed (the status is checked every 10 s): keep the frame as it is, without reloading it
+  const key = run ? `${url}|${liveDevice}` : `off|${previewStarting}`;
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box._resize?.disconnect();
+  if (!run) {
+    box.replaceChildren(h('div', { class: 'live-preview-off' },
+      h('div', { class: 'muted' }, previewStarting ? 'Starting the preview… (a few seconds)' : 'Start the preview to see your site here, updated live as you save.'),
+      !previewStarting && h('button', { type: 'button', class: 'btn small primary', onclick: () => $('#hugo-toggle').click() }, '▶ Start preview')));
+    return;
+  }
+  const [w, ht] = LIVE_SIZES[liveDevice];
+  // Sandboxed: the site's scripts run (live reload, menus…), but it cannot navigate HugoDesk or open pop-ups.
+  // Not clickable: a click anywhere opens the full preview in the browser.
+  const frame = h('iframe', { src: url, title: 'Live preview of your site', tabindex: '-1', sandbox: 'allow-scripts allow-same-origin', style: `width:${w}px;height:${ht}px` });
+  const screen = h('div', { class: 'live-preview-screen' }, frame,
+    h('a', { class: 'live-preview-open', href: url, target: '_blank', title: 'Open the preview in your browser', 'aria-label': 'Open the preview in your browser' }));
+  const device = (d, label) => h('button', { type: 'button', class: 'seg-btn' + (d === liveDevice ? ' active' : ''), onclick: () => {
+    liveDevice = d;
+    try { localStorage.setItem('hugodesk-live-device', d); } catch { /* storage off */ }
+    drawLivePreview(box);
+  } }, label);
+  box.replaceChildren(
+    h('div', { class: 'live-preview-bar' },
+      h('span', { class: 'live-dot', 'aria-hidden': 'true' }), h('span', { class: 'small muted' }, 'Live · updates as you save'),
+      h('span', { style: 'flex:1' }),
+      h('div', { class: 'seg' }, device('desktop', 'Desktop'), device('mobile', 'Mobile')),
+      h('button', { type: 'button', class: 'btn small ghost', title: 'Reload the preview', onclick: () => { frame.src = url; } }, '↻')),
+    screen);
+  // Scale the full-size page down to the card's width (mobile: to the same height, centred)
+  const fit = () => {
+    const full = box.clientWidth;
+    if (!full) return;
+    const height = full * LIVE_SIZES.desktop[1] / LIVE_SIZES.desktop[0];
+    const scale = liveDevice === 'desktop' ? full / w : height / ht;
+    frame.style.transform = `scale(${scale})`;
+    screen.style.width = `${w * scale}px`;
+    screen.style.height = `${ht * scale}px`;
+  };
+  box._resize = new ResizeObserver(fit);
+  box._resize.observe(box);
+  fit();
 }
 async function refreshHugo() {
   try {
@@ -814,6 +923,7 @@ routes.dashboard = async () => {
 
   const buildOut = h('pre', { class: 'log', hidden: true });
   const logOut = h('pre', { class: 'log', hidden: true });
+  const livePreview = h('div', { class: 'live-preview', id: 'live-preview' });
   const viewsCard = feature('analytics') ? statCard('Views (30 days)', '…', '#/analytics') : null;
   if (viewsCard) {
     const { start, end } = analyticsRange('30d');
@@ -846,6 +956,7 @@ routes.dashboard = async () => {
       h('div', { class: 'card' },
         h('h2', {}, 'Preview & build'),
         h('p', { class: 'muted' }, 'Start and open the preview with the bar at the bottom of the window: it runs ', h('code', {}, 'hugo server -D'), ' (drafts visible) and reloads as you save. Build regenerates the ', h('code', {}, 'public/'), ' folder.'),
+        livePreview,
         h('div', { class: 'row' },
           h('button', { class: 'btn', onclick: async () => { const s = await api('GET', '/api/hugo/status'); logOut.hidden = false; logOut.textContent = s.log.join('\n') || '(no output yet)'; } }, 'Show preview log'),
           h('button', { class: 'btn primary', onclick: async e => {
@@ -855,6 +966,7 @@ routes.dashboard = async () => {
           } }, 'Build site'),
           h('a', { class: 'btn', href: '#/publish', title: 'Commit your changes with Git and push them to your host' }, 'Publish…')),
         logOut, buildOut)));
+  drawLivePreview(livePreview);
 };
 const statCard = (label, n, href) => h('a', { class: 'card', href, style: 'text-decoration:none;color:inherit;margin:0' }, h('div', { class: 'muted' }, label), h('div', { class: 'stat' }, n));
 
@@ -1517,7 +1629,8 @@ routes.edit = async params => {
       insertImage(md);
     }),
     tb('Table', 'Table', () => insert('\n| Column | Column |\n|--------|--------|\n| Value  | Value  |\n')),
-    isBeacon() && h('select', { class: 'md-callout-pick', title: 'Insert a styled box (Info, Warning, OK, Error)', onchange: e => {
+    // Styled boxes: built into Beacon, or the Styled boxes add-on (active, or the theme has it built in)
+    (isBeacon() || editorHas('styledBoxes')) && h('select', { class: 'md-callout-pick', title: 'Insert a styled box (Info, Warning, OK, Error)', onchange: e => {
       const type = e.target.value; e.target.value = '';
       if (!type) return;
       const { selectionStart: s, selectionEnd: en, value } = textarea;
@@ -1589,7 +1702,7 @@ routes.edit = async params => {
     // beacon preset page settings
     side.push(card('Page settings', renderFields([
       { key: 'description', label: 'Description', type: 'textarea', rows: 3 },
-      { key: 'layout', label: 'Layout', type: 'select', options: [['', 'Default'], 'about', 'speaking', 'events', 'links'], help: 'Speaking and Events pages read their lists from the Speaking sessions / Events editors. The links page shows all recommendations from Sidebar → Recommendations.' },
+      { key: 'layout', label: 'Layout', type: 'select', options: [['', 'Default'], 'about', 'speaking', 'events', 'links'], help: 'Speaking and Events pages read their lists from the Speaking / Events editors. The links page shows all recommendations from Sidebar → Recommendations.' },
       { key: 'draft', label: 'Draft (hidden from the live site)', type: 'bool' },
       { key: 'toc', label: 'Table of contents', type: 'bool' },
       { key: 'sidebar', label: 'Hide sidebar on this page', type: 'bool', falseFlag: true },
@@ -1613,7 +1726,7 @@ routes.edit = async params => {
   if (fm.layout === 'about' && isBeacon()) {
     extra.push(card('About page profile', h('p', { class: 'muted' },
       'Name, photo, buttons, experience, expertise and certifications are edited under ',
-      h('a', { href: '#/about?path=' + encodeURIComponent(ctx.path) }, 'About page'), '. Save your changes here first.')));
+      h('a', { href: '#/about?path=' + encodeURIComponent(ctx.path) }, 'About'), '. Save your changes here first.')));
   }
   const known = isBeacon()
     ? [...(kind === 'post' ? postFields() : PAGE_FIELDS), ...(fm.layout === 'about' ? ABOUT_FIELDS : [])]
@@ -1674,7 +1787,7 @@ routes.about = async params => {
   const items = await contentList(true);
   const about = items.find(i => i.path === params.get('path')) || items.find(i => i.layout === 'about') || items.find(i => i.path === 'about.md');
   if (!about) {
-    const body = pageShell({ title: 'About page' });
+    const body = pageShell({ title: 'About' });
     body.append(h('div', { class: 'card' }, h('p', {}, 'No page with layout "about" was found. Create a page under ',
       h('a', { href: '#/pages' }, 'Pages'), ' and set its Layout to "about".')));
     return;
@@ -1684,7 +1797,7 @@ routes.about = async params => {
   // Certifications used to be plain text; the editor works with { name, image, url } (the site accepts both)
   if (Array.isArray(fm.certifications)) fm.certifications = fm.certifications.map(c => (typeof c === 'string' ? { name: c } : c));
   const body = pageShell({
-    title: 'About page',
+    title: 'About',
     intro: `Everything shown around the text of your About page. Saved in <code>content/${about.path}</code>. ` +
       `To change the text itself, <a href="${editHref(about)}">edit the page</a>.`,
     actions: [viewOnSite(about.url)],
@@ -1869,7 +1982,7 @@ routes.sidebar = configView({
       { key: 'text', label: 'Text', type: 'textarea' },
       { key: 'link.text', label: 'Link text' }, { key: 'link.url', label: 'Link URL', type: 'suggest', options: pageUrlOptions },
       { key: 'badges', label: 'Hide the badges (MVP, MCT, …) in this box', type: 'bool', falseFlag: true, wide: true,
-        help: 'The badges themselves are edited under <a href="#/about">About page</a> &gt; Badges.' },
+        help: 'The badges themselves are edited under <a href="#/about">About</a> &gt; Badges.' },
     ] },
     { key: 'params.sidebar.recommendations', label: 'Recommendations box', type: 'group',
       help: 'Websites and blog posts you recommend, shown above the Latest posts box with their icon and title. Paste a link and the title and icon are fetched for you (icons are saved in <code>static/images/recommendations/</code>). Use ↑ ↓ to change the order.', fields: [
@@ -1989,19 +2102,20 @@ const BEACON_SETTINGS = () => [
 
 // ---------- Theme switcher (themes/*/theme.toml with cms = true)
 routes.theme = async () => {
-  const { active, themes } = await api('GET', '/api/themes');
+  const { active, themes, git, notThemes = [] } = await api('GET', '/api/themes');
   const body = pageShell({
     title: 'Theme',
     intro: `Choose the look of the whole site. Switching changes only the <code>theme</code> setting in ${cfgCode()}; your content and settings stay the same. ` +
       'The preview reloads by itself; run <b>Build</b> and publish to put it live. ' +
-      'Every folder in <code>themes/</code> is listed; to show only some, add <code>cms = true</code> to their <code>theme.toml</code>. Another theme may need different Theme settings.',
+      'Under <b>Installed themes</b>, those with <code>cms = true</code> in their <code>theme.toml</code> come first; the other folders in <code>themes/</code> are below them. Another theme may need different Theme settings.',
   });
-  if (!themes.length) body.append(h('div', { class: 'card' }, h('p', {}, 'No themes found in ', h('code', {}, 'themes/'), '.'),
-    h('p', { class: 'muted' }, 'Themes added as Hugo Modules (module.imports in the config) are not switched here; change them in ', h('a', { href: '#/advanced?file=config' }, 'Raw files'), '.')));
-  body.append(h('div', { class: 'grid cols-2' }, themes.map(t => {
+  // cms = true themes first; when some have it, the others are listed separately below them
+  const main = themes.some(t => t.cms) ? themes.filter(t => t.cms || t.id === active) : themes;
+  const others = themes.filter(t => !main.includes(t));
+  const card = t => {
     const isActive = t.id === active;
     return h('div', { class: 'card theme-card' + (isActive ? ' active' : '') },
-      h('div', { class: 'theme-swatches' }, t.swatches.map(c => h('span', { style: `background:${c}`, title: c }))),
+      t.swatches.length > 0 && h('div', { class: 'theme-swatches' }, t.swatches.map(c => h('span', { style: `background:${c}`, title: c }))),
       h('h2', {}, t.name, ' ', isActive && h('span', { class: 'pill live' }, 'Active')),
       h('p', { class: 'muted' }, t.description),
       h('p', { class: 'muted' }, h('code', {}, 'themes/' + t.id)),
@@ -2012,10 +2126,118 @@ routes.theme = async () => {
             try { await api('PUT', '/api/theme', { name: t.id }); toast(`${t.name} is now active`); routes.theme(); }
             catch (err) { fail(err); e.target.disabled = false; }
           } }, 'Activate'));
-  })));
+  };
+  // Add a theme on top, then every installed theme (append() would show false / a list as text: flatten and filter)
+  body.append(...[addThemeCard(git),
+    h('h2', { class: 'section-title' }, 'Installed themes'),
+    !themes.length && h('div', { class: 'card' }, h('p', {}, 'No themes found in ', h('code', {}, 'themes/'), '. Add one above.'),
+      h('p', { class: 'muted' }, 'Themes added as Hugo Modules (module.imports in the config) are not switched here; change them in ', h('a', { href: '#/advanced?file=config' }, 'Raw files'), '.')),
+    main.length > 0 && h('div', { class: 'grid cols-2' }, main.map(card)),
+    others.length > 0 && [h('h3', { style: 'margin:8px 0 4px' }, 'Other themes in themes/'),
+      h('p', { class: 'muted small', style: 'margin:0 0 12px' }, 'These have no ', h('code', {}, 'cms = true'), ' in their theme.toml. They can be activated all the same.'),
+      h('div', { class: 'grid cols-2' }, others.map(card))],
+    // Folders in themes/ that are not a theme (a project of Hugo Modules, an empty folder…): can't be activated
+    notThemes.length > 0 && h('div', { class: 'card note-warn', style: 'margin-top:12px' },
+      h('b', {}, 'Not recognised as a theme'),
+      h('p', { class: 'small', style: 'margin:4px 0 8px' }, 'These folders in themes/ have no theme.toml, layouts/ folder or Hugo config, so they can’t be activated. ',
+        'Projects of Hugo Modules (like HugoBlox kit) are used through module.imports in the config instead. Remove a folder you added by mistake.'),
+      h('ul', { style: 'margin:0;padding-left:18px' }, notThemes.map(n => h('li', { style: 'margin:4px 0' },
+        h('code', {}, 'themes/' + n), ' ',
+        h('button', { class: 'btn small danger', onclick: async e => {
+          if (!confirm(`Remove themes/${n}?
+
+A Git submodule is removed from the site (also from .gitmodules); a plain folder goes to HugoDesk's trash.`)) return;
+          e.target.disabled = true;
+          try { const r = await api('POST', '/api/themes/remove', { name: n }); toast(r.how === 'submodule' ? `themes/${n} removed (Git submodule)` : `themes/${n} moved to the trash`); routes.theme(); }
+          catch (err) { fail(err); e.target.disabled = false; }
+        } }, 'Remove')))))].flat().filter(Boolean));
   const pal = await paletteSection().catch(() => null);
   if (pal) body.append(pal);
 };
+
+/** Theme screen: add a theme from a Git link, a ZIP (link or file) or a folder on this PC. */
+function addThemeCard(siteHasGit) {
+  let source = 'git', folder = '', zipFile = null, nameTouched = false;
+  const nameFrom = s => String(s || '').trim().replace(/[?#].*$/, '').replace(/[\\/]+$/, '')
+    .replace(/^.*github\.com\/[^/]+\/([^/]+)\/(?:archive|zipball)\b.*$/i, '$1')
+    .split(/[\\/:]/).pop().replace(/\.(git|zip)$/i, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[^A-Za-z0-9]+/, '').slice(0, 64);
+  const name = h('input', { placeholder: 'e.g. PaperMod', oninput: () => { nameTouched = !!name.value; } });
+  const suggest = s => { if (!nameTouched) name.value = nameFrom(s); };
+  const url = h('input', { type: 'url', placeholder: 'https://github.com/adityatelange/hugo-PaperMod', oninput: () => suggest(url.value) });
+  const submodule = h('input', { type: 'checkbox', checked: siteHasGit });
+  const fileInput = h('input', { type: 'file', accept: '.zip,application/zip', hidden: true, onchange: () => {
+    zipFile = fileInput.files[0] || null; fileLabel.textContent = zipFile ? zipFile.name : 'No file chosen'; if (zipFile) suggest(zipFile.name);
+  } });
+  const fileLabel = h('span', { class: 'muted' }, 'No file chosen');
+  const folderLabel = h('code', {}, 'No folder chosen');
+  const result = h('div');
+  const panel = h('div');
+  const draw = () => {
+    tabs.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.src === source));
+    const nameField = h('div', { class: 'field' }, h('label', {}, 'Folder name in themes/'), name,
+      h('div', { class: 'help' }, 'Filled in from the link or folder; this is the name you activate it by.'));
+    submodule.disabled = !siteHasGit;
+    if (source === 'git') panel.replaceChildren(
+      h('div', { class: 'grid cols-2' },
+        h('div', { class: 'field' }, h('label', {}, 'Link to the theme\'s repository'), url,
+          h('div', { class: 'help', html: 'The https:// link on GitHub, GitLab… Find themes at <a href="https://themes.gohugo.io/" target="_blank">themes.gohugo.io</a>.' })),
+        nameField),
+      // A submodule only makes sense for a site in a Git repository
+      h('div', { class: 'field' },
+        h('label', { class: 'switch' }, submodule, 'Add as a Git submodule'),
+        h('div', { class: 'help' }, siteHasGit
+          ? 'Recommended for sites in Git (how Hugo\'s docs add themes): the theme stays linked to its repository and can be updated with git. Off: the theme\'s files are copied into your site.'
+          : 'Your site is not a Git repository, so the theme\'s files are copied into themes/.')));
+    if (source === 'zip') panel.replaceChildren(h('div', { class: 'grid cols-2' },
+      h('div', { class: 'field' }, h('label', {}, 'ZIP file'),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn small', onclick: () => fileInput.click() }, 'Choose ZIP…'), fileLabel, fileInput),
+        h('div', { class: 'help' }, 'Or paste a link to a ZIP below (GitHub repository links work too).'),
+        h('div', { style: 'margin-top:6px' }, url)),
+      nameField));
+    if (source === 'folder') panel.replaceChildren(h('div', { class: 'grid cols-2' },
+      h('div', { class: 'field' }, h('label', {}, 'Folder on this PC'),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn small', onclick: async () => {
+          try {
+            const r = await api('POST', '/api/themes/browse');
+            if (r.path) { folder = r.path; folderLabel.textContent = r.path; suggest(r.path); }
+          } catch (e) { fail(e); }
+        } }, 'Choose folder…'), folderLabel),
+        h('div', { class: 'help' }, 'The theme\'s folder (with theme.toml or layouts/ in it). It is copied into themes/; a .git folder is left out.')),
+      nameField));
+  };
+  const tabs = h('div', { class: 'seg', style: 'margin-bottom:12px' },
+    [['git', 'Git link'], ['zip', 'ZIP file'], ['folder', 'Folder on this PC']].map(([id, label]) =>
+      h('button', { type: 'button', class: 'seg-btn', 'data-src': id, onclick: () => { source = id; result.replaceChildren(); draw(); } }, label)));
+  const add = h('button', { class: 'btn primary', onclick: async () => {
+    add.disabled = true; add.textContent = 'Adding…';
+    result.replaceChildren(h('p', { class: 'muted' }, source === 'git' ? 'Downloading the theme… (this can take a minute)' : 'Adding the theme…'));
+    try {
+      const r = source === 'zip' && zipFile && !url.value.trim()
+        ? await api('POST', `/api/themes/upload?name=${encodeURIComponent(name.value.trim())}&file=${encodeURIComponent(zipFile.name)}`, zipFile, { raw: true })
+        : await api('POST', '/api/themes/add', { source, url: url.value.trim(), folder, name: name.value.trim(), submodule: source === 'git' && submodule.checked });
+      toast(`Theme added: themes/${r.name}`);
+      await routes.theme();
+      // Show what to know about it on the new screen, next to an Activate button
+      const card = $('#add-theme-result');
+      card?.replaceChildren(h('div', { class: 'card note-ok', style: 'margin:12px 0 0' },
+        h('b', {}, `themes/${r.name} was added`),
+        r.notes.length ? h('ul', {}, r.notes.map(n => h('li', {}, n))) : null,
+        h('div', { class: 'row', style: 'margin-top:8px' },
+          h('button', { class: 'btn primary', onclick: async () => {
+            try { await api('PUT', '/api/theme', { name: r.name }); toast(`${r.name} is now active`); routes.theme(); } catch (err) { fail(err); }
+          } }, `Activate ${r.name}`))));
+      card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) {
+      result.replaceChildren(h('p', { style: 'color:var(--danger)' }, e.message));
+      add.disabled = false; add.textContent = 'Add theme';
+    }
+  } }, 'Add theme');
+  draw();
+  return h('div', { class: 'card' },
+    h('h2', {}, 'Add a theme'),
+    h('p', { class: 'muted' }, 'Put a new theme in ', h('code', {}, 'themes/'), '. Adding it doesn\'t change your site yet: activate it afterwards. Check the theme\'s README for settings it needs.'),
+    tabs, panel, h('div', { class: 'row', style: 'margin-top:12px' }, add), result, h('div', { id: 'add-theme-result' }));
+}
 
 // ---------- Data files (sessions, events)
 function dataView({ name, title, intro, listKey, fields, newItem }) {
@@ -2035,7 +2257,7 @@ function dataView({ name, title, intro, listKey, fields, newItem }) {
 }
 
 routes.sessions = dataView({
-  name: 'sessions', title: 'Speaking sessions', listKey: 'sessions',
+  name: 'sessions', title: 'Speaking', listKey: 'sessions',
   intro: 'Talks shown on the Speaking page (<code>data/sessions.toml</code>). Sorted by date automatically; future dates appear under “Upcoming”.',
   newItem: () => ({ date: new Date().toISOString().slice(0, 10), title: '', event: '', type: 'Session' }),
   fields: [
@@ -2599,6 +2821,10 @@ function analyticsRange(key) {
   if (key === 'yesterday') { const y = addDays(today, -1); return { start: y, end: y }; }
   if (/^\d{4}-\d{2}-\d{2}$/.test(key)) { const d = key > today ? today : key; return { start: d, end: d }; } // one day
   if (/^\d{4}$/.test(key)) return { start: `${key}-01-01`, end: `${key}-12-31` < today ? `${key}-12-31` : today };
+  if (/^\d{4}-\d{2}$/.test(key)) { // one month (from the Years overview)
+    const [y, m] = key.split('-').map(Number), last = ymd(new Date(y, m, 0));
+    return { start: `${key}-01`, end: last < today ? last : today };
+  }
   const days = { '7d': 7, '30d': 30, '90d': 90, '12m': 365 }[key] || 30;
   return { start: addDays(today, -(days - 1)), end: today };
 }
@@ -2606,18 +2832,226 @@ function analyticsRange(key) {
 routes.analytics = async params => {
   const tab = params.get('tab') || 'overview';
   const range = params.get('range') || '30d';
-  const tabs = h('div', { class: 'seg' }, [['overview', 'Overview'], ['realtime', 'Realtime'], ['import', 'Import history'], ['settings', 'Settings']].map(([id, label]) =>
+  // Import and Settings are pages of their own now (Google Analytics in the menu); old links still work
+  if (tab === 'settings' || tab === 'import') { location.replace(`#/analytics-${tab}`); return; }
+  const tabs = h('div', { class: 'seg' }, [['overview', 'Overview'], ['months', 'Months'], ['years', 'Years'], ['realtime', 'Realtime']].map(([id, label]) =>
     h('a', { class: 'seg-btn' + (id === tab ? ' active' : ''), href: `#/analytics?tab=${id}${id === 'overview' ? '&range=' + range : ''}`, style: 'text-decoration:none' }, label)));
   const body = pageShell({
-    title: 'Analytics', actions: [tabs],
+    title: 'Stats', actions: [tabs],
     intro: 'Visits to the live website from <b>Google Analytics 4</b>, together with older statistics imported from earlier Google Analytics exports. ' +
       'Google Analytics only counts visitors who accept cookies, so real numbers are somewhat higher.',
   });
-  if (tab === 'settings') return analyticsSettings(body);
-  if (tab === 'import') return analyticsImport(body);
   if (tab === 'realtime') return analyticsRealtime(body);
+  if (tab === 'years') return analyticsYears(body, params.get('refresh') === '1');
+  if (tab === 'months') return analyticsMonths(body, params.get('year') || '12m', params.get('refresh') === '1');
   return analyticsOverview(body, range, params.get('refresh') === '1');
 };
+
+routes['analytics-import'] = async () => analyticsImport(pageShell({
+  title: 'Import',
+  intro: 'Older statistics from earlier Google Analytics exports (Universal Analytics, GA4 CSV files…). They are added to the numbers under <a href="#/analytics">Stats</a> for the days Google Analytics 4 does not cover.',
+}));
+routes['analytics-settings'] = async () => analyticsSettings(pageShell({
+  title: 'Google Analytics settings',
+  intro: 'Connect HugoDesk to your Google Analytics 4 property to see the numbers under <a href="#/analytics">Stats</a>, and set the measurement ID your website uses.',
+}));
+
+// ---- Months: every month side by side, day by day (Google Analytics + imported history)
+async function analyticsMonths(body, sel, refresh) {
+  const [r, items] = await Promise.all([
+    api('GET', `/api/analytics/report?start=&end=${ymd(new Date())}${refresh ? '&refresh=1' : ''}`), contentList()]);
+  if (!r.ga.connected && !r.importsTotal) {
+    body.append(h('div', { class: 'card' }, h('h2', {}, 'Nothing to show yet'),
+      h('p', { class: 'muted' }, 'Connect Google Analytics or import older Google Analytics exports to see your months side by side.'),
+      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/analytics-settings' }, 'Set up Google Analytics'),
+        h('a', { class: 'btn', href: '#/analytics-import' }, 'Import old statistics'))));
+    return;
+  }
+  if (!r.series.length) { body.append(h('div', { class: 'card' }, h('p', { class: 'muted' }, 'No day-by-day numbers yet.'))); return; }
+
+  // Every month from the first recorded day up to today: views per day, total, posts published
+  const first = r.series[0].d, today = r.today, firstMonth = first.slice(0, 7), thisMonth = today.slice(0, 7);
+  const byDay = new Map(r.series.map(p => [p.d, p.v]));
+  const all = new Map(); // '2025-03' → { key, y, m, days: [views or null per day], v, partial, posts }
+  for (let d = new Date(Number(first.slice(0, 4)), Number(first.slice(5, 7)) - 1, 1); ymd(d).slice(0, 7) <= thisMonth; d.setMonth(d.getMonth() + 1)) {
+    const key = ymd(d).slice(0, 7), len = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const days = Array.from({ length: len }, (_, i) => {
+      const day = `${key}-${pad(i + 1)}`;
+      return day < first || day > today ? null : byDay.get(day) || 0;
+    });
+    all.set(key, { key, y: d.getFullYear(), m: d.getMonth(), days, v: days.reduce((s, v) => s + (v || 0), 0),
+      partial: key === thisMonth || key === firstMonth && first > `${key}-01`, posts: 0 });
+  }
+  for (const i of items) {
+    if (i.kind !== 'post' || i.draft || !i.date) continue;
+    const mo = all.get(String(i.date).slice(0, 7));
+    if (mo && String(i.date).slice(0, 10) <= today) mo.posts++;
+  }
+  const prevKey = (key, n = 1) => { const d = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1 - n, 1); return ymd(d).slice(0, 7); };
+  const monthName = (mo, opts = { month: 'long', year: 'numeric' }) => new Date(mo.y, mo.m, 15).toLocaleDateString(undefined, opts);
+
+  // Which months: the last 12, or one year
+  const years = [...new Set([...all.values()].map(mo => mo.y))].sort((a, b) => b - a);
+  if (sel !== '12m' && !years.includes(Number(sel))) sel = '12m';
+  const shown = [...all.values()].filter(mo => sel === '12m' ? mo.key > prevKey(thisMonth, 12) : mo.y === Number(sel)).reverse(); // newest first
+  const go = v => { location.hash = `#/analytics?tab=months&year=${v}`; };
+  body.append(h('div', { class: 'row', style: 'margin-bottom:16px' },
+    h('div', { class: 'seg' }, h('button', { class: 'seg-btn' + (sel === '12m' ? ' active' : ''), onclick: () => go('12m') }, 'Last 12 months'),
+      years.map(y => h('button', { class: 'seg-btn' + (String(y) === sel ? ' active' : ''), onclick: () => go(y) }, String(y)))),
+    h('span', { style: 'flex:1' }),
+    h('button', { class: 'btn small ghost', title: 'Numbers from Google are kept for 10 minutes', onclick: () => { location.hash = `#/analytics?tab=months&year=${sel}&refresh=1`; } }, 'Refresh')));
+
+  // Headline numbers: this month so far against the same days of last month, last month, best month ever
+  const cur = all.get(thisMonth), last = all.get(prevKey(thisMonth));
+  const dayOfMonth = Number(today.slice(8, 10));
+  const pct = (a, b) => b ? `${a >= b ? '+' : ''}${Math.round(((a - b) / b) * 100)}%` : null;
+  const tile = (label, value, sub) => h('div', { class: 'card', style: 'margin:0' }, h('div', { class: 'muted' }, label), h('div', { class: 'stat' }, value), sub && h('div', { class: 'stat-sub' }, sub));
+  const lastSameDays = last ? last.days.slice(0, dayOfMonth).reduce((s, v) => s + (v || 0), 0) : 0;
+  const beforeLast = last && all.get(prevKey(last.key));
+  const best = [...all.values()].filter(mo => !mo.partial).reduce((b, mo) => mo.v > (b?.v || 0) ? mo : b, null);
+  body.append(h('div', { class: 'grid cols-4', style: 'margin-bottom:16px' },
+    tile(`Views in ${monthName(cur, { month: 'long' })}`, fmtNum(cur.v), lastSameDays ? `${pct(cur.v, lastSameDays)} vs the same days of ${monthName(last, { month: 'long' })}` : 'so far'),
+    tile(last ? `Views in ${monthName(last, { month: 'long' })}` : 'Last month', last ? fmtNum(last.v) : '–',
+      last && beforeLast && !beforeLast.partial && !last.partial ? `${pct(last.v, beforeLast.v)} vs ${monthName(beforeLast, { month: 'long' })}` : null),
+    tile('Best month', best ? monthName(best, { month: 'short', year: 'numeric' }) : '–', best ? `${fmtNum(best.v)} views` : null),
+    tile('Views per day', fmtNum(cur.v / dayOfMonth), `in ${monthName(cur, { month: 'long' })}${last ? ` (${fmtNum(last.v / last.days.length)} in ${monthName(last, { month: 'long' })})` : ''}`)));
+
+  // Chart: views per month, oldest left
+  const pts = shown.slice().reverse().map(mo => ({ d: mo.key, v: mo.v }));
+  body.append(h('div', { class: 'card' }, h('h2', {}, 'Views per month'),
+    barChart(pts, { label: p => monthName(all.get(p.d)) + (all.get(p.d).partial ? ' (part of the month)' : ''),
+      tick: p => monthName(all.get(p.d), { month: 'short', year: '2-digit' }), aria: `Views per month, ${pts[0].d} to ${pts[pts.length - 1].d}`, col: 'Month' })));
+
+  // Table: one row per month, one column per day; the shade shows how busy a day was
+  const maxDay = Math.max(1, ...shown.flatMap(mo => mo.days.filter(v => v != null)));
+  const change = (mo, other, label) => {
+    if (!other || !other.v || mo.partial || other.partial) return h('td', { class: 'num muted' }, '–');
+    const c = (mo.v - other.v) / other.v;
+    return h('td', { class: 'num', style: `color:var(${c >= 0 ? '--ok' : '--danger'})`, title: `${fmtNum(mo.v)} vs ${fmtNum(other.v)} in ${monthName(other)}${label}` }, `${c >= 0 ? '+' : ''}${Math.round(c * 100)}%`);
+  };
+  body.append(h('div', { class: 'card' },
+    h('h2', {}, 'Day by day'),
+    h('p', { class: 'muted small', style: 'margin-top:-4px' }, 'Views per day. The darker the cell, the busier the day. Click a month or a day to open it in the Overview.'),
+    h('div', { class: 'years-wrap' }, h('table', { class: 'years-table months-table' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Month'), Array.from({ length: 31 }, (_, i) => h('th', { class: 'num' }, String(i + 1))),
+        h('th', { class: 'num' }, 'Total'), h('th', { class: 'num', title: 'Compared with the month before (full months only)' }, '± month'),
+        h('th', { class: 'num', title: 'Compared with the same month a year earlier (full months only)' }, '± year'),
+        h('th', { class: 'num', title: 'Posts published that month' }, 'Posts'))),
+      h('tbody', {}, shown.map(mo => {
+        const top = Math.max(...mo.days.filter(v => v != null), 0);
+        return h('tr', {},
+          h('th', { scope: 'row' }, h('a', { href: `#/analytics?range=${mo.key}` }, monthName(mo, { month: 'short', year: 'numeric' })),
+            mo.partial && h('span', { class: 'muted small', title: 'Only part of this month has numbers' }, ' *')),
+          Array.from({ length: 31 }, (_, i) => {
+            const v = mo.days[i], day = `${mo.key}-${pad(i + 1)}`;
+            if (v == null) return h('td', { class: 'num muted years-cell' }, '');
+            const weekday = new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            return h('td', { class: 'num years-cell' + (v && v === top ? ' is-top' : ''), style: `--heat:${(v / maxDay).toFixed(3)}`, title: `${weekday}: ${fmtNum(v)} views${v && v === top ? ' (best day of the month)' : ''}` },
+              h('a', { href: `#/analytics?range=${day}` }, fmtNum(v)));
+          }),
+          h('td', { class: 'num' }, h('b', {}, fmtNum(mo.v))),
+          change(mo, all.get(prevKey(mo.key)), ''),
+          change(mo, all.get(prevKey(mo.key, 12)), ''),
+          h('td', { class: 'num' }, mo.posts || '–'));
+      })))),
+    shown.some(mo => mo.partial) && h('p', { class: 'muted small', style: 'margin:8px 0 0' }, '* Part of the month: the numbers start later or the month is still running, so it is not compared.'),
+    r.notes.map(n => h('p', { class: 'muted small', style: 'margin:8px 0 0' }, n))));
+}
+
+// ---- Years: every year side by side, month by month (Google Analytics + imported history)
+async function analyticsYears(body, refresh) {
+  const [r, items] = await Promise.all([
+    api('GET', `/api/analytics/report?start=&end=${ymd(new Date())}${refresh ? '&refresh=1' : ''}`), contentList()]);
+  if (!r.ga.connected && !r.importsTotal) {
+    body.append(h('div', { class: 'card' }, h('h2', {}, 'Nothing to show yet'),
+      h('p', { class: 'muted' }, 'Connect Google Analytics or import older Google Analytics exports to see your years side by side.'),
+      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/analytics-settings' }, 'Set up Google Analytics'),
+        h('a', { class: 'btn', href: '#/analytics-import' }, 'Import old statistics'))));
+    return;
+  }
+  if (!r.series.length) { body.append(h('div', { class: 'card' }, h('p', { class: 'muted' }, 'No day-by-day numbers yet.'))); return; }
+
+  // Views per year and month (months before the first recorded day or after today stay empty)
+  const first = r.series[0].d, today = r.today;
+  const years = new Map(); // 2025 → { y, months: [12 × views or null], v, days, posts }
+  for (let y = Number(today.slice(0, 4)); y >= Number(first.slice(0, 4)); y--) {
+    const months = Array.from({ length: 12 }, (_, m) => {
+      const key = `${y}-${pad(m + 1)}`;
+      return key < first.slice(0, 7) || key > today.slice(0, 7) ? null : 0;
+    });
+    const start = `${y}-01-01` > first ? `${y}-01-01` : first, end = `${y}-12-31` < today ? `${y}-12-31` : today;
+    years.set(y, { y, months, v: 0, days: daysBetween(start, end), partial: end === today || start === first && start > `${y}-01-01`, posts: 0 });
+  }
+  for (const p of r.series) {
+    const yr = years.get(Number(p.d.slice(0, 4)));
+    if (!yr) continue;
+    const m = Number(p.d.slice(5, 7)) - 1;
+    yr.months[m] = (yr.months[m] || 0) + p.v;
+    yr.v += p.v;
+  }
+  for (const i of items) {
+    if (i.kind !== 'post' || i.draft || !i.date) continue;
+    const yr = years.get(Number(String(i.date).slice(0, 4)));
+    if (yr && String(i.date).slice(0, 10) <= today) yr.posts++;
+  }
+  const rows = [...years.values()]; // newest first
+  const maxMonth = Math.max(1, ...rows.flatMap(y => y.months.filter(v => v != null)));
+  const best = rows.reduce((b, y) => y.v > (b?.v || 0) ? y : b, null);
+
+  body.append(h('div', { class: 'row', style: 'margin-bottom:16px' },
+    h('span', { class: 'muted' }, `${fmtDay(first)} – ${fmtDay(today)}`), h('span', { style: 'flex:1' }),
+    h('button', { class: 'btn small ghost', title: 'Numbers from Google are kept for 10 minutes', onclick: () => { location.hash = '#/analytics?tab=years&refresh=1'; } }, 'Refresh')));
+
+  // Headline numbers
+  const thisYear = rows[0], lastYear = rows[1];
+  const tile = (label, value, sub) => h('div', { class: 'card', style: 'margin:0' }, h('div', { class: 'muted' }, label), h('div', { class: 'stat' }, value), sub && h('div', { class: 'stat-sub' }, sub));
+  // This year so far against the same days of last year (a fair comparison while the year is still running)
+  let ytd = null;
+  if (lastYear) {
+    const sameDayLastYear = `${lastYear.y}${today.slice(4)}`;
+    const lastYtd = r.series.filter(p => p.d >= `${lastYear.y}-01-01` && p.d <= sameDayLastYear).reduce((s, p) => s + p.v, 0);
+    if (lastYtd) ytd = (thisYear.v - lastYtd) / lastYtd;
+  }
+  body.append(h('div', { class: 'grid cols-4', style: 'margin-bottom:16px' },
+    tile('Views, all years', fmtNum(r.totals.views), `${rows.length} year(s)`),
+    tile(`Views in ${thisYear.y}`, fmtNum(thisYear.v), ytd == null ? 'so far' : `${ytd >= 0 ? '+' : ''}${Math.round(ytd * 100)}% vs the same days of ${lastYear.y}`),
+    tile('Best year', best ? String(best.y) : '–', best ? `${fmtNum(best.v)} views` : null),
+    tile('Views per day', fmtNum(thisYear.v / thisYear.days), `in ${thisYear.y}${lastYear ? ` (${fmtNum(lastYear.v / lastYear.days)} in ${lastYear.y})` : ''}`)));
+
+  // Chart: views per year, oldest left
+  const pts = rows.slice().reverse().map(y => ({ d: String(y.y), v: y.v }));
+  body.append(h('div', { class: 'card' }, h('h2', {}, 'Views per year'),
+    barChart(pts, { label: p => p.d + (years.get(Number(p.d)).partial ? ' (part of the year)' : ''), tick: p => p.d, aria: `Views per year, ${pts[0].d} to ${pts[pts.length - 1].d}`, col: 'Year' })));
+
+  // Table: one row per year, one column per month; the shade shows how busy a month was
+  const monthNames = Array.from({ length: 12 }, (_, m) => new Date(2000, m, 15).toLocaleDateString(undefined, { month: 'short' }));
+  const change = (y, i) => {
+    const prev = rows[i + 1];
+    if (!prev || !prev.v || y.partial || prev.partial) return h('td', { class: 'num muted' }, '–');
+    const c = (y.v - prev.v) / prev.v;
+    return h('td', { class: 'num', style: `color:var(${c >= 0 ? '--ok' : '--danger'})`, title: `${fmtNum(y.v)} vs ${fmtNum(prev.v)} in ${prev.y}` }, `${c >= 0 ? '+' : ''}${Math.round(c * 100)}%`);
+  };
+  body.append(h('div', { class: 'card' },
+    h('h2', {}, 'Month by month'),
+    h('p', { class: 'muted small', style: 'margin-top:-4px' }, 'Views per month. The darker the cell, the busier the month. Click a year or a month to open it in the Overview.'),
+    h('div', { class: 'years-wrap' }, h('table', { class: 'years-table' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Year'), monthNames.map(n => h('th', { class: 'num' }, n)),
+        h('th', { class: 'num' }, 'Total'), h('th', { class: 'num', title: 'Compared with the year before (full years only)' }, '± year'),
+        h('th', { class: 'num', title: 'Posts published that year' }, 'Posts'))),
+      h('tbody', {}, rows.map((y, i) => {
+        const top = Math.max(...y.months.filter(v => v != null), 0);
+        return h('tr', {},
+          h('th', { scope: 'row' }, h('a', { class: 'title-link', href: `#/analytics?range=${y.y}` }, String(y.y)), y.partial && h('span', { class: 'muted small', title: 'Only part of this year has numbers' }, ' *')),
+          y.months.map((v, m) => v == null ? h('td', { class: 'num muted years-cell' }, '')
+            : h('td', { class: 'num years-cell' + (v && v === top ? ' is-top' : ''), style: `--heat:${(v / maxMonth).toFixed(3)}`, title: `${monthNames[m]} ${y.y}: ${fmtNum(v)} views${v && v === top ? ' (best month of the year)' : ''}` },
+              h('a', { href: `#/analytics?range=${y.y}-${pad(m + 1)}` }, v ? fmtNum(v) : '0'))),
+          h('td', { class: 'num' }, h('b', {}, fmtNum(y.v))),
+          change(y, i),
+          h('td', { class: 'num' }, y.posts || '–'));
+      })))),
+    rows.some(y => y.partial) && h('p', { class: 'muted small', style: 'margin:8px 0 0' }, '* Part of the year: the numbers start later or the year is still running, so it is not compared with the year before.'),
+    r.notes.map(n => h('p', { class: 'muted small', style: 'margin:8px 0 0' }, n))));
+}
 
 // ---- Overview
 async function analyticsOverview(body, rangeKey, refresh) {
@@ -2664,19 +3098,19 @@ async function analyticsOverview(body, rangeKey, refresh) {
   }
 
   // Where the numbers come from
-  const gaLine = !r.ga.connected ? h('span', {}, 'Google Analytics: ', h('b', {}, 'not set up'), ' · ', h('a', { href: '#/analytics?tab=settings' }, 'Set it up'))
+  const gaLine = !r.ga.connected ? h('span', {}, 'Google Analytics: ', h('b', {}, 'not set up'), ' · ', h('a', { href: '#/analytics-settings' }, 'Set it up'))
     : r.ga.error ? h('span', { style: 'color:var(--danger)' }, 'Google Analytics: ', r.ga.error)
     : h('span', {}, 'Google Analytics: ', h('b', {}, 'connected'), r.ga.from ? ` (data since ${fmtDay(r.ga.from)})` : ' (no visits recorded yet)');
   const impLine = h('span', {}, 'Imported history: ', r.importsTotal
-    ? [`${r.importsUsed.length} of ${r.importsTotal} file(s) used for this period · `, h('a', { href: '#/analytics?tab=import' }, 'Manage')]
-    : ['none · ', h('a', { href: '#/analytics?tab=import' }, 'Import older Google Analytics exports')]);
+    ? [`${r.importsUsed.length} of ${r.importsTotal} file(s) used for this period · `, h('a', { href: '#/analytics-import' }, 'Manage')]
+    : ['none · ', h('a', { href: '#/analytics-import' }, 'Import older Google Analytics exports')]);
   body.append(h('div', { class: 'card source-line' }, gaLine, impLine));
 
   if (!r.ga.connected && !r.importsTotal) {
     body.append(h('div', { class: 'card' }, h('h2', {}, 'Nothing to show yet'),
       h('p', { class: 'muted' }, 'Connect Google Analytics to see visits to your website. Older Google Analytics exports can be imported to keep the numbers from before.'),
-      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/analytics?tab=settings' }, 'Set up Google Analytics'),
-        h('a', { class: 'btn', href: '#/analytics?tab=import' }, 'Import old statistics'))));
+      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/analytics-settings' }, 'Set up Google Analytics'),
+        h('a', { class: 'btn', href: '#/analytics-import' }, 'Import old statistics'))));
     return;
   }
 
@@ -2860,7 +3294,7 @@ async function analyticsRealtime(body) {
         status.textContent = '';
         box.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Google Analytics is not connected'),
           h('p', { class: 'muted' }, 'The realtime view reads the live numbers from Google Analytics 4.'),
-          h('a', { class: 'btn primary', href: '#/analytics?tab=settings' }, 'Set up Google Analytics')));
+          h('a', { class: 'btn primary', href: '#/analytics-settings' }, 'Set up Google Analytics')));
         return;
       }
       status.textContent = 'Could not update: ' + e.message;
@@ -2921,7 +3355,7 @@ async function analyticsSettings(body) {
         `Saved in ${cfgCode()} at <code>${HD.analyticsKey}</code> (change this with "analyticsIdKey" in hugodesk.json). Goes live after you build and commit, if your theme loads Google Analytics from there.`)),
       h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn primary', onclick: async e => {
         e.target.disabled = true;
-        try { ({ measurementId } = await api('PUT', '/api/analytics/measurement', { id: mid.value })); toast(measurementId ? `Measurement ID saved: ${measurementId}` : 'Google Analytics switched off on the website'); routes.analytics(new URLSearchParams('tab=settings')); }
+        try { ({ measurementId } = await api('PUT', '/api/analytics/measurement', { id: mid.value })); toast(measurementId ? `Measurement ID saved: ${measurementId}` : 'Google Analytics switched off on the website'); routes['analytics-settings'](); }
         catch (err) { fail(err); } finally { e.target.disabled = false; }
       } }, 'Save Measurement ID'))),
 
@@ -2946,7 +3380,7 @@ async function analyticsSettings(body) {
       h('div', { class: 'row', style: 'margin-top:12px' },
         h('button', { class: 'btn primary', onclick: async e => {
           e.target.disabled = true;
-          try { await saveCms(); toast('Saved'); routes.analytics(new URLSearchParams('tab=settings')); } catch (err) { fail(err); } finally { e.target.disabled = false; }
+          try { await saveCms(); toast('Saved'); routes['analytics-settings'](); } catch (err) { fail(err); } finally { e.target.disabled = false; }
         } }, 'Save'),
         h('button', { class: 'btn', onclick: async e => {
           e.target.disabled = true;
@@ -2954,12 +3388,12 @@ async function analyticsSettings(body) {
             await saveCms();
             const t = await api('POST', '/api/analytics/test');
             toast(t.firstDate ? `Connected. Data since ${fmtDay(t.firstDate)}; ${fmtNum(t.views30)} views in the last 30 days.` : 'Connected. No visits recorded yet; they appear once the Measurement ID is live.');
-            routes.analytics(new URLSearchParams('tab=settings'));
+            routes['analytics-settings']();
           } catch (err) { fail(err); } finally { e.target.disabled = false; }
         } }, 'Save & test connection'),
         settings.hasKey && h('button', { class: 'btn danger', onclick: async () => {
           if (!confirm('Remove the saved service account key from this PC? Also delete the key in Google Cloud if you no longer need it.')) return;
-          try { await api('PUT', '/api/analytics/settings', { clearKey: true }); toast('Key removed'); routes.analytics(new URLSearchParams('tab=settings')); } catch (err) { fail(err); }
+          try { await api('PUT', '/api/analytics/settings', { clearKey: true }); toast('Key removed'); routes['analytics-settings'](); } catch (err) { fail(err); }
         } }, 'Remove key'))));
 }
 
@@ -3244,7 +3678,7 @@ routes.social = async params => {
   const tabs = h('div', { class: 'seg' }, [['queue', 'Queue'], ['compose', params.get('id') ? 'Edit post' : 'New post'], ['accounts', 'Accounts']].map(([id, label]) =>
     h('a', { class: 'seg-btn' + (id === tab ? ' active' : ''), href: '#/social?tab=' + id, style: 'text-decoration:none' }, label)));
   const body = pageShell({
-    title: 'Social posts', actions: [tabs],
+    title: 'Social posts (Preview)', actions: [tabs],
     intro: 'Schedule posts for <b>X</b>, <b>Bluesky</b> and <b>LinkedIn</b>. A GitHub Actions workflow sends them at the chosen time, even when this PC is off ' +
       '(it checks every 15–60 minutes, so a post can go out a little after its time).',
   });
@@ -3631,13 +4065,54 @@ routes.params = async () => {
       'The form below is built from what is already there; use <b>+ Add setting</b> for options from your theme\'s documentation.' + configNote(),
     onSave: () => api('PUT', '/api/config', { config }),
   });
+  // Site information and Author: always shown (also when a setting isn't there yet: typing in it adds it), the rest below.
+  // Logo and favicon: where the site already keeps them (Beacon: logo.image / logo.imageDark / favicon;
+  // PaperMod and similar: label.icon / assets.favicon; a plain logo = "…"), else Beacon's names.
+  const p = config.params;
+  const logoIsText = typeof p.logo === 'string';
+  const paperLogo = !p.logo && p.label && typeof p.label === 'object' && 'icon' in p.label;
+  const paperFavicon = !('favicon' in p) && p.assets && typeof p.assets === 'object' && 'favicon' in p.assets;
+  const logoKeys = logoIsText ? { light: 'logo' } : paperLogo ? { light: 'label.icon' } : { light: 'logo.image', dark: 'logo.imageDark', height: 'logo.height' };
+  const faviconKey = paperFavicon ? 'assets.favicon' : 'favicon';
+  // Shown here, so left out of "Other theme settings" (only whole top-level settings; groups with more in them stay there too)
+  // The sidebar has its own page (Site layout → Sidebar)
+  const sidebarPage = isBeacon() || HD.themeSidebar;
+  const covered = ['tagline', 'author', 'description', ...(sidebarPage ? ['sidebar'] : []),
+    ...(faviconKey === 'favicon' ? ['favicon'] : []),
+    ...(logoIsText || (p.logo && typeof p.logo === 'object' && Object.keys(p.logo).every(k => ['image', 'imageDark', 'height'].includes(k))) || !p.logo ? ['logo'] : [])];
+  const tip = k => 'Setting: ' + k;
+  const siteCard = h('div', { class: 'card' },
+    h('h2', {}, 'Site information'),
+    h('p', { class: 'muted small', style: 'margin-top:-4px' }, 'The name and look of the site in the header and the browser tab.'),
+    // One grid on the whole config: the title is at the top of it, the rest under params.
+    renderFields([
+      { key: 'title', label: 'Title', tip: 'Setting: title (top of the config)', help: 'The site\'s name: in the header, the browser tab and search results.' },
+      { key: 'tagline', label: 'Tagline', tip: tip('tagline'), help: 'A short line about you or the site, e.g. under the site name in the header.' },
+      { key: faviconKey, label: 'Favicon', type: 'image', folder: 'images/favicon', tip: tip(faviconKey), help: 'The small icon in the browser tab: a square PNG or ICO, at least 48 × 48 pixels.' },
+      { key: logoKeys.light, label: logoKeys.dark ? 'Logo for light mode' : 'Logo', type: 'image', folder: 'images', tip: tip(logoKeys.light),
+        help: logoKeys.dark ? 'Shown in the header. Empty: the title (and tagline) are shown as text instead.' : 'Shown in the header.' },
+      logoKeys.dark && { key: logoKeys.dark, label: 'Logo for dark mode', type: 'image', folder: 'images', tip: tip(logoKeys.dark),
+        help: 'Used when the site is shown in dark mode. Empty: the light logo is used, which may be hard to read on a dark background.' },
+      logoKeys.height && { key: logoKeys.height, label: 'Logo height (pixels)', type: 'number', placeholder: '48', tip: tip(logoKeys.height), help: 'Optional. How tall the logo is in the header.' },
+    ].filter(Boolean).map(f => f.key === 'title' ? f : { ...f, key: 'params.' + f.key }), config));
+  const authorCard = h('div', { class: 'card' },
+    h('h2', {}, 'Author'),
+    h('p', { class: 'muted small', style: 'margin-top:-4px' }, 'Who writes the site. Themes show these on posts and in the information for search engines.'),
+    renderFields([
+      { key: 'author', label: 'Full name', tip: tip('author'), help: 'Your name as shown on posts and in the page information for search engines.' },
+      { key: 'description', label: 'About the author', type: 'textarea', wide: true, tip: tip('description'),
+        help: 'One or two sentences. Also used as the site\'s description by search engines and when the site is shared.' },
+    ], p));
   const box = h('div');
   const draw = () => {
-    const fields = inferFields(config.params, []);
-    box.replaceChildren(fields.length ? renderFields(fields, config.params) : h('p', { class: 'muted' }, 'No theme settings yet. Your theme\'s README lists the ones it supports.'));
+    const fields = inferFields(config.params, covered);
+    box.replaceChildren(fields.length ? renderFields(fields, config.params) : h('p', { class: 'muted' }, 'No other theme settings yet. Your theme\'s README lists the ones it supports.'));
   };
   draw();
-  body.append(h('div', { class: 'card' }, box, addFieldButton(config.params, () => { setDirty(); draw(); }, '+ Add setting')));
+  body.append(siteCard, authorCard,
+    h('div', { class: 'card' }, h('h2', {}, 'Other theme settings'),
+      sidebarPage && 'sidebar' in p && h('p', { class: 'muted small', style: 'margin-top:-4px' }, 'The sidebar settings have their own page: ', h('a', { href: '#/sidebar' }, 'Site layout → Sidebar'), '.'),
+      box, addFieldButton(config.params, () => { setDirty(); draw(); }, '+ Add setting')));
 };
 
 // ---------- Data files: every TOML / YAML / JSON file in data/, with a form built from its contents
@@ -3716,25 +4191,70 @@ async function loadAddons() {
   drawAddonNav();
 }
 
+// ---------- Menu groups that fold in and out (click the group heading). Folded groups are remembered in this browser;
+// a folded group still shows the page you are on.
+const NAV_FOLD_KEY = 'hugodesk-nav-folded';
+const navFolded = () => { try { return new Set(JSON.parse(localStorage.getItem(NAV_FOLD_KEY) || '[]')); } catch { return new Set(); } };
+function drawNavGroups() {
+  const folded = navFolded();
+  for (const g of document.querySelectorAll('#nav .nav-group')) {
+    const name = g.textContent.trim(), isFolded = folded.has(name);
+    g.setAttribute('role', 'button');
+    g.tabIndex = 0;
+    g.setAttribute('aria-expanded', String(!isFolded));
+    g.title = isFolded ? `Show the ${name} items` : `Hide the ${name} items`;
+    g.classList.toggle('is-collapsed', isFolded);
+    for (let n = g.nextElementSibling; n && !n.classList.contains('nav-group'); n = n.nextElementSibling)
+      if (n.tagName === 'A') n.classList.toggle('nav-folded', isFolded);
+  }
+}
+function toggleNavGroup(g) {
+  const folded = navFolded(), name = g.textContent.trim();
+  folded.has(name) ? folded.delete(name) : folded.add(name);
+  try { localStorage.setItem(NAV_FOLD_KEY, JSON.stringify([...folded])); } catch { /* storage off: only for this visit */ }
+  drawNavGroups();
+}
+$('#nav').addEventListener('click', e => { const g = e.target.closest('.nav-group'); if (g) toggleNavGroup(g); });
+$('#nav').addEventListener('keydown', e => {
+  const g = e.target.closest('.nav-group');
+  if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleNavGroup(g); }
+});
+drawNavGroups();
+
 /** Menu: an "Add-ons" group with the active add-ons' screens, just above "Site" */
 function drawAddonNav() {
   document.querySelectorAll('#nav .addon-nav').forEach(n => n.remove());
   const items = ADDONS.list.filter(a => a.state === 'active' && a.screen);
-  if (!items.length) return;
-  const site = [...document.querySelectorAll('#nav .nav-group')].find(g => g.textContent.trim() === 'Site');
-  const nodes = [h('div', { class: 'nav-group addon-nav' }, 'Add-ons'),
-    ...items.map(a => h('a', { class: 'addon-nav', id: 'nav-addon-' + a.id, href: '#/addon-' + a.id, 'data-view': 'addon-' + a.id }, a.screen.label || a.name))];
-  if (site) site.before(...nodes); else $('#nav').append(...nodes);
+  const link = a => h('a', { class: 'addon-nav', id: 'nav-addon-' + a.id, href: '#/addon-' + a.id, 'data-view': 'addon-' + a.id }, a.screen.label || a.name);
+  const group = name => [...document.querySelectorAll('#nav .nav-group')].find(g => g.textContent.trim() === name);
+  // Maintenance mode is a tool: it goes at the end of the Tools section
+  const tools = group('Tools');
+  const maint = items.find(a => a.id === 'maintenance');
+  if (maint && tools) {
+    let last = tools;
+    for (let n = tools.nextElementSibling; n && !n.classList.contains('nav-group'); n = n.nextElementSibling) last = n;
+    last.after(link(maint));
+    tools.hidden = false; // also when WordPress import and Backup are switched off
+  }
+  // The other add-on screens: an "Add-ons" group just above "Site publish"
+  const rest = items.filter(a => !(a === maint && tools));
+  if (rest.length) {
+    const nodes = [h('div', { class: 'nav-group addon-nav' }, 'Site add-ons'), ...rest.map(link)];
+    const before = group('Site publish');
+    if (before) before.before(...nodes); else $('#nav').append(...nodes);
+  }
+  drawNavGroups();
   // highlight the current one
   const cur = (location.hash.slice(2).split('?')[0]) || '';
   document.querySelectorAll('#nav a.addon-nav').forEach(x => x.classList.toggle('active', x.dataset.view === cur));
-  if (items.some(a => a.id === 'maintenance')) api('GET', '/api/maintenance').then(s => markMaintenance(s.enabled)).catch(() => {});
+  if (maint) api('GET', '/api/maintenance').then(s => markMaintenance(s.enabled)).catch(() => {});
+  else markMaintenance(false);
 }
 
 routes.addons = async () => {
   await loadAddons();
   const body = pageShell({
-    title: 'Add-ons',
+    title: 'Plugins',
     intro: 'Extra features for <strong>any</strong> theme. Activating one copies a few files into your website (never into the theme), ' +
       'so a theme update can\'t remove them. Deactivating removes exactly those files again; your pages, data and settings are kept, ' +
       `so activating it later brings everything back. Your theme: <strong>${escHtml(ADDONS.theme || '(none found)')}</strong>.`,
@@ -3821,8 +4341,10 @@ routes.addons = async () => {
 };
 
 // ---------- Maintenance mode add-on (maintenance.js does the work)
-/** Red "ON" badge on the Maintenance mode menu item, so you don't forget it is on */
+/** Red "ON" badge on the Maintenance mode menu item and a red notice in the top bar, so you don't forget it is on */
 function markMaintenance(on) {
+  const notice = document.getElementById('topbar-maint');
+  if (notice) notice.hidden = !on;
   const a = document.getElementById('nav-addon-maintenance');
   if (!a) return;
   a.classList.toggle('maint-on', !!on);
@@ -3844,6 +4366,40 @@ ADDON_CUSTOM.maintenance = async () => {
   const back = h('input', { value: s.back, maxlength: 200, placeholder: 'e.g. Back online on Friday at 18:00' });
   const log = h('pre', { class: 'log', hidden: true });
   const field = (label, control, help) => h('div', { class: 'field wide' }, h('label', {}, label), control, help && h('div', { class: 'help' }, help));
+  // Look: the website's own logo, fonts and colours (read from the site), with optional overrides
+  const look = { useSite: true, logo: '', brand: '', bg: '', font: '', ...(s.style || {}) };
+  const found = st.site || {};
+  const sw = c => c ? h('span', { class: 'maint-swatch', style: `background:${c}`, title: c }) : null;
+  const foundBox = h('div', { class: 'maint-found' },
+    found.logo?.preview ? h('img', { class: 'maint-found-logo', src: found.logo.preview, alt: 'Logo' })
+      : h('div', { class: 'maint-found-name' }, found.title || '', found.tagline && h('div', { class: 'muted small' }, found.tagline)),
+    h('div', { class: 'small' },
+      h('div', {}, h('b', {}, 'Logo: '), found.logo ? found.logo.src + (found.logo.tooLarge ? ' (too large to build in: over 400 KB)' : '') : "none set: the site's name is shown"),
+      h('div', {}, h('b', {}, 'Fonts: '), [found.fonts?.body, found.fonts?.heading].filter((v, i, a) => v && a.indexOf(v) === i).join(' + ') || 'the system font',
+        found.fonts?.google ? ' (Google Fonts)' : ''),
+      h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('b', {}, 'Colours: '),
+        ['brand', 'bg', 'text'].map(k => sw(found.colors?.light?.[k])), h('span', { class: 'muted small' }, ' (light mode, on a white card)')),
+      found.error && h('div', { style: 'color:var(--danger)' }, found.error)));
+  const lookFields = renderFields([
+    { key: 'useSite', label: "Use the website's style (logo, fonts and colours)", type: 'bool', wide: true,
+      help: 'Read from your website every time the page is saved, so it keeps following your theme. Off: a neutral look.' },
+    { key: 'logo', label: 'Other logo (optional)', type: 'image', folder: 'images', help: 'Instead of the logo above. It is built into the page (at most 400 KB).' },
+    { key: 'font', label: 'Other font (optional)', placeholder: found.fonts?.body || 'e.g. Inter', help: 'The name of a Google Font, e.g. Inter, Roboto, Poppins.' },
+  ], look);
+  // Colour overrides: empty = the colour found on the website (shown as the example value and in the swatch)
+  const colorField = (key, label, help) => {
+    const foundColor = found.colors?.light?.[key === 'brand' ? 'brand' : 'bg'] || '';
+    const hex = v => /^#[0-9a-f]{6}$/i.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? '#' + v.slice(1).replace(/./g, c => c + c) : '#ffffff';
+    const text = h('input', { value: look[key] || '', placeholder: foundColor ? `${foundColor} (from the website)` : '#rrggbb', oninput: e => {
+      look[key] = e.target.value.trim(); setDirty(); picker.value = hex(look[key] || foundColor);
+    } });
+    const picker = h('input', { type: 'color', value: hex(look[key] || foundColor), oninput: e => { look[key] = text.value = e.target.value; setDirty(); } });
+    const reset = h('button', { type: 'button', class: 'btn small ghost', title: 'Use the website’s colour again', onclick: () => { look[key] = text.value = ''; picker.value = hex(foundColor); setDirty(); } }, 'Reset');
+    return h('div', { class: 'field' }, h('label', {}, label), h('div', { class: 'inline' }, picker, text, reset), h('div', { class: 'help' }, help));
+  };
+  lookFields.append(
+    colorField('brand', 'Other accent colour (optional)', 'Top line, icon and the "back" note. Empty: the website’s accent colour.'),
+    colorField('bg', 'Other background colour (optional)', 'Empty: the website’s background colour.'));
 
   const on = st.enabled;
   const statusBox = h('div', { class: 'maint-status ' + (on ? 'is-on' : 'is-off') },
@@ -3865,7 +4421,7 @@ ADDON_CUSTOM.maintenance = async () => {
     if (!confirm(msg)) return;
     btn.disabled = saveText.disabled = true; btn.textContent = 'Publishing…';
     try {
-      const r = await api('POST', '/api/maintenance', { enabled, title: title.value, message: message.value, back: back.value, publish: true });
+      const r = await api('POST', '/api/maintenance', { enabled, title: title.value, message: message.value, back: back.value, style: look, publish: true });
       log.hidden = false; log.textContent = r.git?.out || '';
       if (r.git && r.git.code) toast('Saved, but publishing failed. See the git output below.', 'error');
       else toast(enabled ? 'Maintenance mode is ON. Live in a few minutes.' : 'Maintenance mode is OFF. The site is back online in a few minutes.');
@@ -3878,15 +4434,15 @@ ADDON_CUSTOM.maintenance = async () => {
   const btn = h('button', { class: 'btn ' + (on ? 'primary' : 'danger-solid'), onclick: () => change(!on) }, label);
   // Change the text only. While maintenance is on, the new text is published right away.
   const saveText = h('button', { class: 'btn', onclick: async () => {
-    if (on && !confirm('Publish the new text? The maintenance page on the live site is updated a few minutes after the push.')) return;
+    if (on && !confirm('Publish the changes? The maintenance page on the live site is updated a few minutes after the push.')) return;
     saveText.disabled = true;
     try {
-      const r = await api('POST', '/api/maintenance', { enabled: on, title: title.value, message: message.value, back: back.value, publish: on });
+      const r = await api('POST', '/api/maintenance', { enabled: on, title: title.value, message: message.value, back: back.value, style: look, publish: on });
       if (r.git) { log.hidden = false; log.textContent = r.git.out; }
-      toast(r.git?.code ? 'Saved, but publishing failed. See the git output below.' : on ? 'Text saved and published' : 'Text saved. It is used the next time you turn maintenance mode on.', r.git?.code ? 'error' : undefined);
+      toast(r.git?.code ? 'Saved, but publishing failed. See the git output below.' : on ? 'Saved and published' : 'Saved. It is used the next time you turn maintenance mode on.', r.git?.code ? 'error' : undefined);
     } catch (e) { fail(e); }
     saveText.disabled = false;
-  } }, on ? 'Save and publish text' : 'Save text');
+  } }, on ? 'Save and publish' : 'Save');
 
   body.append(
     h('div', { class: 'card' }, h('h2', {}, 'Status'), statusBox, h('div', { class: 'row', style: 'margin-top:14px;gap:8px' }, btn)),
@@ -3894,11 +4450,14 @@ ADDON_CUSTOM.maintenance = async () => {
       h('div', { class: 'fields' },
         field('Heading', title),
         field('Message', message, 'Shown under the heading. An empty line starts a new paragraph.'),
-        field('Expected back (optional)', back, 'Shown in bold under the message.')),
+        field('Expected back (optional)', back, 'Shown under the message.')),
+      h('h3', {}, 'Look'),
+      h('p', { class: 'muted small', style: 'margin-top:0' }, 'Found on your website:'),
+      foundBox, lookFields,
       h('div', { class: 'row', style: 'margin-top:12px;gap:8px' }, saveText,
         st.pageExists ? h('a', { class: 'btn ghost', href: '/site-static/maintenance.html?' + Date.now(), target: '_blank' }, 'Preview the page ↗')
-          : h('span', { class: 'muted small' }, 'Save the text once to preview the page.')),
-      h('p', { class: 'help', style: 'margin-top:10px' }, 'Preview shows the last saved text. The local Hugo preview ignores maintenance mode, so you can keep working on the site while it is on.')),
+          : h('span', { class: 'muted small' }, 'Save once to preview the page.')),
+      h('p', { class: 'help', style: 'margin-top:10px' }, 'Preview shows the last saved version. The local Hugo preview ignores maintenance mode, so you can keep working on the site while it is on.')),
     log);
 };
 
@@ -4148,7 +4707,203 @@ drawAccents();
 // =====================================================================================
 // Welcome screen: shown when HugoDesk starts without a website (first start, or the last one was moved)
 // =====================================================================================
+// ---------- System check: the software HugoDesk uses (green = there, red = missing), with Install buttons
+/** A card with every item; onDone() (optional) shows a Continue button. */
+function systemCheckCard({ onContinue } = {}) {
+  const card = h('div', { class: 'card' });
+  const NEED = { required: 'Required', recommended: 'Recommended', optional: 'Optional' };
+  let poll = null;
+  const draw = async () => {
+    card.replaceChildren(h('h2', {}, 'Software on this PC'), h('p', { class: 'muted' }, 'Checking…'));
+    let st;
+    try { st = await api('GET', '/api/prereqs'); } catch (e) { card.replaceChildren(h('h2', {}, 'Software on this PC'), h('p', { style: 'color:var(--danger)' }, e.message)); return; }
+    const missingRequired = st.items.filter(i => !i.ok && i.need === 'required');
+    const jobLog = h('pre', { class: 'log', hidden: true, style: 'max-height:220px;overflow:auto;margin-top:12px' });
+    const busy = st.job?.running;
+    const rows = st.items.map(i => h('tr', {},
+      h('td', { style: 'width:28px' }, h('span', { class: 'prereq-dot ' + (i.ok ? 'is-ok' : 'is-missing'), title: i.ok ? 'Installed' : 'Missing' })),
+      h('td', {}, h('strong', {}, i.name), i.ok && i.version ? h('span', { class: 'muted small' }, ' ' + i.version) : null,
+        h('div', { class: 'muted small' }, i.usedFor),
+        !i.ok && i.problem && h('div', { class: 'small', style: 'color:var(--danger)' }, i.problem),
+        i.ok && i.note && h('div', { class: 'small muted' }, i.note)),
+      h('td', { style: 'white-space:nowrap' }, h('span', { class: 'pill ' + (i.need === 'required' ? 'prereq-required' : '') }, NEED[i.need])),
+      h('td', { style: 'text-align:right;white-space:nowrap' },
+        i.ok ? h('span', { class: 'prereq-ok' }, '✓ Installed')
+          : i.canInstall ? h('button', { class: 'btn small primary', disabled: busy, title: i.command, onclick: () => install(i, jobLog) }, busy && st.job.id === i.id ? 'Installing…' : 'Install')
+          : h('a', { class: 'btn small', href: i.url, target: '_blank', title: i.command || 'Download page' }, 'How to install ↗'))));
+    card.replaceChildren(...[ // (filtered: replaceChildren() would print a false as text)
+      h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, h('h2', { style: 'margin:0' }, 'Software on this PC'),
+        h('button', { class: 'btn small ghost', onclick: draw }, '↻ Check again')),
+      h('p', { class: missingRequired.length ? '' : 'muted', style: missingRequired.length ? 'color:var(--danger)' : '' },
+        missingRequired.length ? `Missing required software: ${missingRequired.map(i => i.name).join(', ')}. Install it first, or HugoDesk can't preview or build your site.`
+          : st.items.every(i => i.ok) ? 'Everything HugoDesk uses is installed.' : 'Everything required is installed. The others are only needed for some features.'),
+      h('table', { class: 'prereq-table' }, h('tbody', {}, rows)),
+      st.installer === 'none' && h('p', { class: 'muted small' }, st.platform === 'linux' ? 'On Linux, install them with your package manager: use the "How to install" links.' : 'No installer found on this PC (winget on Windows, Homebrew on macOS): use the "How to install" links.'),
+      st.installer !== 'none' && h('p', { class: 'muted small' }, `Install uses ${st.installer === 'winget' ? 'winget (Windows Package Manager)' : 'Homebrew'}. Windows may ask for permission (a UAC prompt) during an install.`),
+      jobLog,
+      onContinue && h('div', { class: 'row', style: 'margin-top:14px;justify-content:flex-end' },
+        h('button', { class: 'btn primary', onclick: onContinue }, missingRequired.length ? 'Continue anyway →' : 'Continue →'))].filter(Boolean));
+    if (busy) follow(jobLog);
+  };
+  const follow = jobLog => {
+    clearTimeout(poll);
+    jobLog.hidden = false;
+    const tick = async () => {
+      if (!card.isConnected) return;
+      let job;
+      try { ({ job } = await api('GET', '/api/prereqs/install')); } catch { return; }
+      if (!job) return;
+      jobLog.textContent = job.out.split('\n').map(l => l.split('\r').filter(Boolean).pop() || '').join('\n').trim();
+      jobLog.scrollTop = jobLog.scrollHeight;
+      if (job.running) { poll = setTimeout(tick, 2000); return; }
+      toast(job.ok ? `${job.name} is installed` : `${job.name}: the install did not finish. See the output.`, job.ok ? '' : 'error');
+      const out = jobLog.textContent;
+      await draw();
+      if (!job.ok) { const l = card.querySelector('pre.log'); if (l) { l.hidden = false; l.textContent = out; } }
+    };
+    tick();
+  };
+  const install = async (i, jobLog) => {
+    if (!confirm(`Install ${i.name}?\n\nThis runs: ${i.command}`)) return;
+    try { await api('POST', '/api/prereqs/install', { id: i.id }); await draw(); follow(card.querySelector('pre.log')); }
+    catch (e) { fail(e); }
+  };
+  draw();
+  return card;
+}
+
+// ---------- About HugoDesk: name, version, license (MIT) and the GitHub links
+routes['about-hugodesk'] = async () => {
+  const app = HD.app || {};
+  const short = String(app.version || '').replace(/\.0$/, ''); // 1.0.0 → 1.0
+  const repo = (app.homepage || '').replace(/\/$/, '');
+  const body = pageShell({ title: 'About HugoDesk' });
+  const fact = (label, value) => h('div', {}, h('span', { class: 'muted small' }, label), h('strong', {}, value));
+  body.append(
+    h('div', { class: 'card about-hero' },
+      h('div', { class: 'about-logo' },
+        h('img', { class: 'brand-logo on-light', src: '/img/hugodesk-logo-color.png', alt: 'HugoDesk' }),
+        h('img', { class: 'brand-logo on-dark', src: '/img/hugodesk-logo-white.png', alt: 'HugoDesk' })),
+      h('p', { class: 'about-tagline' }, 'A local CMS for Hugo websites: write, design and publish your site from your own computer.'),
+      h('div', { class: 'publish-facts about-facts' },
+        fact('Name', app.name || 'HugoDesk'),
+        fact('Version', short ? `${short}${app.version !== short ? ` (${app.version})` : ''}` : '–'),
+        fact('License', app.license ? `${app.license} License` : '–'),
+        app.author && fact('Made by', app.author),
+        repo && h('div', {}, h('span', { class: 'muted small' }, 'Source code'), h('a', { href: repo, target: '_blank' }, repo.replace(/^https:\/\//, '')))),
+      repo && h('div', { class: 'row', style: 'margin-top:16px;gap:8px' },
+        h('a', { class: 'btn primary', href: repo, target: '_blank' }, 'HugoDesk on GitHub ↗'),
+        h('a', { class: 'btn', href: repo + '/blob/main/LICENSE', target: '_blank' }, 'MIT license on GitHub ↗'),
+        app.bugs && h('a', { class: 'btn ghost', href: app.bugs, target: '_blank' }, 'Report a problem ↗'),
+        app.funding && h('a', { class: 'btn bmc', href: app.funding, target: '_blank', title: 'Support HugoDesk on Buy Me a Coffee' }, '☕ Buy me a coffee ↗'))));
+  // The license text itself, from the LICENSE file in the HugoDesk folder
+  const licenseBox = h('pre', { class: 'about-license' }, 'Loading…');
+  body.append(h('div', { class: 'card' }, h('h2', {}, `${app.license || 'MIT'} License`),
+    h('p', { class: 'muted small', style: 'margin-top:-4px' }, 'HugoDesk is free and open source: you may use, copy, change and share it, as long as this notice stays with it.'),
+    licenseBox));
+  api('GET', '/api/docs?name=license').then(r => { licenseBox.textContent = r.text.trim(); }).catch(() => { licenseBox.textContent = 'The LICENSE file was not found in the HugoDesk folder.'; });
+  body.append(h('div', { class: 'card' }, h('h2', {}, 'This installation'),
+    h('div', { class: 'publish-facts about-facts' },
+      fact('Node.js', app.node || '–'),
+      fact('System', { win32: 'Windows', darwin: 'macOS', linux: 'Linux' }[app.platform] || app.platform || '–'),
+      h('div', {}, h('span', { class: 'muted small' }, 'Settings and backups'), h('code', { class: 'small', style: 'word-break:break-all' }, app.dataDir || '–'))),
+    h('p', { class: 'muted small', style: 'margin:12px 0 0' }, 'Documentation: ', h('a', { href: '#/docs-readme' }, 'Read me'), ' · ', h('a', { href: '#/docs-install' }, 'Install instructions'), ' · ',
+      h('a', { href: '#/system' }, 'System check'))));
+};
+
+// ---------- Support HugoDesk: why, a thank-you, and Buy Me a Coffee's support form embedded.
+// The profile page (buymeacoffee.com/<name>) refuses to be shown inside another app; the widget page is made for it.
+routes.support = async () => {
+  const app = HD.app || {};
+  const bmc = app.funding || '';
+  const user = (bmc.match(/buymeacoffee\.com\/([\w.-]+)/i) || [])[1] || '';
+  const body = pageShell({ title: 'Support HugoDesk' });
+  body.append(h('div', { class: 'card' },
+    h('h2', {}, 'Why support HugoDesk?'),
+    h('p', {}, 'HugoDesk is free and open source, and it stays that way: no account, no subscription, no ads and nothing locked behind a paywall. ' +
+      'It is made and maintained in my own time: new features, fixes when Hugo or a theme changes, documentation and answers to questions.'),
+    h('p', {}, 'If HugoDesk saves you time or makes working on your website more enjoyable, a coffee is a lovely way to say so. ' +
+      'It helps me keep improving HugoDesk and keeps it free for everyone.'),
+    h('p', { style: 'margin-bottom:0' }, h('strong', {}, 'Thank you for your support! '),
+      'Every coffee, star on GitHub, bug report or idea is genuinely appreciated. ☕')));
+  if (!user) {
+    body.append(h('div', { class: 'card' }, h('h2', {}, 'Buy me a coffee'), h('p', { class: 'muted' }, 'No Buy Me a Coffee page is set (the "funding" link in package.json).')));
+    return;
+  }
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  const q = new URLSearchParams({ description: 'Support HugoDesk', color: /^#[0-9a-f]{3,6}$/i.test(accent) ? accent : '#2563eb' });
+  body.append(h('div', { class: 'card' },
+    h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px' },
+      h('h2', { style: 'margin:0' }, 'Buy me a coffee'),
+      h('a', { class: 'btn bmc', href: bmc, target: '_blank' }, '☕ Open on buymeacoffee.com ↗')),
+    h('p', { class: 'muted small', style: 'margin-top:0' }, 'Payment is handled by Buy Me a Coffee; HugoDesk never sees your details. Needs an internet connection.'),
+    h('iframe', { class: 'support-frame', title: 'Buy Me a Coffee', loading: 'lazy', allow: 'payment',
+      src: `https://www.buymeacoffee.com/widget/page/${encodeURIComponent(user)}?${q}` })));
+};
+
+// ---------- Docs: HugoDesk's README and installation instructions, rendered from the Markdown files
+const DOCS = { readme: { file: 'README.md', title: 'Read me', route: 'docs-readme' }, install: { file: 'InstallInstructions.md', title: 'Install instructions', route: 'docs-install' } };
+/** GitHub's heading anchors: "Settings file (`hugodesk.json`)" → "settings-file-hugodeskjson" */
+const headingSlug = t => t.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+async function docView(name, section) {
+  const doc = DOCS[name];
+  const body = pageShell({ title: doc.title, intro: `HugoDesk's own documentation (<code>${doc.file}</code> in the HugoDesk folder).` });
+  let text;
+  try { ({ text } = await api('GET', '/api/docs?name=' + name)); } catch (e) { body.append(h('div', { class: 'card' }, h('p', { style: 'color:var(--danger)' }, e.message))); return; }
+  const article = h('article', { class: 'card doc-body' });
+  article.innerHTML = marked.parse(text);
+  // Headings get GitHub's anchors (the documents link to them), duplicates numbered like GitHub does
+  const seen = {};
+  article.querySelectorAll('h1, h2, h3, h4').forEach(hd => {
+    let id = headingSlug(hd.textContent);
+    if (seen[id] != null) id = `${id}-${++seen[id]}`; else seen[id] = 0;
+    hd.id = 'doc-' + id;
+  });
+  // Links: #section → scroll here; the other document → its page; images from public/ → HugoDesk's own; the web → browser
+  article.querySelectorAll('img').forEach(img => { const s = img.getAttribute('src') || ''; if (/^public\//.test(s)) img.src = '/' + s.slice(7); });
+  article.querySelectorAll('a[href]').forEach(a => {
+    const href = a.getAttribute('href');
+    const m = href.match(/^(README\.md|InstallInstructions\.md)?(?:#(.+))?$/);
+    if (m && (m[1] || m[2])) {
+      const target = Object.entries(DOCS).find(([, d]) => d.file === m[1]);
+      a.href = target ? `#/${target[1].route}${m[2] ? '?section=' + encodeURIComponent(m[2]) : ''}` : '#';
+      if (!m[1] || target?.[0] === name) a.onclick = e => { e.preventDefault(); scrollToDoc(m[2]); };
+    } else if (href === 'LICENSE') a.href = '#/about-hugodesk'; // the license is shown there
+    else if (/^https?:/i.test(href)) a.target = '_blank';
+  });
+  // Contents: the main sections (## headings), for the long documents
+  const sections = [...article.querySelectorAll('h2')];
+  const toc = sections.length > 4 && !sections.some(s => /^contents$/i.test(s.textContent.trim())) && h('nav', { class: 'card doc-toc', 'aria-label': 'Contents' }, h('b', {}, 'Contents'),
+    h('ul', {}, sections.map(s => h('li', {}, h('a', { href: '#', onclick: e => { e.preventDefault(); s.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, s.textContent)))));
+  body.append(...[toc, article].filter(Boolean));
+  if (section) setTimeout(() => scrollToDoc(section, 'auto'), 50); // opened at a section: jump straight there
+}
+function scrollToDoc(id, behavior = 'smooth') {
+  const el = id && document.getElementById('doc-' + id);
+  if (el) el.scrollIntoView({ behavior, block: 'start' });
+}
+routes['docs-readme'] = params => docView('readme', params?.get('section'));
+routes['docs-install'] = params => docView('install', params?.get('section'));
+
+routes.system = async () => {
+  const body = pageShell({ title: 'System check', intro: 'The software HugoDesk uses on this PC. Green is installed, red is missing: <b>Install</b> sets it up for you.' });
+  body.append(systemCheckCard());
+};
+
 async function showWelcome() {
+  // Step 1: the system check, once per session; step 2: choosing the website
+  let checked = false;
+  try { checked = sessionStorage.getItem('hugodesk-checked') === '1'; } catch { /* storage off */ }
+  if (!checked) {
+    document.body.classList.add('no-site');
+    $('#site-title').textContent = 'no website yet';
+    const body = pageShell({
+      title: 'Welcome to HugoDesk',
+      intro: 'First a quick check of the software HugoDesk uses. Green is installed; red is missing, with an <b>Install</b> button. Then you choose your website.',
+    });
+    body.append(systemCheckCard({ onContinue: () => { try { sessionStorage.setItem('hugodesk-checked', '1'); } catch { /* storage off */ } showWelcome(); } }));
+    return;
+  }
   document.body.classList.add('no-site');
   $('#site-title').textContent = 'no website yet';
   const body = pageShell({
@@ -4175,7 +4930,8 @@ async function showWelcome() {
     ...[siteList(data.recent, 'Recent websites', '', h('button', { type: 'button', class: 'btn small ghost', onclick: clearSiteInfo }, 'Clear list')), siteList(data.nearby, 'Hugo websites found next to HugoDesk', 'One click opens it.')].filter(Boolean), // append() would print false as text
     h('div', { class: 'card' }, h('h2', {}, 'No Hugo website yet?'),
       h('p', { class: 'muted', html: 'Create one first with Hugo, for example <code>hugo new site my-site</code> plus a theme in <code>themes/</code>. ' +
-        'The installation instructions (<code>InstallInstructions.md</code> in the HugoDesk folder, section <b>Prerequisites</b>) walk you through it step by step. Then choose its folder here.' })));
+        'The installation instructions (<code>InstallInstructions.md</code> in the HugoDesk folder, section <b>Prerequisites</b>) walk you through it step by step. Then choose its folder here.' }),
+      h('p', { class: 'small' }, h('a', { href: '#', onclick: e => { e.preventDefault(); try { sessionStorage.removeItem('hugodesk-checked'); } catch { /* storage off */ } showWelcome(); } }, '← Back to the software check'))));
 }
 
 
@@ -4195,6 +4951,49 @@ function parseGitStatus(text) {
   return { branch: m[1] || '', upstream: m[2] || '', ahead, behind, files };
 }
 
+// ---------- Site publish: Status, Publish (commit and push), Commit history
+/** Git status of the website, or null after showing why Git can't be used (in body). */
+async function publishGit(body) {
+  let git = null;
+  try { git = await api('GET', '/api/git/status'); } catch { /* shown below */ }
+  if (!git || !git.ok) {
+    body.append(h('div', { class: 'card' }, h('h2', {}, 'Git is not available'),
+      h('p', { class: 'muted' }, 'Either Git is not installed (', h('a', { href: 'https://git-scm.com/', target: '_blank' }, 'git-scm.com'), '), or the website folder is not a Git repository yet. ',
+        'Without Git, use ', h('b', {}, 'Build site'), ' on the Dashboard and upload the ', h('code', {}, 'public/'), ' folder to your host.'),
+      git?.status && h('pre', { class: 'log' }, git.status)));
+    return null;
+  }
+  const st = parseGitStatus(git.status);
+  st.sync = !st.upstream ? ['No remote branch set up: commits stay on this computer until you push them yourself once (git push -u).', 'warn']
+    : st.behind ? [`${st.behind} newer commit${st.behind === 1 ? '' : 's'} on ${st.upstream}: pull them first (git pull), or the push is refused.`, 'warn']
+    : st.ahead ? [`${st.ahead} commit${st.ahead === 1 ? '' : 's'} not pushed yet to ${st.upstream}.`, 'warn']
+    : [`In sync with ${st.upstream}.`, 'ok'];
+  return st;
+}
+const publishFacts = st => h('div', { class: 'publish-facts' },
+  h('div', {}, h('span', { class: 'muted small' }, 'Branch'), h('strong', { class: 'mono' }, st.branch || '?')),
+  h('div', {}, h('span', { class: 'muted small' }, 'Changed files'), h('strong', {}, String(st.files.length))),
+  h('div', {}, h('span', { class: 'muted small' }, 'Remote'), h('span', { class: 'publish-sync is-' + st.sync[1] }, st.sync[0])));
+
+routes['publish-status'] = async () => {
+  const body = pageShell({
+    title: 'Status',
+    intro: 'What has changed in the website folder since the last commit, and whether your commits are pushed. Put the changes live under <a href="#/publish">Publish</a>.',
+    actions: [h('button', { class: 'btn ghost', onclick: () => routes['publish-status']() }, '↻ Refresh')],
+  });
+  const st = await publishGit(body);
+  if (!st) return;
+  body.append(h('div', { class: 'card' },
+    publishFacts(st),
+    st.files.length
+      ? h('table', { class: 'publish-files' }, h('tbody', {}, st.files.slice(0, 500).map(f => h('tr', {},
+          h('td', { style: 'width:110px' }, h('span', { class: 'pill publish-' + f.kind.toLowerCase() }, f.kind)),
+          h('td', { class: 'mono small', style: 'word-break:break-all' }, f.file)))))
+      : h('p', { class: 'muted' }, 'No changes since the last commit.'),
+    st.files.length > 500 && h('p', { class: 'muted small' }, `…and ${st.files.length - 500} more.`),
+    st.files.length > 0 && h('div', { class: 'row', style: 'margin-top:12px' }, h('a', { class: 'btn primary', href: '#/publish' }, 'Publish these changes…'))));
+};
+
 routes.publish = async () => {
   const body = pageShell({
     title: 'Publish',
@@ -4203,66 +5002,172 @@ routes.publish = async () => {
       'Nothing on this page changes your files until you click <b>Commit</b>.',
     actions: [h('button', { class: 'btn ghost', onclick: () => routes.publish() }, '↻ Refresh')],
   });
-  let git = null;
-  try { git = await api('GET', '/api/git/status'); } catch { /* shown below */ }
-  if (!git || !git.ok) {
-    body.append(h('div', { class: 'card' }, h('h2', {}, 'Git is not available'),
-      h('p', { class: 'muted' }, 'Either Git is not installed (', h('a', { href: 'https://git-scm.com/', target: '_blank' }, 'git-scm.com'), '), or the website folder is not a Git repository yet. ',
-        'Without Git, use ', h('b', {}, 'Build site'), ' on the Dashboard and upload the ', h('code', {}, 'public/'), ' folder to your host.'),
-      git?.status && h('pre', { class: 'log' }, git.status)));
-    return;
-  }
-  const st = parseGitStatus(git.status);
-  const sync = !st.upstream ? ['No remote branch set up: commits stay on this computer until you push them yourself once (git push -u).', 'warn']
-    : st.behind ? [`${st.behind} newer commit${st.behind === 1 ? '' : 's'} on ${st.upstream}: pull them first (git pull), or the push is refused.`, 'warn']
-    : st.ahead ? [`${st.ahead} commit${st.ahead === 1 ? '' : 's'} not pushed yet to ${st.upstream}.`, 'warn']
-    : [`In sync with ${st.upstream}.`, 'ok'];
+  const st = await publishGit(body);
+  if (!st) return;
 
-  // ---- status
-  const statusCard = h('div', { class: 'card' },
-    h('h2', {}, 'Status'),
-    h('div', { class: 'publish-facts' },
-      h('div', {}, h('span', { class: 'muted small' }, 'Branch'), h('strong', { class: 'mono' }, st.branch || '?')),
-      h('div', {}, h('span', { class: 'muted small' }, 'Changed files'), h('strong', {}, String(st.files.length))),
-      h('div', {}, h('span', { class: 'muted small' }, 'Remote'), h('span', { class: 'publish-sync is-' + sync[1] }, sync[0]))),
-    st.files.length
-      ? h('table', { class: 'publish-files' }, h('tbody', {}, st.files.slice(0, 200).map(f => h('tr', {},
-          h('td', { style: 'width:110px' }, h('span', { class: 'pill publish-' + f.kind.toLowerCase() }, f.kind)),
-          h('td', { class: 'mono small', style: 'word-break:break-all' }, f.file)))))
-      : h('p', { class: 'muted' }, 'No changes since the last commit.'),
-    st.files.length > 200 && h('p', { class: 'muted small' }, `…and ${st.files.length - 200} more.`));
-
-  // ---- commit
-  const out = h('pre', { class: 'log', hidden: true });
   const msg = h('input', { placeholder: 'Commit message, e.g. "New post: getting started"' });
   const push = h('input', { type: 'checkbox', checked: true });
+
+  // The commit runs in the background on the server; this panel shows how far it is
+  const jobStep = h('strong'), jobTime = h('span', { class: 'muted small' }), jobOut = h('pre', { class: 'log', style: 'margin-top:8px' });
+  const jobPanel = h('div', { class: 'commit-job', hidden: true }, h('div', { class: 'row', style: 'gap:10px' }, h('span', { class: 'commit-job-dot' }), jobStep, jobTime), jobOut);
+  const secs = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
+  let timer = null, seen = null; // seen: the job's start time, so an old finished job isn't reported as new
+  const showJob = j => {
+    jobPanel.hidden = false;
+    jobPanel.className = 'commit-job ' + (j.running ? 'is-running' : j.code === 0 ? 'is-ok' : 'is-failed');
+    jobStep.textContent = j.running ? `${j.step}…` : j.code === 0 ? (j.push ? 'Committed and pushed' : 'Committed') : `Failed while: ${(j.step || 'running git').toLowerCase()}`;
+    jobTime.textContent = j.running ? `running for ${secs(j.now - j.started)}` : `took ${secs(j.finished - j.started)} · finished ${new Date(j.finished).toLocaleTimeString()}`;
+    // git push redraws its progress line with \r: keep only the last version of each line
+    jobOut.textContent = j.out.split('\n').map(l => l.split('\r').filter(Boolean).pop() || '').join('\n').trim() || '(no output yet)';
+    jobOut.scrollTop = jobOut.scrollHeight;
+  };
+  const checkStatus = async ({ quiet = false } = {}) => {
+    let j;
+    try { ({ job: j } = await api('GET', '/api/git/commit')); } catch (e) { if (!quiet) fail(e); return; }
+    if (!j) { if (!quiet) toast('No commit has been started since HugoDesk started'); return; }
+    showJob(j);
+    if (j.running) {
+      commitBtn.disabled = true; commitBtn.textContent = j.push ? 'Committing and pushing…' : 'Committing…';
+      clearTimeout(timer); timer = setTimeout(() => { if (jobPanel.isConnected) checkStatus({ quiet: true }); }, 2000);
+      return;
+    }
+    commitBtn.textContent = 'Commit';
+    if (seen === j.started) { // the commit started on this page just finished
+      seen = null;
+      if (j.code === 0) { toast(j.push ? 'Committed and pushed' : 'Committed'); msg.value = ''; }
+      else toast('Git reported an error: see the output below', 'error');
+      // Fresh numbers (changed files), keeping the finished job's output in view
+      await routes.publish();
+    } else commitBtn.disabled = !st.files.length;
+  };
   const commitBtn = h('button', { class: 'btn primary', disabled: !st.files.length, onclick: async () => {
     if (!msg.value.trim()) { msg.focus(); return toast('Write a commit message first', 'error'); }
     if (!confirm(push.checked ? `Commit ${st.files.length} changed file(s) and push to ${st.upstream || 'the remote'}?` : `Commit ${st.files.length} changed file(s)?`)) return;
-    commitBtn.disabled = true; commitBtn.textContent = push.checked ? 'Committing and pushing…' : 'Committing…';
+    commitBtn.disabled = true;
     try {
-      const r = await api('POST', '/api/git/commit', { message: msg.value, push: push.checked });
-      out.hidden = false; out.textContent = r.out;
-      if (r.code === 0) { toast(push.checked ? 'Committed and pushed' : 'Committed'); msg.value = ''; await routes.publish(); const o = view.querySelector('pre.log'); if (o) { o.hidden = false; o.textContent = r.out; } return; }
-      toast('Git reported an error: see the output below', 'error');
-    } catch (e) { fail(e); }
-    commitBtn.disabled = false; commitBtn.textContent = 'Commit';
+      await api('POST', '/api/git/commit', { message: msg.value, push: push.checked });
+      const { job } = await api('GET', '/api/git/commit');
+      seen = job?.started ?? null;
+      await checkStatus({ quiet: true });
+    } catch (e) { fail(e); commitBtn.disabled = false; }
   } }, 'Commit');
+  const checkBtn = h('button', { class: 'btn', title: 'See how far the commit (and push) is, with Git\'s output so far', onclick: () => checkStatus() }, 'Check status');
   msg.addEventListener('keydown', e => { if (e.key === 'Enter') commitBtn.click(); });
-  const commitCard = h('div', { class: 'card' },
-    h('h2', {}, 'Commit and push'),
-    h('p', { class: 'muted' }, 'Commits every changed file listed above (including the built ', h('code', {}, 'public/'), ' folder if it is not ignored), then pushes when ticked.'),
-    h('div', { class: 'row', style: 'gap:10px;align-items:center' }, msg, h('label', { class: 'switch' }, push, 'Push after commit'), commitBtn),
-    out);
+  body.append(h('div', { class: 'card' },
+    h('p', { class: 'muted' }, st.files.length
+      ? [`${st.files.length} changed file(s) will be committed (including the built `, h('code', {}, 'public/'), ' folder if it is not ignored). ', h('a', { href: '#/publish-status' }, 'See which files')]
+      : 'No changes since the last commit: nothing to publish.'),
+    h('div', { class: 'row', style: 'gap:10px;align-items:center' }, msg, h('label', { class: 'switch' }, push, 'Push after commit'),
+      h('div', { class: 'row', style: 'gap:10px;margin-left:auto' }, commitBtn, checkBtn)), // buttons on the right
+    jobPanel),
+    h('p', { class: 'muted small' }, 'Earlier commits: ', h('a', { href: '#/publish-history' }, 'Commit history'), '.'));
+  // A commit still running (or just finished) from before: show it straight away
+  await checkStatus({ quiet: true });
+};
 
-  // ---- history
-  const logCard = h('div', { class: 'card' }, h('h2', {}, 'Recent commits'),
-    git.log?.trim() ? h('ul', { class: 'publish-log' }, git.log.trim().split(/\r?\n/).map(l => {
-      const [hash, ...rest] = l.split(' ');
-      return h('li', {}, h('code', {}, hash), ' ', rest.join(' '));
-    })) : h('p', { class: 'muted' }, 'No commits yet.'));
+// ---------- GitHub Actions of the website's repository (only in the menu when the site is on GitHub)
+routes['publish-actions'] = async () => {
+  const repoUrl = HD.github ? `https://github.com/${HD.github.owner}/${HD.github.repo}` : '';
+  const body = pageShell({
+    title: 'GitHub Actions',
+    intro: 'The workflows GitHub runs for your website, newest first: usually the build and deploy after every push. ' +
+      'While one is running, this page updates by itself.',
+    actions: [h('button', { class: 'btn ghost', onclick: () => routes['publish-actions']() }, '↻ Refresh'),
+      repoUrl && h('a', { class: 'btn ghost', href: repoUrl + '/actions', target: '_blank' }, 'Open on GitHub ↗')].filter(Boolean),
+  });
+  let r;
+  try { r = await api('GET', '/api/github/actions'); } catch (e) { body.append(h('div', { class: 'card' }, h('p', { style: 'color:var(--danger)' }, e.message))); return; }
+  if (!r.repo) {
+    body.append(h('div', { class: 'card' }, h('h2', {}, 'Not on GitHub'),
+      h('p', { class: 'muted' }, 'This website\'s Git repository has no GitHub "origin" remote, so there are no GitHub Actions to show.')));
+    return;
+  }
+  // A private repository: GitHub only shows it to someone who is signed in, through the GitHub CLI
+  if (r.needsSignIn) {
+    const cli = r.cli || {};
+    const msg = h('p', { class: 'muted small' });
+    const signIn = h('button', { class: 'btn primary', disabled: !cli.installed, onclick: async () => {
+      try {
+        const s = await api('POST', '/api/github/signin');
+        msg.textContent = s.opened
+          ? 'A window opened: press Enter there, copy the one-time code it shows and paste it on the GitHub page in your browser. When it says you are signed in, click "Check again".'
+          : `Run this in a terminal, then click "Check again":  ${s.command}`;
+      } catch (e) { fail(e); }
+    } }, 'Sign in to GitHub…');
+    body.append(h('div', { class: 'card' }, h('h2', {}, `${r.repo.owner}/${r.repo.repo} is private`),
+      h('p', { class: 'muted' }, r.rateLimited ? 'GitHub limits how often it answers without signing in.' : 'GitHub only shows the Actions of a private repository to someone who is signed in. ',
+        'HugoDesk uses the GitHub CLI for that: you sign in once, on GitHub\'s own page; HugoDesk never sees your password.'),
+      h('ol', { class: 'gh-steps' },
+        h('li', {}, cli.installed ? h('span', {}, h('span', { class: 'prereq-ok' }, '✓ '), 'GitHub CLI is installed')
+          : h('span', {}, 'Install the GitHub CLI: ', h('a', { class: 'btn small primary', href: '#/system' }, 'System check → Install'))),
+        h('li', {}, 'Sign in to GitHub: ', signIn, msg)),
+      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn', onclick: () => routes['publish-actions']() }, '↻ Check again'))));
+    return;
+  }
+  if (r.error) { body.append(h('div', { class: 'card' }, h('h2', {}, 'GitHub Actions could not be read'), h('p', { style: 'color:var(--danger)' }, r.error))); return; }
 
-  body.append(statusCard, commitCard, logCard);
+  const RUNNING = ['queued', 'in_progress', 'waiting', 'requested', 'pending'];
+  const state = w => RUNNING.includes(w.status) ? (w.status === 'in_progress' ? ['running', 'Running'] : ['running', 'Queued'])
+    : w.conclusion === 'success' ? ['ok', 'Success'] : ['failure', 'timed_out', 'startup_failure', 'action_required'].includes(w.conclusion) ? ['failed', 'Failed']
+    : ['other', w.conclusion === 'cancelled' ? 'Cancelled' : w.conclusion === 'skipped' ? 'Skipped' : (w.conclusion || w.status || '?')];
+  const dur = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m`; };
+  const ago = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : fmtWhen(d); };
+  const last = r.runs[0], running = r.runs.filter(w => RUNNING.includes(w.status)).length;
+  body.append(h('div', { class: 'card source-line' },
+    h('span', {}, 'Repository: ', h('a', { href: r.repo.url, target: '_blank' }, `${r.repo.owner}/${r.repo.repo}`)),
+    h('span', {}, r.via === 'gh' ? `Read with the GitHub CLI${r.cli?.account ? ` as ${r.cli.account}` : ''}` : 'Public repository'),
+    last && h('span', {}, 'Latest: ', h('b', {}, state(last)[1]), ` · ${ago(last.started)}`),
+    running > 0 && h('span', { style: 'color:var(--warn)' }, `${running} running`)));
+  if (!r.runs.length) { body.append(h('div', { class: 'card' }, h('p', { class: 'muted' }, 'No workflow runs yet.'))); return; }
+  body.append(h('div', { class: 'card' }, h('table', { class: 'gh-runs' },
+    h('thead', {}, h('tr', {}, h('th', {}, 'Status'), h('th', {}, 'Run'), h('th', {}, 'Started'), h('th', { class: 'num' }, 'Duration'), h('th', {}))),
+    h('tbody', {}, r.runs.map(w => {
+      const [cls, text] = state(w);
+      const end = RUNNING.includes(w.status) ? Date.now() : new Date(w.updated);
+      return h('tr', {},
+        h('td', { style: 'width:1%' }, h('span', { class: 'gh-state is-' + cls }, text)),
+        h('td', {}, h('div', { class: 'gh-title' }, w.title || w.workflow),
+          h('div', { class: 'muted small' }, `${w.workflow} #${w.number} · `, h('code', {}, w.branch || '?'), ` · ${w.event}${w.sha ? ' · ' + w.sha : ''}${w.actor ? ' · ' + w.actor : ''}`)),
+        h('td', { class: 'muted', style: 'white-space:nowrap', title: fmtWhen(w.started) }, ago(w.started)),
+        h('td', { class: 'num muted' }, dur(end - new Date(w.started))),
+        h('td', { style: 'width:1%' }, h('a', { class: 'btn small ghost', href: w.url, target: '_blank', title: 'Open this run on GitHub (logs, steps)' }, '↗')));
+    })))));
+  // While something runs: check again every 15 seconds (as long as this page is open)
+  if (running) setTimeout(() => { if (location.hash.startsWith('#/publish-actions') && document.querySelector('.gh-runs')) routes['publish-actions'](); }, 15000);
+};
+
+routes['publish-history'] = async () => {
+  const body = pageShell({
+    title: 'Commit history',
+    intro: 'The commits of the website, newest first. Commits not pushed yet are marked.',
+    actions: [h('button', { class: 'btn ghost', onclick: () => routes['publish-history']() }, '↻ Refresh')],
+  });
+  const st = await publishGit(body);
+  if (!st) return;
+  const tbody = h('tbody');
+  const more = h('button', { class: 'btn small ghost', style: 'margin-top:10px', hidden: true });
+  let shown = 0;
+  const fmt = d => new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const load = async () => {
+    more.disabled = true;
+    try {
+      const r = await api('GET', `/api/git/log?n=100&skip=${shown}`);
+      tbody.append(...r.commits.map((c, i) => h('tr', {},
+        h('td', { style: 'width:1%' }, h('code', { class: 'commit-id', title: c.hash }, c.id)),
+        h('td', {}, c.message, shown + i < st.ahead && h('span', { class: 'pill draft', style: 'margin-left:8px', title: 'This commit is only on this computer' }, 'Not pushed')),
+        h('td', { class: 'muted', style: 'white-space:nowrap', title: c.author ? 'By ' + c.author : '' }, fmt(c.date)))));
+      shown += r.commits.length;
+      if (!shown) tbody.append(h('tr', {}, h('td', { colspan: 3, class: 'muted' }, 'No commits yet.')));
+      more.hidden = !r.more; more.textContent = 'Show older commits';
+    } catch (e) { fail(e); }
+    more.disabled = false;
+  };
+  more.onclick = load;
+  body.append(h('div', { class: 'card' },
+    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'ID'), h('th', {}, 'Commit message'), h('th', {}, 'Date / time'))), tbody),
+    more));
+  await load();
 };
 
 // =====================================================================================
@@ -4274,6 +5179,15 @@ initSiteMenu();
 document.title = 'HugoDesk | Your local CMS'; // the site's name is shown in the menu
 // Hide the screens that are switched off (hugodesk.json "preset" / "features"), and empty menu groups
 document.querySelectorAll('#nav [data-feature]').forEach(a => { a.hidden = !(a.dataset.feature === 'beacon' ? isBeacon() : feature(a.dataset.feature)); });
+// GitHub Actions: only for a site whose repository is on GitHub
+{ const a = document.querySelector('#nav [data-view="publish-actions"]'); if (a) a.hidden = !HD.github; }
+// Sidebar page: with the Beacon preset, and for any site whose theme has sidebar settings ([params.sidebar])
+{ const a = document.querySelector('#nav [data-view="sidebar"]'); if (a && HD.themeSidebar) a.hidden = false; }
+document.querySelectorAll('#nav .nav-group').forEach(g => {
+  let any = false;
+  for (let n = g.nextElementSibling; n && !n.classList.contains('nav-group'); n = n.nextElementSibling) if (n.tagName === 'A' && !n.hidden) any = true;
+  if (!any) g.hidden = true;
+});
 
 // Light / dark switch in the sidebar. 'system' follows the OS; the choice is kept in this browser only.
 function setTheme(choice) {

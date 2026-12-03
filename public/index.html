@@ -36,30 +36,45 @@
     <!-- data-feature: shown only when that feature is on (hugodesk.json "features"; "beacon" = preset "beacon") -->
     <nav id="nav">
       <a href="#/dashboard" data-view="dashboard">Dashboard</a>
-      <a href="#/analytics" data-view="analytics" data-feature="analytics">Analytics</a>
-      <a href="#/social" data-view="social" data-feature="social">Social posts</a>
-      <div class="nav-group">Content</div>
+      <a href="#/about-hugodesk" data-view="about-hugodesk">About HugoDesk</a>
+      <a href="#/support" data-view="support" class="nav-sub">Support HugoDesk</a>
+      <div class="nav-group" data-feature="analytics">Google Analytics</div>
+      <a href="#/analytics" data-view="analytics" data-feature="analytics">Stats</a>
+      <a href="#/analytics-import" data-view="analytics-import" data-feature="analytics">Import</a>
+      <a href="#/analytics-settings" data-view="analytics-settings" data-feature="analytics">Settings</a>
+      <div class="nav-group">Site content</div>
       <a href="#/posts" data-view="posts">Posts</a>
       <a href="#/pages" data-view="pages">Pages</a>
-      <a href="#/about" data-view="about" data-feature="beacon">About page</a>
-      <a href="#/sessions" data-view="sessions" data-feature="beacon">Speaking sessions</a>
+      <a href="#/about" data-view="about" data-feature="beacon">About</a>
+      <a href="#/sessions" data-view="sessions" data-feature="beacon">Speaking</a>
       <a href="#/events" data-view="events" data-feature="beacon">Events</a>
-      <a href="#/data" data-view="data">Data files</a>
       <a href="#/media" data-view="media">Media</a>
-      <a href="#/wordpress" data-view="wordpress" data-feature="wordpress">WordPress import</a>
-      <div class="nav-group">Layout</div>
+      <div class="nav-group">Site layout</div>
+      <a href="#/theme" data-view="theme" data-feature="themes">Theme</a>
       <a href="#/navigation" data-view="navigation">Navigation menus</a>
       <a href="#/params" data-view="params">Theme settings</a>
       <a href="#/header" data-view="header" data-feature="beacon">Header &amp; top bar</a>
       <a href="#/sidebar" data-view="sidebar" data-feature="beacon">Sidebar</a>
       <a href="#/footer" data-view="footer" data-feature="beacon">Footer</a>
-      <div class="nav-group">Site</div>
+      <div class="nav-group">Site publish</div>
+      <a href="#/publish-status" data-view="publish-status">Status</a>
       <a href="#/publish" data-view="publish">Publish</a>
-      <a href="#/theme" data-view="theme" data-feature="themes">Theme</a>
+      <a href="#/publish-history" data-view="publish-history">Commit history</a>
+      <a href="#/publish-actions" data-view="publish-actions" hidden>GitHub Actions</a>
+      <div class="nav-group">General</div>
       <a href="#/settings" data-view="settings">Settings</a>
-      <a href="#/addons" data-view="addons">Add-ons</a>
-      <a href="#/backup" data-view="backup" data-feature="backup">Backup &amp; restore</a>
       <a href="#/advanced" data-view="advanced">Raw files</a>
+      <a href="#/data" data-view="data">Data files</a>
+      <a href="#/system" data-view="system">System check</a>
+      <div class="nav-group">Tools</div>
+      <a href="#/wordpress" data-view="wordpress" data-feature="wordpress">WordPress import</a>
+      <a href="#/backup" data-view="backup" data-feature="backup">Backup &amp; restore</a>
+      <a href="#/addons" data-view="addons">Plugins</a>
+      <div class="nav-group">Preview</div>
+      <a href="#/social" data-view="social" data-feature="social">Social posts (Preview)</a>
+      <div class="nav-group">Docs</div>
+      <a href="#/docs-readme" data-view="docs-readme">Read me</a>
+      <a href="#/docs-install" data-view="docs-install">Install instructions</a>
     </nav>
     <div class="nav-foot">
       <div class="theme-switch" id="theme-switch" role="group" aria-label="Colour mode">
@@ -70,7 +85,17 @@
       <div class="accent-switch" id="accent-switch" role="group" aria-label="HugoDesk accent colour"></div>
     </div>
   </aside>
-  <main id="view" tabindex="-1"></main>
+  <div class="main-col">
+    <!-- Top bar above every screen: Publish, always one click away -->
+    <header class="app-topbar" aria-label="Quick actions">
+      <a href="#/addon-maintenance" id="topbar-maint" class="topbar-maint" hidden title="Visitors see the maintenance page instead of your website. Click to turn it off.">
+        <span class="topbar-maint-dot" aria-hidden="true"></span>Maintenance mode is ON
+      </a>
+      <span class="app-topbar-spacer"></span>
+      <a href="#/publish" id="topbar-publish" class="btn primary small" title="Commit your changes with Git and push them to your host">Publish</a>
+    </header>
+    <main id="view" tabindex="-1"></main>
+  </div>
   <!-- Hugo preview: always at the bottom, full width -->
   <footer class="preview-bar" id="preview-bar" aria-label="Hugo preview">
     <span class="preview-dot" aria-hidden="true"></span>

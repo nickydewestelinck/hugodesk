@@ -3,6 +3,20 @@
   "version": "1.0.0",
   "private": true,
   "description": "HugoDesk: a local, browser-based CMS for any Hugo site",
+  "license": "MIT",
+  "author": "Nicky De Westelinck",
+  "homepage": "https://github.com/nickydewestelinck/hugodesk",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nickydewestelinck/hugodesk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nickydewestelinck/hugodesk/issues"
+  },
+  "funding": {
+    "type": "buymeacoffee",
+    "url": "https://buymeacoffee.com/ndewestelinck"
+  },
   "type": "module",
   "scripts": {
     "start": "node server.js"

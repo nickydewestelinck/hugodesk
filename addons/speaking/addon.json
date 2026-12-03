@@ -9,10 +9,10 @@
   "css": "addon.css",
   "hooks": { "head": true },
   "content": { "content/speaking.md": "+++\ntitle = 'Speaking'\nlayout = 'speaking'\ndescription = 'Conference talks, user group sessions and workshops: past and upcoming.'\n+++\n" },
-  "data": { "data/hugodesk/sessions.toml": "# Talks on the Speaking page. Edited in HugoDesk > Speaking sessions.\nsessions = []\n" },
+  "data": { "data/hugodesk/sessions.toml": "# Talks on the Speaking page. Edited in HugoDesk > Speaking.\nsessions = []\n" },
   "detect": { "theme": ["layouts/speaking.html", "layouts/_default/speaking.html"], "site": ["layouts/_default/speaking.html"] },
   "screen": {
-    "route": "speaking", "label": "Speaking sessions", "title": "Speaking sessions", "type": "data",
+    "route": "speaking", "label": "Speaking", "title": "Speaking", "type": "data",
     "file": "hugodesk/sessions", "listKey": "sessions",
     "intro": "Talks shown on the Speaking page (<code>data/hugodesk/sessions.toml</code>). Sorted by date automatically; future dates appear under “Upcoming”.",
     "newItem": { "title": "", "event": "", "type": "Session" },
