@@ -1,0 +1,42 @@
+{{- /*
+  Fenced code blocks (```powershell … ```). Shared by all themes.
+  - A bar above the code shows the kind of code as a label (PowerShell, JSON…) and a Copy button.
+  - Colours come from [markup.highlight] in hugo.toml (style github-dark), with line numbers.
+  - A block without a language, or with a leftover WordPress class as its "language" (wp-block-preformatted,
+    wp-block-verse), is shown as plain text: no colours, but the same box, bar and line numbers.
+  - Options after the language still work, e.g. ```powershell {linenos=false} or {hl_lines=[2,3]}.
+*/ -}}
+{{- $lang := .Type | lower }}
+{{- if or (not $lang) (hasPrefix $lang "wp-block") }}{{ $lang = "text" }}{{ end }}
+{{- $names := dict
+  "powershell" "PowerShell" "ps1" "PowerShell" "pwsh" "PowerShell" "ps" "PowerShell"
+  "json" "JSON" "bash" "Bash" "sh" "Shell" "shell" "Shell" "batch" "Batch" "bat" "Batch" "cmd" "Batch"
+  "yaml" "YAML" "yml" "YAML" "xml" "XML" "html" "HTML" "css" "CSS" "javascript" "JavaScript" "js" "JavaScript"
+  "typescript" "TypeScript" "ts" "TypeScript" "python" "Python" "py" "Python" "csharp" "C#" "cs" "C#"
+  "sql" "SQL" "kusto" "KQL" "kql" "KQL" "text" "Text" }}
+{{- $name := index $names $lang | default (upper $lang) -}}
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-lang">{{ $name }}</span>
+    <button type="button" class="code-copy" aria-label="Copy the {{ $name }} code">Copy</button>
+  </div>
+  {{- transform.Highlight .Inner $lang .Options }}
+</div>
+{{- /* The Copy script, once per page */}}
+{{- if not (.Page.Store.Get "codeCopyScript") }}
+{{- .Page.Store.Set "codeCopyScript" true }}
+<script>
+document.addEventListener('click', async e => {
+  const btn = e.target.closest('.code-copy');
+  if (!btn) return;
+  const code = btn.closest('.code-block').querySelector('pre code');
+  // With line numbers every line is <span><span>number</span><span>code</span></span>: copy only the code part
+  const lines = [...code.children].filter(l => l.children.length > 1);
+  const text = lines.length ? lines.map(l => l.lastElementChild.textContent).join('') : code.textContent;
+  try { await navigator.clipboard.writeText(text.replace(/\n$/, '')); btn.textContent = 'Copied!'; }
+  catch { btn.textContent = 'Press Ctrl+C'; }
+  btn.classList.add('done');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1800);
+});
+</script>
+{{- end }}

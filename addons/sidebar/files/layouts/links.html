@@ -1,0 +1,39 @@
+{{- /*
+  HugoDesk add-on: Sidebar. The links page: ALL recommendations (HugoDesk > Sidebar > Recommendations), one per
+  line with icon, title, description and site. Used by a page with layout = "links" (content/links.md).
+*/ -}}
+{{ define "main" }}
+{{- $r := site.Params.hugodesk.sidebar.recommendations | default dict }}
+<article class="hd-page">
+  <header class="hd-page-head">
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}<p class="hd-lead">{{ . }}</p>{{ end }}
+  </header>
+  {{- with .Content }}<div class="hd-page-intro">{{ . }}</div>{{ end }}
+  {{- with $r.items }}
+  <ul class="hd-links">
+    {{- range $it := . }}
+    {{- with $it.url }}
+    {{- $u := urls.Parse . }}
+    {{- $host := strings.TrimPrefix "www." $u.Host }}
+    {{- $title := $it.title | default $host }}
+    <li>
+      <a class="hd-links-card" href="{{ . }}"{{ if $u.Host }} target="_blank" rel="noopener"{{ end }}>
+        <span class="hd-recommend-icon hd-links-icon" aria-hidden="true">
+          {{- with $it.icon }}<img src="{{ if hasPrefix . "http" }}{{ . }}{{ else }}{{ . | relURL }}{{ end }}" alt="" width="48" height="48" loading="lazy">{{ else }}{{ substr ($title | upper) 0 1 }}{{ end -}}
+        </span>
+        <span class="hd-links-text">
+          <span class="hd-links-title">{{ $title }}</span>
+          {{- with $it.description }}<span class="hd-links-desc">{{ . }}</span>{{ end }}
+          <span class="hd-links-site">{{ $it.site | default $host }}{{ if $u.Host }} <span aria-hidden="true">↗</span>{{ end }}</span>
+        </span>
+      </a>
+    </li>
+    {{- end }}
+    {{- end }}
+  </ul>
+  {{- else }}
+  <p class="hd-muted">No recommendations yet. Add them in HugoDesk under Sidebar.</p>
+  {{- end }}
+</article>
+{{ end }}

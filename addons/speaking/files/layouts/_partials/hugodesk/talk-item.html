@@ -1,0 +1,24 @@
+{{- /* HugoDesk add-on: Speaking. One session in the list. Called with (dict "s" session "upcoming" bool). */ -}}
+{{- $s := .s }}
+{{- $d := time.AsTime $s.date }}
+<li class="hd-item{{ if .upcoming }} is-upcoming{{ end }}">
+  <div class="hd-item-date"><span class="hd-day">{{ $d.Format "02" }}</span><span class="hd-month">{{ $d.Format "Jan 2006" }}</span></div>
+  <div class="hd-item-body">
+    {{- with $s.type }}<span class="hd-badge">{{ . }}</span>{{ end }}
+    <h3 class="hd-item-title">{{ $s.title }}</h3>
+    <p class="hd-item-meta">
+      {{- with $s.event }}{{ with $s.eventUrl }}<a href="{{ . }}" target="_blank" rel="noopener">{{ $s.event }}</a>{{ else }}{{ . }}{{ end }}{{ end }}
+      {{- with $s.location }}{{ if $s.event }} · {{ end }}{{ . }}{{ end }}
+      {{- with $s.endDate }} · until {{ (time.AsTime .).Format "2 Jan" }}{{ end }}
+    </p>
+    {{- with $s.abstract }}<p class="hd-item-text">{{ . }}</p>{{ end }}
+    {{- if or $s.slides $s.recording $s.code }}
+    <p class="hd-item-links">
+      {{- with $s.slides }}<a href="{{ . }}" target="_blank" rel="noopener">Slides</a>{{ end }}
+      {{- with $s.recording }}<a href="{{ . }}" target="_blank" rel="noopener">Recording</a>{{ end }}
+      {{- with $s.code }}<a href="{{ . }}" target="_blank" rel="noopener">Code</a>{{ end }}
+    </p>
+    {{- end }}
+  </div>
+  {{- with $s.logo }}<img class="hd-item-logo" src="{{ . | relURL }}" alt="" width="72" height="72" loading="lazy">{{ end }}
+</li>

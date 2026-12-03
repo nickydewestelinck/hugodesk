@@ -1,0 +1,11 @@
+{
+  "id": "maintenance",
+  "name": "Maintenance mode",
+  "group": "Site",
+  "order": 90,
+  "description": "One switch that shows a maintenance page for every address of your live website, and puts it back online again.",
+  "details": "For sites hosted on Azure Static Web Apps: writes static/maintenance.html and a route in static/staticwebapp.config.json, then commits and pushes only those two files. Activating the add-on changes nothing on your site yet; it adds the Maintenance mode screen.",
+  "files": [],
+  "detect": { "site": [] },
+  "screen": { "route": "maintenance", "label": "Maintenance mode", "type": "custom" }
+}

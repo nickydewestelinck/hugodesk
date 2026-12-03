@@ -1,0 +1,20 @@
+/* HugoDesk add-on: Images & captions. Centred, at most 75% of the text width (full width on phones), click to enlarge. */
+.hd-figure { margin: 1.6em auto; width: fit-content; max-width: 75%; }
+.hd-figure > a, .hd-figure > img { display: block; width: fit-content; margin: 0 auto; }
+.hd-figure img { display: block; max-width: 100%; height: auto; border-radius: 10px; margin: 0; }
+.hd-figure figcaption { margin-top: 10px; font-size: .88rem; line-height: 1.5; color: var(--hd-muted); text-align: center; }
+.hd-zoom { cursor: zoom-in; border-radius: 10px; box-shadow: none !important; }
+.hd-zoom img { transition: box-shadow .2s; }
+.hd-zoom:hover img { box-shadow: var(--hd-shadow); }
+.hd-zoom:focus-visible { outline: 2px solid var(--hd-accent); outline-offset: 3px; }
+@media (max-width: 640px) { .hd-figure { max-width: 100%; } }
+/* Lightbox */
+.hd-lightbox { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 48px 16px; background: rgb(0 0 0 / .88); cursor: zoom-out; }
+.hd-lightbox[hidden] { display: none; }
+.hd-lightbox figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 100%; max-height: 100%; }
+.hd-lightbox img { max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; border-radius: 8px; cursor: default; }
+.hd-lightbox figcaption { color: rgb(255 255 255 / .9); text-align: center; max-width: 70ch; font-size: .95rem; cursor: default; }
+.hd-lightbox figcaption strong { display: block; color: #fff; }
+.hd-lightbox-close { position: absolute; top: 12px; right: 16px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .15);
+  color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+.hd-lightbox-close:hover { background: rgb(255 255 255 / .3); }

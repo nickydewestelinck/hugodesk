@@ -1,0 +1,21 @@
+{
+  "id": "code-blocks",
+  "name": "Code blocks",
+  "group": "Content",
+  "order": 10,
+  "description": "Code in your posts gets editor colours, line numbers and a bar with the language (PowerShell, JSON…) and a Copy button.",
+  "details": "Installs a code block template (layouts/_markup/render-codeblock.html) and turns on line numbers in Hugo's highlighter. Blocks without a language show as plain text. Hide numbers for one block with ```powershell {linenos=false}.",
+  "files": ["layouts/_markup/render-codeblock.html"],
+  "css": "addon.css",
+  "hooks": { "head": true },
+  "config": {
+    "markup.highlight.style": "github-dark",
+    "markup.highlight.lineNos": true,
+    "markup.highlight.lineNumbersInTable": false,
+    "markup.highlight.noClasses": true
+  },
+  "detect": {
+    "theme": ["layouts/_markup/render-codeblock.html", "layouts/_default/_markup/render-codeblock.html"],
+    "site": ["layouts/_default/_markup/render-codeblock.html"]
+  }
+}

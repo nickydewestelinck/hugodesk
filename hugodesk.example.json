@@ -1,0 +1,18 @@
+{
+  "site": "../my-hugo-site",
+  "preset": "generic",
+  "postsSection": "",
+  "mediaFolder": "images",
+  "frontMatter": "",
+  "analyticsIdKey": "",
+  "port": 4321,
+  "hugoPort": 1313,
+  "features": {
+    "wordpress": true,
+    "analytics": true,
+    "social": true,
+    "backup": true,
+    "seo": true,
+    "themes": true
+  }
+}

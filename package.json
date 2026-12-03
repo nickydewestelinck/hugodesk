@@ -1,0 +1,23 @@
+{
+  "name": "hugodesk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HugoDesk: a local, browser-based CMS for any Hugo site",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@azure/storage-blob": "^12.34.0",
+    "@mixmark-io/domino": "^2.2.0",
+    "marked": "^18.3.0",
+    "smol-toml": "^1.9.1",
+    "turndown": "^7.2.5",
+    "yaml": "^2.9.1",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

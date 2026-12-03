@@ -1,0 +1,93 @@
+{{- /*
+  HugoDesk add-on: Sidebar. Placed next to the main content by the "sidebar" hook (see HugoDesk > Add-ons).
+  Settings (HugoDesk > Sidebar), in the site config under params.hugodesk.sidebar:
+    enable = false                  hide the sidebar everywhere
+    show = "all" | "pages" | "posts" where: every page, only single pages (posts and pages), or only posts
+    [about]           title, name, role, image, text, link = { text, url }
+    [recommendations] title, text, limit (5), moreText ("More"), page ("/links/"), items = [{ title, url, site, icon, description }]
+    [latest]          title, count (5)
+  Per page (front matter):  sidebar = false  hides it;  tocSidebar = true  shows only the table of contents.
+*/ -}}
+{{- $sb := site.Params.hugodesk.sidebar | default dict }}
+{{- $show := $sb.show | default "all" }}
+{{- $main := site.Params.mainSections | default (slice "posts") }}
+{{- $here := or (eq $show "all") (and (eq $show "pages") .IsPage) (and (eq $show "posts") .IsPage (in $main .Section)) }}
+{{- $tocOnly := and .IsPage .Params.tocSidebar (gt (len .TableOfContents) 40) }}
+{{- if and (ne $sb.enable false) (ne .Params.sidebar false) (or $here $tocOnly) }}
+
+{{- if $tocOnly }}
+<aside class="hd-sidebar hd-sidebar-toc" aria-label="Table of contents">
+  <details class="hd-widget hd-toc" open>
+    <summary class="hd-widget-title" id="hd-toc-title">On this page</summary>
+    {{ replace .TableOfContents `<nav id="TableOfContents">` `<nav aria-labelledby="hd-toc-title">` | safeHTML }}
+  </details>
+</aside>
+{{- else }}
+<aside class="hd-sidebar" aria-label="Sidebar">
+
+  {{- /* ---------- About me ---------- */}}
+  {{- with $sb.about }}{{ if and (ne .enable false) (or .name .text .image) }}
+  <section class="hd-widget hd-about">
+    {{- with .title }}<h2 class="hd-widget-title">{{ . }}</h2>{{ end }}
+    <div class="hd-about-head">
+      {{- with .image }}<img class="hd-avatar" src="{{ . | relURL }}" alt="" width="64" height="64" loading="lazy">{{ end }}
+      <div>
+        {{- with .name }}<strong class="hd-about-name">{{ . }}</strong>{{ end }}
+        {{- with .role }}<span class="hd-about-role">{{ . }}</span>{{ end }}
+      </div>
+    </div>
+    {{- with .text }}<p>{{ . }}</p>{{ end }}
+    {{- with .link }}{{ with .url }}<a class="hd-more" href="{{ . | relURL }}">{{ $sb.about.link.text | default "More about me" }} →</a>{{ end }}{{ end }}
+  </section>
+  {{- end }}{{ end }}
+
+  {{- /* ---------- Recommendations: the first few, and a More link to the links page with all of them ---------- */}}
+  {{- with $sb.recommendations }}{{ if and (ne .enable false) .items }}
+  {{- $r := . }}
+  <section class="hd-widget hd-recommend">
+    <h2 class="hd-widget-title">{{ .title | default "Recommended" }}</h2>
+    {{- with .text }}<p class="hd-muted">{{ . }}</p>{{ end }}
+    <ul class="hd-recommend-list">
+      {{- range $it := first ($r.limit | default 5) $r.items }}
+      {{- with $it.url }}
+      {{- $u := urls.Parse . }}
+      {{- $host := strings.TrimPrefix "www." $u.Host }}
+      {{- $title := $it.title | default $host }}
+      <li>
+        <a href="{{ . }}"{{ if $u.Host }} target="_blank" rel="noopener"{{ end }}{{ with $it.description }} title="{{ . }}"{{ end }}>
+          <span class="hd-recommend-icon" aria-hidden="true">
+            {{- with $it.icon }}<img src="{{ if hasPrefix . "http" }}{{ . }}{{ else }}{{ . | relURL }}{{ end }}" alt="" width="32" height="32" loading="lazy">{{ else }}{{ substr ($title | upper) 0 1 }}{{ end -}}
+          </span>
+          <span class="hd-recommend-text">
+            <span class="hd-recommend-title">{{ $title }}</span>
+            {{- with $it.site | default $host }}{{ if ne . $title }}<span class="hd-recommend-site">{{ . }}</span>{{ end }}{{ end }}
+          </span>
+        </a>
+      </li>
+      {{- end }}
+      {{- end }}
+    </ul>
+    {{- with site.GetPage ($r.page | default "/links") }}
+    <a class="hd-more" href="{{ .RelPermalink }}">{{ $r.moreText | default "More" }} →</a>
+    {{- end }}
+  </section>
+  {{- end }}{{ end }}
+
+  {{- /* ---------- Latest posts ---------- */}}
+  {{- with $sb.latest }}{{ if ne .enable false }}
+  {{- $posts := first (.count | default 5) (where site.RegularPages "Section" "in" $main) }}
+  {{- with $posts }}
+  <section class="hd-widget hd-latest">
+    <h2 class="hd-widget-title">{{ $sb.latest.title | default "Latest posts" }}</h2>
+    <ul class="hd-latest-list">
+      {{- range . }}
+      <li><a href="{{ .RelPermalink }}"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_medium" }}</time><span>{{ .LinkTitle }}</span></a></li>
+      {{- end }}
+    </ul>
+  </section>
+  {{- end }}
+  {{- end }}{{ end }}
+
+</aside>
+{{- end }}
+{{- end -}}

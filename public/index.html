@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HugoDesk | Your local CMS</title>
+  <meta name="application-name" content="HugoDesk">
+  <meta name="hugodesk-app" content="hugodesk"><!-- lets start-hugodesk.ps1 recognise HugoDesk -->
+  <link rel="icon" type="image/png" href="/img/hugodesk-icon.png">
+  <link rel="stylesheet" href="/app.css">
+  <script>
+    // Apply the saved light/dark choice before the page draws (no flash). No saved choice = follow the OS.
+    try { const t = localStorage.getItem('hugodesk-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    // Same for HugoDesk's accent colour (dots under the light/dark switch): { id, l: light-mode colour, d: dark-mode colour }
+    try {
+      const a = JSON.parse(localStorage.getItem('hugodesk-accent') || 'null'), ok = v => /^#[0-9a-f]{6}$/i.test(v);
+      if (a && ok(a.l) && ok(a.d)) { const r = document.documentElement; r.dataset.accent = a.id || 'custom'; r.style.setProperty('--accent-l', a.l); r.style.setProperty('--accent-d', a.d); }
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <aside class="nav">
+    <div class="brand">
+      <a class="brand-home" href="#/dashboard" aria-label="HugoDesk – go to the dashboard">
+        <img class="brand-logo on-light" src="/img/hugodesk-logo-color.png" alt="HugoDesk" width="880" height="170">
+        <img class="brand-logo on-dark" src="/img/hugodesk-logo-white.png" alt="HugoDesk" width="880" height="170">
+      </a>
+      <!-- Site menu: the website being edited; click to switch to another one (filled by app.js) -->
+      <div class="site-switch">
+        <button type="button" id="site-switch-btn" class="brand-sub" aria-haspopup="menu" aria-expanded="false" aria-controls="site-menu" title="Switch to another website">
+          <span class="site-switch-label">Local CMS · <strong id="site-title">Website</strong></span><span class="site-switch-caret" aria-hidden="true">▾</span>
+        </button>
+        <div id="site-menu" class="site-menu" role="menu" hidden></div>
+      </div>
+    </div>
+    <!-- data-feature: shown only when that feature is on (hugodesk.json "features"; "beacon" = preset "beacon") -->
+    <nav id="nav">
+      <a href="#/dashboard" data-view="dashboard">Dashboard</a>
+      <a href="#/analytics" data-view="analytics" data-feature="analytics">Analytics</a>
+      <a href="#/social" data-view="social" data-feature="social">Social posts</a>
+      <div class="nav-group">Content</div>
+      <a href="#/posts" data-view="posts">Posts</a>
+      <a href="#/pages" data-view="pages">Pages</a>
+      <a href="#/about" data-view="about" data-feature="beacon">About page</a>
+      <a href="#/sessions" data-view="sessions" data-feature="beacon">Speaking sessions</a>
+      <a href="#/events" data-view="events" data-feature="beacon">Events</a>
+      <a href="#/data" data-view="data">Data files</a>
+      <a href="#/media" data-view="media">Media</a>
+      <a href="#/wordpress" data-view="wordpress" data-feature="wordpress">WordPress import</a>
+      <div class="nav-group">Layout</div>
+      <a href="#/navigation" data-view="navigation">Navigation menus</a>
+      <a href="#/params" data-view="params">Theme settings</a>
+      <a href="#/header" data-view="header" data-feature="beacon">Header &amp; top bar</a>
+      <a href="#/sidebar" data-view="sidebar" data-feature="beacon">Sidebar</a>
+      <a href="#/footer" data-view="footer" data-feature="beacon">Footer</a>
+      <div class="nav-group">Site</div>
+      <a href="#/publish" data-view="publish">Publish</a>
+      <a href="#/theme" data-view="theme" data-feature="themes">Theme</a>
+      <a href="#/settings" data-view="settings">Settings</a>
+      <a href="#/addons" data-view="addons">Add-ons</a>
+      <a href="#/backup" data-view="backup" data-feature="backup">Backup &amp; restore</a>
+      <a href="#/advanced" data-view="advanced">Raw files</a>
+    </nav>
+    <div class="nav-foot">
+      <div class="theme-switch" id="theme-switch" role="group" aria-label="Colour mode">
+        <button type="button" data-theme-choice="system" title="Follow the operating system setting">System</button>
+        <button type="button" data-theme-choice="light">Light</button>
+        <button type="button" data-theme-choice="dark">Dark</button>
+      </div>
+      <div class="accent-switch" id="accent-switch" role="group" aria-label="HugoDesk accent colour"></div>
+    </div>
+  </aside>
+  <main id="view" tabindex="-1"></main>
+  <!-- Hugo preview: always at the bottom, full width -->
+  <footer class="preview-bar" id="preview-bar" aria-label="Hugo preview">
+    <span class="preview-dot" aria-hidden="true"></span>
+    <span class="preview-status" id="preview-status" aria-live="polite">The preview is not running</span>
+    <span class="preview-spacer"></span>
+    <button type="button" id="hugo-toggle" class="btn primary">▶ Start preview</button>
+    <a id="hugo-link" class="btn is-disabled" target="_blank" rel="noopener" aria-disabled="true" title="Start the preview first">Open preview ↗</a>
+  </footer>
+  <div id="toasts" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

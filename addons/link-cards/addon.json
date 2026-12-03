@@ -1,0 +1,16 @@
+{
+  "id": "link-cards",
+  "name": "Link cards",
+  "group": "Content",
+  "order": 20,
+  "description": "Show a link as a card with the page's image, title and description. Adds a Link card button to the post editor.",
+  "details": "Installs the shortcode {{< link-card url=\"…\" >}} (layouts/_shortcodes/link-card.html). The editor reads the linked page and saves its preview image next to your post.",
+  "files": ["layouts/_shortcodes/link-card.html"],
+  "css": "addon.css",
+  "hooks": { "head": true },
+  "editor": ["linkCard"],
+  "detect": {
+    "theme": ["layouts/_shortcodes/link-card.html", "layouts/shortcodes/link-card.html"],
+    "site": ["layouts/shortcodes/link-card.html"]
+  }
+}

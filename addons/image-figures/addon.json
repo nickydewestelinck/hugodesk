@@ -1,0 +1,20 @@
+{
+  "id": "image-figures",
+  "name": "Images & captions",
+  "group": "Content",
+  "order": 30,
+  "description": "Images in posts are centred (at most 75% wide), get an optional caption, and open larger when clicked.",
+  "details": "Installs an image template (layouts/_markup/render-image.html) and a small lightbox script. Write a caption on the line under the image: {caption=\"…\"}. Large images get a lighter WebP copy automatically.",
+  "files": ["layouts/_markup/render-image.html"],
+  "css": "addon.css",
+  "js": "addon.js",
+  "hooks": { "head": true },
+  "config": {
+    "markup.goldmark.parser.attribute.block": true,
+    "markup.goldmark.parser.wrapStandAloneImageWithinParagraph": false
+  },
+  "detect": {
+    "theme": ["layouts/_markup/render-image.html", "layouts/_default/_markup/render-image.html"],
+    "site": ["layouts/_default/_markup/render-image.html"]
+  }
+}

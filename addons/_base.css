@@ -1,0 +1,20 @@
+/* HugoDesk add-ons: shared colours. Installed as assets/hugodesk/_base.css while any add-on is active.
+   Light by default; dark when the visitor's system is dark (unless the theme forces light), or when the theme
+   switches to dark with data-theme="dark" / class="dark" (PaperMod, many others).
+   Change the accent colour under Add-ons in HugoDesk (params.hugodesk.accent). */
+:root {
+  --hd-text: #1f2937; --hd-muted: #6b7280; --hd-border: #e5e7eb; --hd-surface: #ffffff; --hd-surface-2: #f5f7fa;
+  --hd-accent: #2563eb; --hd-accent-soft: rgb(37 99 235 / .1); --hd-radius: 12px;
+  --hd-shadow: 0 1px 2px rgb(15 23 42 / .05), 0 6px 18px rgb(15 23 42 / .08);
+  --hd-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(.light) {
+    --hd-text: #e5e7eb; --hd-muted: #9ca3af; --hd-border: #2d3748; --hd-surface: #161b22; --hd-surface-2: #0f141a;
+    --hd-accent: #60a5fa; --hd-accent-soft: rgb(96 165 250 / .14); --hd-shadow: 0 6px 18px rgb(0 0 0 / .35);
+  }
+}
+:root[data-theme="dark"], html.dark, body.dark {
+  --hd-text: #e5e7eb; --hd-muted: #9ca3af; --hd-border: #2d3748; --hd-surface: #161b22; --hd-surface-2: #0f141a;
+  --hd-accent: #60a5fa; --hd-accent-soft: rgb(96 165 250 / .14); --hd-shadow: 0 6px 18px rgb(0 0 0 / .35);
+}

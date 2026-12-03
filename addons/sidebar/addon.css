@@ -1,0 +1,65 @@
+/* HugoDesk add-on: Sidebar (+ links page). The "sidebar" hook wraps the theme's main content in .hd-layout. */
+.hd-layout:has(> .hd-sidebar) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start;
+  width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+.hd-layout > main, .hd-layout > * { min-width: 0; }
+.hd-sidebar { display: grid; gap: 20px; padding: 32px 0 48px; font-size: .95rem; color: var(--hd-text); }
+.hd-widget { background: var(--hd-surface); border: 1px solid var(--hd-border); border-radius: var(--hd-radius); padding: 20px; }
+.hd-widget-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; line-height: 1.3; color: var(--hd-text); }
+.hd-widget p { margin: 0 0 12px; line-height: 1.55; }
+.hd-muted { color: var(--hd-muted); }
+.hd-more { display: block; width: fit-content; margin: 12px 0 0 auto; color: var(--hd-accent); font-weight: 600; font-size: .9rem; text-decoration: none; box-shadow: none; }
+.hd-more:hover { text-decoration: underline; }
+/* About */
+.hd-about-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.hd-avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; margin: 0; }
+.hd-about-name { display: block; font-size: 1.02rem; }
+.hd-about-role { display: block; font-size: .85rem; color: var(--hd-muted); line-height: 1.4; }
+/* Recommendations */
+.hd-recommend-list, .hd-latest-list, .hd-links { list-style: none; margin: 0; padding: 0; }
+.hd-recommend-list li + li, .hd-latest-list li + li { border-top: 1px solid var(--hd-border); }
+.hd-recommend-list a { display: flex; align-items: center; gap: 12px; padding: 9px 0; color: var(--hd-text); text-decoration: none; box-shadow: none; }
+.hd-recommend-icon { flex: none; width: 32px; height: 32px; border-radius: 8px; overflow: hidden; display: grid; place-items: center;
+  background: var(--hd-accent-soft); color: var(--hd-accent); font-weight: 700; }
+.hd-recommend-icon img { width: 100%; height: 100%; object-fit: contain; margin: 0; }
+.hd-recommend-text { display: flex; flex-direction: column; min-width: 0; }
+.hd-recommend-title { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.hd-recommend-site { font-size: .78rem; color: var(--hd-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hd-recommend-list a:hover .hd-recommend-title { color: var(--hd-accent); }
+/* Latest posts */
+.hd-latest-list a { display: flex; flex-direction: column; padding: 9px 0; color: var(--hd-text); text-decoration: none; box-shadow: none; line-height: 1.35; }
+.hd-latest-list time { font-size: .78rem; color: var(--hd-muted); }
+.hd-latest-list a:hover span { color: var(--hd-accent); }
+/* Table of contents in the sidebar (tocSidebar = true): stays in view, highlights the current section */
+.hd-sidebar-toc { align-self: stretch; display: block; }
+.hd-toc { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; }
+.hd-toc summary { cursor: pointer; list-style: none; }
+.hd-toc summary::-webkit-details-marker { display: none; }
+.hd-toc ul { list-style: none; margin: 0; padding: 0; }
+.hd-toc ul ul { padding-left: 12px; margin-top: 2px; }
+.hd-toc li:not(:has(> a)) > ul { padding-left: 0; margin-top: 0; }
+.hd-toc li + li { margin-top: 2px; }
+.hd-toc a { display: block; padding: 4px 0 4px 10px; border-left: 2px solid var(--hd-border); color: var(--hd-muted); font-size: .9rem; line-height: 1.4; text-decoration: none; box-shadow: none; }
+.hd-toc a:hover { color: var(--hd-accent); }
+.hd-toc a.active { color: var(--hd-accent); border-left-color: var(--hd-accent); font-weight: 600; }
+/* Phones and small tablets: one column; the sidebar goes under the content, a table of contents above it */
+@media (max-width: 960px) {
+  .hd-layout:has(> .hd-sidebar) { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 16px; }
+  .hd-sidebar { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+  .hd-sidebar-toc { order: -1; padding-bottom: 0; }
+  .hd-toc { position: static; max-height: none; }
+  .hd-toc summary::after { content: " ▾"; color: var(--hd-muted); }
+}
+/* Links page (layout "links") */
+.hd-page { color: var(--hd-text); }
+.hd-page-head h1 { margin-bottom: .3em; }
+.hd-lead { color: var(--hd-muted); font-size: 1.05rem; margin-top: 0; }
+.hd-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 24px; }
+.hd-links-card { display: flex; gap: 16px; align-items: center; padding: 18px; background: var(--hd-surface); border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius); color: var(--hd-text); text-decoration: none; box-shadow: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.hd-links-card:hover { border-color: var(--hd-accent); box-shadow: var(--hd-shadow); transform: translateY(-2px); }
+.hd-recommend-icon.hd-links-icon { width: 48px; height: 48px; border-radius: 12px; font-size: 1.2rem; }
+.hd-links-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hd-links-title { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.hd-links-card:hover .hd-links-title { color: var(--hd-accent); }
+.hd-links-desc { font-size: .9rem; line-height: 1.5; color: var(--hd-muted); }
+.hd-links-site { font-size: .8rem; color: var(--hd-muted); overflow-wrap: anywhere; }

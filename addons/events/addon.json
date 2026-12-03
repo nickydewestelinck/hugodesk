@@ -1,0 +1,32 @@
+{
+  "id": "events",
+  "name": "Events page",
+  "group": "Pages",
+  "order": 80,
+  "description": "An Events page for meetups, community days and webinars you organise: upcoming with a Register button, past with recordings, slides and photos.",
+  "details": "Installs the page layout (layouts/events.html), creates content/events.md and the data file data/hugodesk/events.toml that HugoDesk edits for you.",
+  "files": ["layouts/events.html", "layouts/_partials/hugodesk/event-item.html"],
+  "css": "addon.css",
+  "hooks": { "head": true },
+  "content": { "content/events.md": "+++\ntitle = 'Events'\nlayout = 'events'\ndescription = 'Meetups, community days and webinars.'\n+++\n" },
+  "data": { "data/hugodesk/events.toml": "# Events on the Events page. Edited in HugoDesk > Events.\nevents = []\n" },
+  "detect": { "theme": ["layouts/events.html", "layouts/_default/events.html"], "site": ["layouts/_default/events.html"] },
+  "screen": {
+    "route": "events", "label": "Events", "title": "Events", "type": "data",
+    "file": "hugodesk/events", "listKey": "events",
+    "intro": "Events shown on the Events page (<code>data/hugodesk/events.toml</code>). Sorted by date automatically.",
+    "newItem": { "title": "", "type": "Meetup" },
+    "fields": [
+      { "key": "date", "label": "Date", "type": "date" }, { "key": "endDate", "label": "End date (multi-day events)", "type": "date" },
+      { "key": "title", "label": "Title", "wide": true },
+      { "key": "type", "label": "Type", "type": "suggest", "options": ["Meetup", "Community Day", "Conference", "Workshop", "Webinar"] },
+      { "key": "time", "label": "Time", "placeholder": "18:00 – 21:30" },
+      { "key": "location", "label": "Location", "placeholder": "Venue | City, Country" },
+      { "key": "logo", "label": "Logo", "type": "image", "folder": "images/events" },
+      { "key": "speakers", "label": "Speakers", "type": "tags" },
+      { "key": "abstract", "label": "Abstract", "type": "textarea" },
+      { "key": "register", "label": "Registration link (upcoming)", "type": "url" }, { "key": "url", "label": "Event page", "type": "url" },
+      { "key": "recording", "label": "Recording (past)", "type": "url" }, { "key": "slides", "label": "Slides (past)", "type": "url" }, { "key": "photos", "label": "Photos (past)", "type": "url" }
+    ]
+  }
+}

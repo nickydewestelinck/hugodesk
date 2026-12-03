@@ -1,0 +1,30 @@
+{
+  "id": "speaking",
+  "name": "Speaking page",
+  "group": "Pages",
+  "order": 70,
+  "description": "A Speaking page with your talks: upcoming and past, with event, location, abstract and links to slides and recordings.",
+  "details": "Installs the page layout (layouts/speaking.html), creates content/speaking.md and the data file data/hugodesk/sessions.toml that HugoDesk edits for you.",
+  "files": ["layouts/speaking.html", "layouts/_partials/hugodesk/talk-item.html"],
+  "css": "addon.css",
+  "hooks": { "head": true },
+  "content": { "content/speaking.md": "+++\ntitle = 'Speaking'\nlayout = 'speaking'\ndescription = 'Conference talks, user group sessions and workshops: past and upcoming.'\n+++\n" },
+  "data": { "data/hugodesk/sessions.toml": "# Talks on the Speaking page. Edited in HugoDesk > Speaking sessions.\nsessions = []\n" },
+  "detect": { "theme": ["layouts/speaking.html", "layouts/_default/speaking.html"], "site": ["layouts/_default/speaking.html"] },
+  "screen": {
+    "route": "speaking", "label": "Speaking sessions", "title": "Speaking sessions", "type": "data",
+    "file": "hugodesk/sessions", "listKey": "sessions",
+    "intro": "Talks shown on the Speaking page (<code>data/hugodesk/sessions.toml</code>). Sorted by date automatically; future dates appear under “Upcoming”.",
+    "newItem": { "title": "", "event": "", "type": "Session" },
+    "fields": [
+      { "key": "date", "label": "Date", "type": "date" }, { "key": "endDate", "label": "End date (multi-day events)", "type": "date" },
+      { "key": "title", "label": "Session title", "wide": true },
+      { "key": "event", "label": "Event" }, { "key": "eventUrl", "label": "Event website", "type": "url" },
+      { "key": "location", "label": "Location", "placeholder": "Venue | City, Country" },
+      { "key": "type", "label": "Type", "type": "suggest", "options": ["Session", "Talk", "Lightning Talk", "Workshop", "Keynote", "Panel", "Podcast"] },
+      { "key": "logo", "label": "Event logo", "type": "image", "folder": "images/events", "wide": true },
+      { "key": "abstract", "label": "Abstract", "type": "textarea" },
+      { "key": "slides", "label": "Slides link", "type": "url" }, { "key": "recording", "label": "Recording link", "type": "url" }, { "key": "code", "label": "Code link", "type": "url" }
+    ]
+  }
+}

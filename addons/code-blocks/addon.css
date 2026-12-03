@@ -1,0 +1,13 @@
+/* HugoDesk add-on: Code blocks. Bar with the language and a Copy button; colours match Hugo's github-dark. */
+.code-block { margin: 1.5em 0; border-radius: 12px; overflow: hidden; background: #0d1117; border: 1px solid #30363d; }
+.code-block .highlight { margin: 0 !important; }
+.code-block pre { margin: 0 !important; border-radius: 0 !important; padding: 16px 18px !important; overflow-x: auto; font-size: .875rem; line-height: 1.6; }
+.code-block pre code { background: none !important; padding: 0 !important; font-size: inherit; }
+.code-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px 8px 16px;
+  background: #161b22; border-bottom: 1px solid #30363d; }
+.code-lang, .code-copy { font: 600 .75rem/1.4 var(--hd-font-mono); letter-spacing: .03em; padding: 3px 12px; border-radius: 999px; margin: 0; }
+.code-lang { color: #e6edf3; background: #21262d; border: 1px solid #30363d; }
+.code-copy { color: #8b949e; background: transparent; border: 1px solid #30363d; cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
+.code-copy:hover { color: #e6edf3; border-color: #8b949e; background: #21262d; }
+.code-copy:focus-visible { outline: 2px solid var(--hd-accent); outline-offset: 2px; }
+.code-copy.done { color: #7ee787; border-color: #2ea043; }

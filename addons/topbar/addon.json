@@ -1,0 +1,34 @@
+{
+  "id": "topbar",
+  "name": "Top bar",
+  "group": "Layout",
+  "order": 60,
+  "description": "A slim bar at the very top of every page with a short message, a few links and your social media icons.",
+  "details": "Placed right after <body> (a website-level copy of the theme's page frame gets one marked line). Links come from a menu named \"top\".",
+  "files": ["layouts/_partials/hugodesk/topbar.html", "layouts/_partials/hugodesk/social-icon.html"],
+  "css": "addon.css",
+  "hooks": { "head": true, "bodyStart": "hugodesk/topbar.html" },
+  "detect": {
+    "theme": ["layouts/_partials/topbar.html", "layouts/partials/topbar.html"],
+    "site": ["layouts/_partials/topbar.html", "layouts/partials/topbar.html"]
+  },
+  "screen": {
+    "route": "topbar",
+    "label": "Top bar",
+    "title": "Top bar",
+    "intro": "The slim bar at the top of every page. Add links to it with a menu named <code>top</code> under Navigation menus. Saved under <code>params.hugodesk.topbar</code>.",
+    "fields": [
+      { "key": "params.hugodesk.topbar", "label": "Top bar", "type": "group", "fields": [
+        { "key": "enable", "label": "Hide the top bar", "type": "bool", "falseFlag": true, "wide": true },
+        { "key": "text", "label": "Message (left)", "wide": true, "placeholder": "e.g. New: my Intune course is live! [Read more](/course/)", "help": "Markdown links are allowed." },
+        { "key": "background", "label": "Background colour", "type": "color" },
+        { "key": "color", "label": "Text colour", "type": "color" },
+        { "key": "social", "label": "Social media (right)", "type": "list", "addLabel": "Add social link", "itemTitleKey": "name", "fields": [
+          { "key": "icon", "label": "Icon", "type": "select", "options": [["", "(none: show the name)"], "linkedin", "x", "bluesky", "github", "substack", "sessionize"] },
+          { "key": "name", "label": "Name", "placeholder": "e.g. LinkedIn" },
+          { "key": "url", "label": "Link", "placeholder": "https://…", "wide": true }
+        ] }
+      ] }
+    ]
+  }
+}

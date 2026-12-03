@@ -1,0 +1,38 @@
+{{- /*
+  HugoDesk add-on: Speaking. Talks from data/hugodesk/sessions.toml (HugoDesk > Speaking sessions), split into
+  Upcoming (soonest first) and Past (newest first). Used by a page with layout = "speaking" (content/speaking.md).
+  Fields per session: date, endDate, title, event, eventUrl, location, type, logo, abstract, slides, recording, code
+*/ -}}
+{{ define "main" }}
+{{- $all := hugo.Data.hugodesk.sessions.sessions | default slice }}
+{{- $today := now.Format "2006-01-02" }}
+{{- $up := slice }}{{ $past := slice }}
+{{- range $all }}
+  {{- $end := (.endDate | default .date) | string }}
+  {{- if ge $end $today }}{{ $up = $up | append . }}{{ else }}{{ $past = $past | append . }}{{ end }}
+{{- end }}
+<article class="hd-page hd-talks">
+  <header class="hd-page-head">
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}<p class="hd-lead">{{ . }}</p>{{ end }}
+    {{- with $all }}
+    <div class="hd-stats">
+      <div><strong>{{ len . }}</strong><span>sessions</span></div>
+      <div><strong>{{ len (uniq (apply . "index" "." "event")) }}</strong><span>events</span></div>
+      <div><strong>{{ len $up }}</strong><span>upcoming</span></div>
+    </div>
+    {{- end }}
+  </header>
+  {{- with .Content }}<div class="hd-page-intro">{{ . }}</div>{{ end }}
+
+  {{- with $up }}
+  <h2 class="hd-list-heading">Upcoming</h2>
+  <ol class="hd-items">{{ range sort . "date" "asc" }}{{ partial "hugodesk/talk-item.html" (dict "s" . "upcoming" true) }}{{ end }}</ol>
+  {{- end }}
+  {{- with $past }}
+  <h2 class="hd-list-heading">Past</h2>
+  <ol class="hd-items">{{ range sort . "date" "desc" }}{{ partial "hugodesk/talk-item.html" (dict "s" . "upcoming" false) }}{{ end }}</ol>
+  {{- end }}
+  {{- if not $all }}<p class="hd-muted">No sessions yet. Add them in HugoDesk under Speaking sessions.</p>{{ end }}
+</article>
+{{ end }}

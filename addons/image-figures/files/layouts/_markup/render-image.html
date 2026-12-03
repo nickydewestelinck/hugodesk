@@ -1,0 +1,48 @@
+{{- /*
+  HugoDesk add-on: Images & captions. Markdown images:
+
+    ![Alternative text](image.png "Title")
+    {caption="Shown under the image"}
+
+  - Alternative text: read by screen readers and search engines.
+  - Title (optional): tooltip, and heading in the enlarged view.
+  - The {caption="…"} line (optional, directly under the image) shows a caption.
+  - Looks for the image next to the post (page bundle), then in assets/, else uses the address as-is.
+  - Large images get a WebP copy of at most 1920 px wide.
+  - Click to enlarge (lightbox). Add #nolightbox to the address to skip it: ![Logo](logo.png#nolightbox)
+*/ -}}
+{{- $u := urls.Parse .Destination }}
+{{- $noLightbox := eq $u.Fragment "nolightbox" }}
+{{- $src := $u.String }}
+{{- if $noLightbox }}{{ $src = strings.TrimSuffix "#nolightbox" $src }}{{ end }}
+{{- $alt := .PlainText }}
+{{- $title := .Title }}
+{{- $caption := index .Attributes "caption" | default "" }}
+{{- $width := "" }}{{ $height := "" }}
+{{- if not $u.IsAbs }}
+  {{- $path := strings.TrimPrefix "./" $u.Path }}
+  {{- with or (.PageInner.Resources.Get $path) (resources.Get $path) }}
+    {{- if and (eq .ResourceType "image") (not (in (slice "svg" "gif" "avif" "heic" "heif") .MediaType.SubType)) }}
+      {{- $opts := cond (eq .MediaType.SubType "jpeg") "webp q75 photo" "webp q82" }}
+      {{- $img := . }}
+      {{- if gt .Width 1920 }}{{ $img = .Resize (printf "1920x %s" $opts) }}{{ else }}{{ $img = .Process $opts }}{{ end }}
+      {{- $src = $img.RelPermalink }}{{ $width = $img.Width }}{{ $height = $img.Height }}
+    {{- else }}
+      {{- $src = .RelPermalink }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- /* Built once, used in both branches below; text values are HTML-escaped */}}
+{{- $img := printf `<img src="%s" alt="%s"%s%s loading="lazy" decoding="async">` ($src | htmlEscape) ($alt | htmlEscape)
+  (cond (ne $title "") (printf ` title="%s"` ($title | htmlEscape)) "")
+  (cond (ne (printf "%v" $width) "") (printf ` width="%v" height="%v"` $width $height) "") }}
+{{- if .IsBlock -}}
+<figure class="hd-figure">
+  {{- if $noLightbox }}{{ $img | safeHTML }}{{ else -}}
+  <a class="hd-zoom" href="{{ $src }}" data-hd-lightbox{{ with $title }} data-title="{{ . }}"{{ end }}{{ with $caption }} data-caption="{{ . }}"{{ end }} aria-label="Open image: {{ $alt | default "enlarge" }}">{{ $img | safeHTML }}</a>
+  {{- end }}
+  {{- with $caption }}<figcaption>{{ . }}</figcaption>{{ end -}}
+</figure>
+{{- else -}}
+{{ $img | safeHTML }}
+{{- end -}}

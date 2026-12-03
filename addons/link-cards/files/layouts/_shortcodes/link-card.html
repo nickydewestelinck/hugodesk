@@ -1,0 +1,46 @@
+{{- /*
+  Link card: a link shown as a card with the linked page's image, title, description and site name.
+
+    {{< link-card url="https://learn.microsoft.com/…" title="Page title" description="Short summary" image="link-learn-microsoft-com-….jpg" site="Microsoft Learn" >}}
+
+  The CMS writes this for you: "Link card" button in the editor toolbar. It reads the page and saves its
+  preview image in the post's folder, so the build never depends on the other site.
+  - url (required): the address the card links to.
+  - title, description, site (optional): default to the address' host name.
+  - image (optional): a file in the post's folder (or assets/), or a full https:// URL.
+  Links to other sites open in a new tab.
+*/ -}}
+{{- $url := .Get "url" }}
+{{- if not $url }}{{ errorf "link-card needs a url, at %s" .Position }}{{ end }}
+{{- $u := urls.Parse $url }}
+{{- $host := strings.TrimPrefix "www." $u.Host }}
+{{- $title := .Get "title" | default $host | default $url }}
+{{- $desc := .Get "description" }}
+{{- $site := .Get "site" | default $host }}
+{{- $img := "" }}{{ $w := 0 }}{{ $h := 0 }}
+{{- with .Get "image" }}
+  {{- $src := . }}
+  {{- $res := "" }}
+  {{- if not (urls.Parse $src).IsAbs }}{{ $res = or ($.Page.Resources.Get $src) (resources.Get $src) }}{{ end }}
+  {{- with $res }}
+    {{- if and (eq .ResourceType "image") (not (in (slice "svg" "gif" "avif" "heic" "heif") .MediaType.SubType)) }}
+      {{- /* Social images are 1.91:1. One small WebP copy; the original is not published (publishResources = false). */}}
+      {{- $r := .Fill "640x336 webp q78 Smart" }}
+      {{- $img = $r.RelPermalink }}{{ $w = $r.Width }}{{ $h = $r.Height }}
+    {{- else }}
+      {{- $img = .RelPermalink }}
+    {{- end }}
+  {{- else }}
+    {{- $img = $src }}
+  {{- end }}
+{{- end }}
+{{- $external := and $u.IsAbs (ne $u.Host (urls.Parse site.BaseURL).Host) -}}
+<a class="link-card{{ if not $img }} no-image{{ end }}" href="{{ $url }}"{{ if $external }} target="_blank" rel="noopener"{{ end }}>
+  {{- with $img }}<span class="link-card-image"><img src="{{ . }}" alt=""{{ with $w }} width="{{ . }}" height="{{ $h }}"{{ end }} loading="lazy" decoding="async"></span>{{ end -}}
+  <span class="link-card-body">
+    <span class="link-card-title">{{ $title }}</span>
+    {{- with $desc }}<span class="link-card-desc">{{ . }}</span>{{ end }}
+    <span class="link-card-site">{{ $site }}{{ if $external }} <span aria-hidden="true">↗</span>{{ end }}</span>
+  </span>
+</a>
+{{- /* trailing newline intentionally trimmed */ -}}

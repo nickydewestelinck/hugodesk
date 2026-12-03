@@ -1,0 +1,37 @@
+{{- /*
+  HugoDesk add-on: Events. Community events from data/hugodesk/events.toml (HugoDesk > Events), split into
+  Upcoming (soonest first) and Past (newest first). Used by a page with layout = "events" (content/events.md).
+  Fields per event: date, endDate, title, type, time, location, logo, speakers, abstract, register, url, recording, slides, photos
+*/ -}}
+{{ define "main" }}
+{{- $all := hugo.Data.hugodesk.events.events | default slice }}
+{{- $today := now.Format "2006-01-02" }}
+{{- $up := slice }}{{ $past := slice }}
+{{- range $all }}
+  {{- $end := (.endDate | default .date) | string }}
+  {{- if ge $end $today }}{{ $up = $up | append . }}{{ else }}{{ $past = $past | append . }}{{ end }}
+{{- end }}
+<article class="hd-page hd-events">
+  <header class="hd-page-head">
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}<p class="hd-lead">{{ . }}</p>{{ end }}
+    {{- with $all }}
+    <div class="hd-stats">
+      <div><strong>{{ len . }}</strong><span>events</span></div>
+      <div><strong>{{ len $up }}</strong><span>upcoming</span></div>
+    </div>
+    {{- end }}
+  </header>
+  {{- with .Content }}<div class="hd-page-intro">{{ . }}</div>{{ end }}
+
+  {{- with $up }}
+  <h2 class="hd-list-heading">Upcoming</h2>
+  <ol class="hd-items">{{ range sort . "date" "asc" }}{{ partial "hugodesk/event-item.html" (dict "s" . "upcoming" true) }}{{ end }}</ol>
+  {{- end }}
+  {{- with $past }}
+  <h2 class="hd-list-heading">Past</h2>
+  <ol class="hd-items">{{ range sort . "date" "desc" }}{{ partial "hugodesk/event-item.html" (dict "s" . "upcoming" false) }}{{ end }}</ol>
+  {{- end }}
+  {{- if not $all }}<p class="hd-muted">No events yet. Add them in HugoDesk under Events.</p>{{ end }}
+</article>
+{{ end }}

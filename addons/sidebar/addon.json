@@ -1,0 +1,70 @@
+{
+  "id": "sidebar",
+  "name": "Sidebar",
+  "group": "Layout",
+  "order": 50,
+  "description": "A sidebar next to your content with About me, Recommendations (+ a links page with all of them) and Latest posts. Posts can show only their table of contents there.",
+  "details": "Places the sidebar next to the theme's main content (a website-level copy of the theme's page frame gets two marked lines). Creates content/links.md for the links page. On phones the sidebar moves under the content.",
+  "files": ["layouts/_partials/hugodesk/sidebar.html", "layouts/links.html"],
+  "css": "addon.css",
+  "js": "addon.js",
+  "hooks": { "head": true, "sidebar": "hugodesk/sidebar.html" },
+  "content": {
+    "content/links.md": "+++\ntitle = 'Links'\nlayout = 'links'\ndescription = 'Blogs, newsletters and websites I recommend.'\n+++\n"
+  },
+  "config": {
+    "params.hugodesk.sidebar.show": "all",
+    "params.hugodesk.sidebar.about.title": "About me",
+    "params.hugodesk.sidebar.latest.title": "Latest posts",
+    "params.hugodesk.sidebar.latest.count": 5
+  },
+  "editor": ["tocSidebar"],
+  "detect": {
+    "theme": ["layouts/_partials/sidebar.html", "layouts/partials/sidebar.html"],
+    "site": ["layouts/_partials/sidebar.html", "layouts/partials/sidebar.html"]
+  },
+  "screen": {
+    "route": "sidebar",
+    "label": "Sidebar",
+    "title": "Sidebar",
+    "intro": "The boxes in the sidebar, from top to bottom. Leave a box empty or hide it to leave it out. Saved under <code>params.hugodesk.sidebar</code> in your site config.",
+    "fields": [
+      { "key": "params.hugodesk.sidebar", "label": "Sidebar", "type": "group", "fields": [
+        { "key": "enable", "label": "Hide the sidebar everywhere", "type": "bool", "falseFlag": true, "wide": true },
+        { "key": "show", "label": "Show the sidebar on", "type": "select", "options": [["all", "Every page"], ["pages", "Posts and pages only (not lists or the home page)"], ["posts", "Blog posts only"]],
+          "help": "A single post can hide it (front matter sidebar = false) or show only its table of contents there (editor: Options)." }
+      ] },
+      { "key": "params.hugodesk.sidebar.about", "label": "About me box", "type": "group", "fields": [
+        { "key": "enable", "label": "Hide this box", "type": "bool", "falseFlag": true, "wide": true },
+        { "key": "title", "label": "Box title", "placeholder": "About me" },
+        { "key": "name", "label": "Name" },
+        { "key": "role", "label": "Role", "placeholder": "e.g. Cloud consultant" },
+        { "key": "image", "label": "Photo", "type": "image", "folder": "images/profile", "wide": true },
+        { "key": "text", "label": "Short text", "type": "textarea", "rows": 3 },
+        { "key": "link.text", "label": "Link text", "placeholder": "More about me" },
+        { "key": "link.url", "label": "Link to", "placeholder": "/about/" }
+      ] },
+      { "key": "params.hugodesk.sidebar.recommendations", "label": "Recommendations box", "type": "group",
+        "help": "Websites and blog posts you recommend. The sidebar shows the first few; the links page shows them all. Paste a link and the title and icon are fetched for you.", "fields": [
+        { "key": "enable", "label": "Hide this box", "type": "bool", "falseFlag": true, "wide": true },
+        { "key": "title", "label": "Box title", "placeholder": "Recommended" },
+        { "key": "text", "label": "Intro text (optional)", "placeholder": "e.g. Blogs I like to read" },
+        { "key": "limit", "label": "Shown in the sidebar", "type": "number", "placeholder": "5" },
+        { "key": "moreText", "label": "Text of the More link", "placeholder": "More" },
+        { "key": "page", "label": "Links page", "placeholder": "/links/", "help": "The page with all recommendations (content/links.md, layout \"links\"). The More link is hidden when the page doesn't exist." },
+        { "key": "items", "label": "Recommendations", "type": "list", "addLabel": "Add recommendation", "itemTitleKey": "title", "fields": [
+          { "key": "url", "label": "Link (website or blog post)", "type": "siteurl", "placeholder": "https://…" },
+          { "key": "title", "label": "Title" },
+          { "key": "site", "label": "Shown under the title", "placeholder": "the domain" },
+          { "key": "icon", "label": "Icon", "type": "image", "folder": "images/recommendations", "wide": true },
+          { "key": "description", "label": "Description (hover text; shown on the links page)", "type": "textarea", "rows": 2 }
+        ] }
+      ] },
+      { "key": "params.hugodesk.sidebar.latest", "label": "Latest posts box", "type": "group", "fields": [
+        { "key": "enable", "label": "Hide this box", "type": "bool", "falseFlag": true, "wide": true },
+        { "key": "title", "label": "Box title", "placeholder": "Latest posts" },
+        { "key": "count", "label": "Number of posts", "type": "number", "placeholder": "5" }
+      ] }
+    ]
+  }
+}
