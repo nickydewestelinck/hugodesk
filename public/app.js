@@ -3967,7 +3967,8 @@ async function openSiteMenu() {
         onclick: async e => { e.stopPropagation(); try { await api('POST', '/api/sites/forget', { path: s.path }); openSiteMenu(); } catch (err) { fail(err); } } }, '×'));
     return row;
   };
-  menu.replaceChildren(
+  // (replaceChildren, unlike h(), would show a `false` from the && lines below as the text "false": filter those out)
+  menu.replaceChildren(...[
     h('div', { class: 'site-menu-head' }, 'Editing'),
     item(data.current, { current: true }),
     data.recent.length > 0 && h('div', { class: 'site-menu-head' }, 'Recent websites'),
@@ -3981,7 +3982,8 @@ async function openSiteMenu() {
     h('hr'),
     h('button', { type: 'button', role: 'menuitem', class: 'site-menu-item site-menu-clear', onclick: clearSiteInfo },
       h('span', { class: 'site-menu-icon', 'aria-hidden': 'true' }, '🧹'),
-      h('span', { class: 'site-menu-text' }, h('span', { class: 'site-menu-title' }, 'Clear website info…'), h('span', { class: 'site-menu-path' }, 'Forget all websites and start fresh'))));
+      h('span', { class: 'site-menu-text' }, h('span', { class: 'site-menu-title' }, 'Clear website info…'), h('span', { class: 'site-menu-path' }, 'Forget all websites and start fresh'))),
+  ].filter(Boolean));
 
   menu.querySelector('.site-menu-item:not([aria-disabled="true"])')?.focus();
 }
