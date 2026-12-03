@@ -4796,6 +4796,13 @@ routes['about-hugodesk'] = async () => {
         h('a', { class: 'btn', href: repo + '/blob/main/LICENSE', target: '_blank' }, 'MIT license on GitHub ↗'),
         app.bugs && h('a', { class: 'btn ghost', href: app.bugs, target: '_blank' }, 'Report a problem ↗'),
         app.funding && h('a', { class: 'btn bmc', href: app.funding, target: '_blank', title: 'Support HugoDesk on Buy Me a Coffee' }, '☕ Buy me a coffee ↗'))));
+};
+
+// ---------- About HugoDesk → Information: this installation (Node.js, system, settings folder)
+routes['about-info'] = async () => {
+  const app = HD.app || {};
+  const body = pageShell({ title: 'Information' });
+  const fact = (label, value) => h('div', {}, h('span', { class: 'muted small' }, label), h('strong', {}, value));
   body.append(h('div', { class: 'card' }, h('h2', {}, 'This installation'),
     h('div', { class: 'publish-facts about-facts' },
       fact('Node.js', app.node || '–'),
