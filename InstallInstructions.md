@@ -268,7 +268,8 @@ welcome screen. Until a website is chosen, the other screens are hidden.
 | Screen | What it does |
 |---|---|
 | **Dashboard** | Post and page counts, recent posts, build the site. While the preview runs, a small **live preview** of your site (desktop or mobile) that updates as you save; click it to open the full preview. |
-| **About HugoDesk** | Name, version, the MIT license and links to GitHub (source code, license, report a problem) and Buy Me a Coffee. |
+| **About HugoDesk → Version** | Name, version, license, this installation (Node.js, system, settings folder) and links to GitHub (source code, license, report a problem) and Buy Me a Coffee. |
+| **About HugoDesk → MIT License** | The full license text (from the `LICENSE` file), with a link to it on GitHub. |
 | **About HugoDesk → Support HugoDesk** | Why support HugoDesk and a thank-you, with the Buy Me a Coffee support form built in (needs an internet connection; payment is handled by Buy Me a Coffee). The link comes from `funding` in `package.json`. |
 | **Preview bar** | Always at the bottom of the window: **Start preview** / **Stop preview** and **Open preview** (greyed out until the preview runs), with its status and address. |
 | **Posts / Pages** | Lists with **Published / Drafts / Scheduled / All posts / Pages** tabs, search, and bulk publish, unpublish or **delete** (tick posts; the Delete button turns red). Deleted items go to the trash. |

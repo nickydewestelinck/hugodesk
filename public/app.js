@@ -4772,12 +4772,12 @@ function systemCheckCard({ onContinue } = {}) {
   return card;
 }
 
-// ---------- About HugoDesk: name, version, license (MIT) and the GitHub links
+// ---------- About HugoDesk → Version: name, version, license and the GitHub links
 routes['about-hugodesk'] = async () => {
   const app = HD.app || {};
   const short = String(app.version || '').replace(/\.0$/, ''); // 1.0.0 → 1.0
   const repo = (app.homepage || '').replace(/\/$/, '');
-  const body = pageShell({ title: 'About HugoDesk' });
+  const body = pageShell({ title: 'Version' });
   const fact = (label, value) => h('div', {}, h('span', { class: 'muted small' }, label), h('strong', {}, value));
   body.append(
     h('div', { class: 'card about-hero' },
@@ -4788,7 +4788,7 @@ routes['about-hugodesk'] = async () => {
       h('div', { class: 'publish-facts about-facts' },
         fact('Name', app.name || 'HugoDesk'),
         fact('Version', short ? `${short}${app.version !== short ? ` (${app.version})` : ''}` : '–'),
-        fact('License', app.license ? `${app.license} License` : '–'),
+        h('div', {}, h('span', { class: 'muted small' }, 'License'), h('strong', {}, h('a', { href: '#/license' }, app.license ? `${app.license} License` : 'License'))),
         app.author && fact('Made by', app.author),
         repo && h('div', {}, h('span', { class: 'muted small' }, 'Source code'), h('a', { href: repo, target: '_blank' }, repo.replace(/^https:\/\//, '')))),
       repo && h('div', { class: 'row', style: 'margin-top:16px;gap:8px' },
@@ -4796,12 +4796,6 @@ routes['about-hugodesk'] = async () => {
         h('a', { class: 'btn', href: repo + '/blob/main/LICENSE', target: '_blank' }, 'MIT license on GitHub ↗'),
         app.bugs && h('a', { class: 'btn ghost', href: app.bugs, target: '_blank' }, 'Report a problem ↗'),
         app.funding && h('a', { class: 'btn bmc', href: app.funding, target: '_blank', title: 'Support HugoDesk on Buy Me a Coffee' }, '☕ Buy me a coffee ↗'))));
-  // The license text itself, from the LICENSE file in the HugoDesk folder
-  const licenseBox = h('pre', { class: 'about-license' }, 'Loading…');
-  body.append(h('div', { class: 'card' }, h('h2', {}, `${app.license || 'MIT'} License`),
-    h('p', { class: 'muted small', style: 'margin-top:-4px' }, 'HugoDesk is free and open source: you may use, copy, change and share it, as long as this notice stays with it.'),
-    licenseBox));
-  api('GET', '/api/docs?name=license').then(r => { licenseBox.textContent = r.text.trim(); }).catch(() => { licenseBox.textContent = 'The LICENSE file was not found in the HugoDesk folder.'; });
   body.append(h('div', { class: 'card' }, h('h2', {}, 'This installation'),
     h('div', { class: 'publish-facts about-facts' },
       fact('Node.js', app.node || '–'),
@@ -4811,7 +4805,23 @@ routes['about-hugodesk'] = async () => {
       h('a', { href: '#/system' }, 'System check'))));
 };
 
-// ---------- Support HugoDesk: why, a thank-you, and Buy Me a Coffee's support form embedded.
+// ---------- About HugoDesk → MIT License: the license text, from the LICENSE file in the HugoDesk folder
+routes.license = async () => {
+  const app = HD.app || {};
+  const repo = (app.homepage || '').replace(/\/$/, '');
+  const name = `${app.license || 'MIT'} License`;
+  const body = pageShell({ title: name });
+  const licenseBox = h('pre', { class: 'about-license' }, 'Loading…');
+  body.append(h('div', { class: 'card' },
+    h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px' },
+      h('h2', { style: 'margin:0' }, name),
+      repo && h('a', { class: 'btn', href: repo + '/blob/main/LICENSE', target: '_blank' }, 'MIT license on GitHub ↗')),
+    h('p', { class: 'muted small', style: 'margin-top:0' }, 'HugoDesk is free and open source: you may use, copy, change and share it, as long as this notice stays with it.'),
+    licenseBox));
+  api('GET', '/api/docs?name=license').then(r => { licenseBox.textContent = r.text.trim(); }).catch(() => { licenseBox.textContent = 'The LICENSE file was not found in the HugoDesk folder.'; });
+};
+
+// ---------- About HugoDesk → Support HugoDesk: why, a thank-you, and Buy Me a Coffee's support form embedded.
 // The profile page (buymeacoffee.com/<name>) refuses to be shown inside another app; the widget page is made for it.
 routes.support = async () => {
   const app = HD.app || {};
@@ -4868,7 +4878,7 @@ async function docView(name, section) {
       const target = Object.entries(DOCS).find(([, d]) => d.file === m[1]);
       a.href = target ? `#/${target[1].route}${m[2] ? '?section=' + encodeURIComponent(m[2]) : ''}` : '#';
       if (!m[1] || target?.[0] === name) a.onclick = e => { e.preventDefault(); scrollToDoc(m[2]); };
-    } else if (href === 'LICENSE') a.href = '#/about-hugodesk'; // the license is shown there
+    } else if (href === 'LICENSE') a.href = '#/license'; // the license is shown there
     else if (/^https?:/i.test(href)) a.target = '_blank';
   });
   // Contents: the main sections (## headings), for the long documents

@@ -82,7 +82,7 @@ button.brand-sub:focus-visible { outline: 2px solid var(--accent); outline-offse
 #nav a[hidden], .nav-group[hidden] { display: none; }
 .nav-group { text-transform: uppercase; font-size: 11px; letter-spacing: .06em; opacity: .55; padding: 14px 10px 4px; }
 /* Items under a group heading sit a little to the right */
-#nav .nav-group ~ a, #nav a.nav-sub { padding-left: 22px; }
+#nav .nav-group ~ a { padding-left: 22px; }
 /* Group headings fold their items in and out (the chevron is drawn here, so the heading's text stays just its name) */
 .nav-group { cursor: pointer; user-select: none; display: flex; align-items: center; border-radius: 6px; }
 .nav-group::after { content: ""; width: 6px; height: 6px; margin-left: auto; margin-right: 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
@@ -266,7 +266,7 @@ pre.log { background: #0d1117; color: #c9d1d9; padding: 12px; border-radius: 6px
   #nav { display: flex; flex-wrap: wrap; }
   .nav-group { display: none; }
   #nav a.nav-folded:not(.active) { display: block; }
-  #nav .nav-group ~ a, #nav a.nav-sub { padding-left: 10px; }
+  #nav .nav-group ~ a { padding-left: 10px; }
   .main-col { height: auto; }
   #view { height: auto; overflow: visible; }
   .app-topbar { padding: 0 16px; }
