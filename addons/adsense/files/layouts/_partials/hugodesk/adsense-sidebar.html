@@ -1,0 +1,10 @@
+{{- /*
+  HugoDesk add-on: Google AdSense. The ad card in the sidebar of the Sidebar add-on (between Recommended and
+  Latest posts); the Sidebar add-on includes this partial when it exists.
+  Settings: params.hugodesk.adsense.sidebar  enable (false: hidden), slot, format
+*/ -}}
+{{- $a := site.Params.hugodesk.adsense | default dict }}
+{{- $s := $a.sidebar | default dict }}
+{{- if ne $s.enable false }}
+{{- partial "hugodesk/adsense-unit.html" (dict "slot" $s.slot "format" $s.format "where" "sidebar") }}
+{{- end -}}

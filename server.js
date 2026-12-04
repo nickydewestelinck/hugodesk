@@ -938,7 +938,9 @@ const routes = {
   'POST /api/github/signin': async () => github.signIn(),
   'GET /api/addons': async () => addons.status(),
   'POST /api/addons/install': async (req) => addonJob(async () => addons.install((await readJson(req)).id)),
-  'POST /api/addons/uninstall': async (req) => addonJob(async () => addons.uninstall((await readJson(req)).id)),
+  'POST /api/addons/uninstall': async (req) => addonJob(async () => { const b = await readJson(req); return addons.uninstall(b.id, { force: !!b.force }); }),
+  /** Pages that still use an add-on's shortcodes (asked before deactivating it) */
+  'GET /api/addons/uses': async (req, url) => ({ uses: await addons.shortcodeUses(url.searchParams.get('id')), shortcodes: addons.shortcodesOf(await addons.get(url.searchParams.get('id'))) }),
   /** Re-make the hooks, e.g. after a theme update or switching themes */
   'POST /api/addons/sync': async (req) => addonJob(async () => addons.syncHooks({ refresh: !!(await readJson(req)).refresh })),
 

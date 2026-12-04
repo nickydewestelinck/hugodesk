@@ -19,6 +19,20 @@ under **About HugoDesk → Version**.
   - …
 -->
 
+## Unreleased
+
+### New
+- **Google AdSense** add-on: an ad card in the sidebar (between Recommended and Latest posts), ads in posts with
+  the editor's **Ad** button (`{{< adsense >}}`, also as an In-article ad) and optionally Auto ads. Adds the AdSense
+  verification tag and creates `/ads.txt` from your publisher ID. Ads are labelled, empty ad spaces hide themselves,
+  and with the Cookie consent add-on visitors who didn't accept get non-personalised ads.
+
+### Improved
+- **Sidebar** add-on: has a place for the Google AdSense ad between Recommended and Latest posts.
+- **Deactivating an add-on with a shortcode** (Link cards, Google AdSense): HugoDesk first lists the posts and
+  pages that still use the shortcode (file and line) and warns that the site no longer builds without it, so you
+  can cancel and remove it there first.
+
 ## 1.0 (3 December 2026)
 
 The first release of HugoDesk: a local control panel for Hugo websites that runs on your own computer, in its own

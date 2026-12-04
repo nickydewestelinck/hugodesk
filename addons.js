@@ -204,11 +204,54 @@ export class Addons {
     return { ok: true, created: rec.created, config: rec.config, problems: hooks.problems };
   }
 
-  async uninstall(id) {
+  // ------------------------------------------------------------------ shortcodes still used in content
+  /** The shortcodes an add-on installs: its files under layouts/_shortcodes/ (or shortcodes/) → ["link-card"] */
+  shortcodesOf(a) {
+    return (a.files || []).map(f => /^layouts\/_?shortcodes\/(.+)\.html$/i.exec(f)?.[1]).filter(Boolean);
+  }
+
+  /**
+   * Pages that still use the add-on's shortcodes: [{ file, shortcode, count, line }]. Deactivating the add-on removes
+   * the shortcode templates, and Hugo stops building a site whose content calls a shortcode that doesn't exist.
+   * Escaped examples ({{</* x *\/>}}) and closing tags don't count.
+   */
+  async shortcodeUses(id) {
+    const names = this.shortcodesOf(await this.get(id));
+    if (!names.length) return [];
+    let cfg = {};
+    try { cfg = await this.readConfig(); } catch { /* default content folder */ }
+    const dir = path.join(this.root, String(cfg.contentDir || 'content'));
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`\\{\\{[<%]-?\\s*(${names.map(esc).join('|')})(?=[\\s>%/-]|$)`, 'g');
+    const uses = [];
+    for (const f of await walk(dir)) {
+      if (!/\.(md|markdown|mdown|html?|org|adoc|pandoc|rst)$/i.test(f)) continue;
+      const text = await fsp.readFile(f, 'utf8').catch(() => '');
+      const found = new Map();
+      for (const m of text.matchAll(re)) {
+        const u = found.get(m[1]) || { file: toPosix(path.relative(this.root, f)), shortcode: m[1], count: 0, line: text.slice(0, m.index).split('\n').length };
+        u.count++;
+        found.set(m[1], u);
+      }
+      uses.push(...found.values());
+    }
+    return uses.sort((x, y) => x.file.localeCompare(y.file));
+  }
+
+  /** @param {string} id  @param {{ force?: boolean }} [o]  force: deactivate even when content still uses its shortcodes */
+  async uninstall(id, { force = false } = {}) {
     const a = await this.get(id);
     const m = await this.manifest();
     const rec = m.addons[id];
     if (!rec) throw new AddonError(`${a.name} is not active.`);
+    if (!force) {
+      const uses = await this.shortcodeUses(id);
+      if (uses.length) {
+        const files = [...new Set(uses.map(u => u.file))];
+        throw new AddonError(`${a.name} was not deactivated: ${files.length === 1 ? 'a page still uses' : files.length + ' pages still use'} its shortcode ` +
+          `(${files.slice(0, 5).join(', ')}${files.length > 5 ? ', …' : ''}). Remove it there first, or your site no longer builds.`, 409);
+      }
+    }
     const kept = [];
     for (const [rel, hash] of Object.entries(rec.files || {})) {
       const f = path.join(this.root, rel);

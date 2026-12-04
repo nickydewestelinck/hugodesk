@@ -73,6 +73,9 @@
   </section>
   {{- end }}{{ end }}
 
+  {{- /* ---------- Advertisement: from the Google AdSense add-on, when it is active ---------- */}}
+  {{- if templates.Exists "_partials/hugodesk/adsense-sidebar.html" }}{{ partial "hugodesk/adsense-sidebar.html" . }}{{ end }}
+
   {{- /* ---------- Latest posts ---------- */}}
   {{- with $sb.latest }}{{ if ne .enable false }}
   {{- $posts := first (.count | default 5) (where site.RegularPages "Section" "in" $main) }}

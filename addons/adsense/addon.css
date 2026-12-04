@@ -1,0 +1,13 @@
+/* HugoDesk add-on: Google AdSense */
+.hd-ad { overflow: hidden; }
+.hd-ad.hd-widget { padding: 14px 14px 16px; }
+.hd-ad-inline { margin: 2em 0; padding: 12px 0; border-top: 1px solid var(--hd-border); border-bottom: 1px solid var(--hd-border); clear: both; }
+.hd-ad-label { margin: 0 0 10px !important; font-size: .7rem; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; text-align: center; color: var(--hd-muted); }
+.hd-ad-sidebar .adsbygoogle { min-height: 250px; }
+.hd-ad-inline .adsbygoogle { min-height: 100px; }
+/* No ad to show (e.g. before AdSense approved the site): hide the whole space */
+.hd-ad:has(.adsbygoogle[data-ad-status="unfilled"]) { display: none; }
+/* Hugo preview without a publisher ID or ad unit */
+.hd-ad-placeholder { display: grid; place-content: center; gap: 4px; min-height: 120px; padding: 12px; text-align: center; font-size: .9rem; color: var(--hd-muted); border: 2px dashed var(--hd-border); border-radius: calc(var(--hd-radius) - 4px); }
+.hd-ad-sidebar .hd-ad-placeholder { min-height: 250px; }
+.hd-ad-placeholder small { font-size: .78rem; }

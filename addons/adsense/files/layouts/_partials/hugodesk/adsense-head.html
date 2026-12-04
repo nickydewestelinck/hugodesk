@@ -1,0 +1,18 @@
+{{- /*
+  HugoDesk add-on: Google AdSense. Included in <head> of every page (the "head" hook).
+  - The AdSense verification tag (<meta name="google-adsense-account">); the add-on's script reads the publisher ID
+    and Auto ads setting from it, and only loads AdSense when the page has an ad (or Auto ads is on).
+  - /ads.txt from the publisher ID, unless the site has its own static/ads.txt or adsTxt = false.
+  Settings (HugoDesk > Google AdSense), in the site config under params.hugodesk.adsense:
+    client     publisher ID: "pub-…" or "ca-pub-…"
+    autoAds    true: also load AdSense on pages without a placed ad, so Auto ads can work
+    adsTxt     false: don't create /ads.txt
+*/ -}}
+{{- $a := site.Params.hugodesk.adsense | default dict }}
+{{- with $a.client }}
+{{- $pub := strings.TrimPrefix "ca-" (trim (string .) " ") }}
+{{- if and (ne $a.adsTxt false) (not (fileExists "static/ads.txt")) }}
+{{- $_ := (resources.FromString "ads.txt" (printf "google.com, %s, DIRECT, f08c47fec0942fa0\n" $pub)).RelPermalink }}
+{{- end }}
+<meta name="google-adsense-account" content="ca-{{ $pub }}"{{ if $a.autoAds }} data-hd-auto-ads{{ end }}>
+{{- end }}

@@ -88,6 +88,7 @@ your theme* and is left alone; the rest can be activated with one click.
 | **Speaking page** | Your talks, upcoming and past, with slides and recordings. |
 | **Events page** | Events you organise, with a Register button for upcoming ones. |
 | **Cookie consent** | A cookie banner that asks visitors before Google Analytics is used: Analytics only starts after *Accept*, and visitors can change their choice later. |
+| **Google AdSense** | Ads from your AdSense account: a card in the sidebar, ads in posts where you want them, and optionally Auto ads. Creates `ads.txt` for you. |
 | **Maintenance mode** | One switch to show a "we'll be right back" page on your live site, and another to bring it back online. |
 
 You can pick an accent colour so the add-ons match your website. They also follow your visitors' light or dark mode.

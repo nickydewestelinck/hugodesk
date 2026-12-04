@@ -1,0 +1,55 @@
+{
+  "id": "adsense",
+  "name": "Google AdSense",
+  "group": "Site",
+  "order": 87,
+  "description": "Show Google AdSense ads: a card in the sidebar (between Recommended and Latest posts), ads in posts where you want them, and optionally Auto ads. Creates ads.txt for you.",
+  "details": "Adds the AdSense verification tag to every page and creates /ads.txt from your publisher ID (unless static/ads.txt exists). The sidebar card needs the Sidebar add-on; in posts, place an ad with {{< adsense >}} (the editor's Ad button). An ad Google can't fill hides itself. With the Cookie consent add-on, visitors who didn't click Accept get non-personalised ads; for EU visitors, also turn on Google's consent message in AdSense (Privacy & messaging).",
+  "files": [
+    "layouts/_partials/hugodesk/adsense-head.html",
+    "layouts/_partials/hugodesk/adsense-unit.html",
+    "layouts/_partials/hugodesk/adsense-sidebar.html",
+    "layouts/_shortcodes/adsense.html"
+  ],
+  "css": "addon.css",
+  "js": "addon.js",
+  "hooks": { "head": "hugodesk/adsense-head.html" },
+  "config": {
+    "params.hugodesk.adsense.label": "Advertisement"
+  },
+  "editor": ["adsense"],
+  "detect": {
+    "theme": ["layouts/_partials/adsense.html", "layouts/partials/adsense.html", "layouts/_shortcodes/adsense.html", "layouts/shortcodes/adsense.html"],
+    "site": ["layouts/_partials/adsense.html", "layouts/partials/adsense.html", "layouts/shortcodes/adsense.html", "layouts/_partials/ad-sidebar.html"]
+  },
+  "screen": {
+    "route": "adsense",
+    "label": "Google AdSense",
+    "title": "Google AdSense",
+    "intro": "Ads from your Google AdSense account. Fill in your publisher ID first: HugoDesk then adds the verification tag and <code>/ads.txt</code>, so AdSense can check your site. Create the ad units in AdSense under <b>Ads → By ad unit → Display ads</b> (Responsive) and paste their <i>data-ad-slot</i> numbers below. Until AdSense has approved your site no ads are shown, and the ad spaces stay hidden. Mention AdSense in your privacy policy. Saved under <code>params.hugodesk.adsense</code>.",
+    "fields": [
+      { "key": "params.hugodesk.adsense", "label": "Account", "type": "group", "fields": [
+        { "key": "client", "label": "Publisher ID", "placeholder": "pub-1234567890123456",
+          "help": "AdSense → Account → Settings → Account information. <code>pub-…</code> or <code>ca-pub-…</code> both work." },
+        { "key": "label", "label": "Label above each ad", "placeholder": "Advertisement",
+          "help": "AdSense asks that ads are clearly labelled, e.g. <i>Advertisement</i> or <i>Sponsored</i>." },
+        { "key": "autoAds", "label": "Also use Auto ads (Google places extra ads on its own)", "type": "bool", "wide": true,
+          "help": "Also turn Auto ads on or off for this site in AdSense under <b>Ads → By site</b>. Off: only the ads you place here are shown." },
+        { "key": "adsTxt", "label": "Don't create ads.txt", "type": "bool", "falseFlag": true, "wide": true,
+          "help": "Leave this off unless you keep your own <code>static/ads.txt</code> (which is always used instead) or ads.txt is served elsewhere." }
+      ] },
+      { "key": "params.hugodesk.adsense.sidebar", "label": "Ad in the sidebar", "type": "group",
+        "help": "Shown between Recommended and Latest posts in the sidebar of the <b>Sidebar</b> add-on.", "fields": [
+        { "key": "enable", "label": "Hide the sidebar ad", "type": "bool", "falseFlag": true, "wide": true },
+        { "key": "slot", "label": "Ad unit (data-ad-slot)", "placeholder": "1234567890" },
+        { "key": "format", "label": "Shape", "type": "select", "options": [["", "Responsive (recommended)"], ["rectangle", "Rectangle"], ["vertical", "Tall (vertical)"]] }
+      ] },
+      { "key": "params.hugodesk.adsense.inContent", "label": "Ads in posts", "type": "group",
+        "help": "Place an ad in a post with the editor's <b>Ad</b> button, or write <code>{{&lt; adsense &gt;}}</code> on its own line. <code>{{&lt; adsense slot=\"…\" &gt;}}</code> uses another ad unit for that one ad.", "fields": [
+        { "key": "slot", "label": "Ad unit (data-ad-slot)", "placeholder": "1234567890",
+          "help": "Empty: the sidebar's ad unit is used." },
+        { "key": "format", "label": "Shape", "type": "select", "options": [["", "Responsive (recommended)"], ["horizontal", "Wide (horizontal)"], ["rectangle", "Rectangle"], ["in-article", "In-article (an In-article ad unit in AdSense)"]] }
+      ] }
+    ]
+  }
+}

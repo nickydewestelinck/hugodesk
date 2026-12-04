@@ -1,0 +1,33 @@
+{{- /*
+  HugoDesk add-on: Google AdSense. One ad unit, used by the sidebar card and the {{< adsense >}} shortcode.
+  Context: dict "slot" "format" "where" ("sidebar" | "inline").
+  Format: "" / "auto" (responsive), "rectangle", "horizontal", "vertical", or "in-article" (fluid In-article unit).
+  Nothing is shown without a publisher ID and ad unit, except a dashed placeholder in the Hugo preview.
+  An ad Google can't fill (data-ad-status="unfilled") is hidden by the add-on's CSS.
+*/ -}}
+{{- $a := site.Params.hugodesk.adsense | default dict }}
+{{- $label := $a.label | default "Advertisement" }}
+{{- $where := .where | default "inline" }}
+{{- $format := .format | default "auto" }}
+{{- $box := cond (eq $where "sidebar") "section" "aside" }}
+{{- if and $a.client .slot }}
+{{- $pub := strings.TrimPrefix "ca-" (trim (string $a.client) " ") }}
+<{{ $box | safeHTML }} class="hd-ad hd-ad-{{ $where }}{{ if eq $where "sidebar" }} hd-widget{{ end }}" aria-label="{{ $label }}">
+  <p class="hd-ad-label">{{ $label }}</p>
+  <ins class="adsbygoogle" style="display:block{{ if eq $format "in-article" }}; text-align:center{{ end }}"
+       data-ad-client="ca-{{ $pub }}"
+       data-ad-slot="{{ .slot }}"
+       {{- if eq $format "in-article" }}
+       data-ad-layout="in-article"
+       data-ad-format="fluid"
+       {{- else }}
+       data-ad-format="{{ $format }}"
+       data-full-width-responsive="true"
+       {{- end }}></ins>
+</{{ $box | safeHTML }}>
+{{- else if hugo.IsServer }}
+<{{ $box | safeHTML }} class="hd-ad hd-ad-{{ $where }} hd-ad-preview{{ if eq $where "sidebar" }} hd-widget{{ end }}" aria-label="{{ $label }}">
+  <p class="hd-ad-label">{{ $label }}</p>
+  <div class="hd-ad-placeholder">Ad space<small>{{ if not $a.client }}Fill in the publisher ID{{ else }}Fill in the ad unit{{ end }} under HugoDesk → Google AdSense</small></div>
+</{{ $box | safeHTML }}>
+{{- end -}}

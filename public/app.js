@@ -1620,6 +1620,7 @@ routes.edit = async params => {
       ...CODE_LANGS.map(([v, label]) => h('option', { value: v }, label))),
     tb('Link', 'Link', () => { const url = prompt('Link URL:', 'https://'); if (url) wrapSel('[', `](${url})`, 'link text'); }),
     editorHas('linkCard') && tb('Link card', 'A link shown as a card with the page\'s image, title and description', addLinkCard),
+    editorHas('adsense') && tb('Ad', 'Place a Google AdSense ad here (the ad unit from Google AdSense → Ads in posts)', () => insert('\n{{< adsense >}}\n')),
 
     tb('Image', 'Insert image', async () => {
       const src = await pickImage({ bundle: kind === 'post' ? fieldCtx : null });
@@ -4303,13 +4304,29 @@ routes.addons = async () => {
 
   const busy = new Set();
   async function act(a, install) {
-    const what = install
+    let what = install
       ? `Activate ${a.name}?\n\n${a.details || a.description}\n\nOnly files in your website change; nothing goes live until you build and publish.`
       : `Deactivate ${a.name}?\n\nIts files are removed from your website (files you changed go to HugoDesk's trash). Your pages, data and settings are kept.`;
+    // Deactivating: warn when pages still use the add-on's shortcodes (Hugo can't build the site without them)
+    let force = false;
+    if (!install) {
+      let uses = [];
+      try { uses = (await api('GET', '/api/addons/uses?id=' + encodeURIComponent(a.id))).uses || []; } catch { /* the server checks again */ }
+      if (uses.length) {
+        const files = [...new Set(uses.map(u => u.file))];
+        const codes = [...new Set(uses.map(u => `{{< ${u.shortcode} >}}`))].join(', ');
+        const lines = uses.slice(0, 12).map(u => `  • ${u.file} (line ${u.line}${u.count > 1 ? `, ${u.count}×` : ''})`);
+        if (uses.length > 12) lines.push(`  • … and ${uses.length - 12} more`);
+        what = `⚠ Deactivate ${a.name}? ${files.length === 1 ? 'A page still uses' : files.length + ' pages still use'} its shortcode ${codes}:\n\n${lines.join('\n')}\n\n` +
+          `After deactivating, your site no longer builds (preview and publishing fail) until you remove ${codes} from ${files.length === 1 ? 'this page' : 'these pages'}.\n\n` +
+          'Cancel to keep the add-on and edit those pages first, or OK to deactivate anyway.';
+        force = true;
+      }
+    }
     if (!confirm(what)) return;
     busy.add(a.id); draw();
     try {
-      const r = await api('POST', install ? '/api/addons/install' : '/api/addons/uninstall', { id: a.id });
+      const r = await api('POST', install ? '/api/addons/install' : '/api/addons/uninstall', { id: a.id, force });
       const notes = [];
       if (r.created?.length) notes.push('created ' + r.created.join(', '));
       if (r.movedToTrash?.length) notes.push(`changed files moved to the trash: ${r.movedToTrash.join(', ')}`);

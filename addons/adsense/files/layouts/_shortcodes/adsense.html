@@ -1,0 +1,10 @@
+{{- /*
+  HugoDesk add-on: Google AdSense. An ad in a post or page:
+    {{< adsense >}}                    the ad unit from HugoDesk > Google AdSense > Ads in posts (else the sidebar's)
+    {{< adsense slot="1234567890" >}}  another ad unit for this one ad;  format="in-article" | "horizontal" | …
+*/ -}}
+{{- $a := site.Params.hugodesk.adsense | default dict }}
+{{- $c := $a.inContent | default dict }}
+{{- $slot := .Get "slot" | default $c.slot | default ($a.sidebar | default dict).slot }}
+{{- $format := .Get "format" | default $c.format }}
+{{- partial "hugodesk/adsense-unit.html" (dict "slot" $slot "format" $format "where" "inline") -}}
