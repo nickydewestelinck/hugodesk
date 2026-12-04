@@ -27,7 +27,7 @@ window.
 ### Getting started
 
 - **Its own app window**: on Windows, HugoDesk opens in a window of its own (Microsoft Edge WebView2), with its own
-  icon in the taskbar and no browser involved. A normal browser tab is still possible as an option.
+  icon (on a white background) in the taskbar and no browser involved. A normal browser tab is still possible as an option.
 - **Portable version for Windows**: `HugoDesk.exe` in a folder with everything it needs, including Node.js. Nothing
   to install; the folder can live on a USB stick or in OneDrive, and keeps its settings in `data\`.
 - **System check**: before you choose a website, HugoDesk checks the software it needs (Node.js, Hugo, Git, the
@@ -133,7 +133,8 @@ window.
   click (files you changed yourself are kept).
 - **Maintenance mode**: a "we'll be right back" page on your live site with one switch, in your website's own
   style (light background, white card, your logo and fonts), with a live **Preview** on its screen (Desktop / Phone)
-  that follows your text and look before you save.
+  that follows your text and look before you save, and **Save changes** at the top of the screen (Ctrl+S), like in the
+  post editor.
 
 ### Preview features
 
@@ -148,5 +149,5 @@ window.
 - **Docs**: the Read me and the Install instructions inside HugoDesk.
 - **Help & about**: **Read me**, **Install instructions**, **Version**, **Changelog** (this page), **Information** about this installation, the
   **MIT License** and **Support HugoDesk** (Buy Me a Coffee). The version is also shown at the bottom of the menu.
-- **Light or dark** look and an accent colour for HugoDesk itself.
+- **Light or dark** look for HugoDesk itself (System, Light or Dark).
 - HugoDesk is free and open source under the **MIT License**.

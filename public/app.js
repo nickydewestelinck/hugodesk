@@ -5159,39 +5159,6 @@ async function paletteSection() {
   return wrap;
 }
 
-// Accent colour of HugoDesk (buttons, active menu item, links): dots under the light/dark switch, kept in this browser.
-// Each has a light-mode and a dark-mode shade; softer tints are mixed in app.css. Blue is the standard look.
-const HD_ACCENTS = [
-  { id: '', name: 'Blue (standard)', l: '#2563eb', d: '#4d8bff' },
-  { id: 'teal', name: 'Teal', l: '#0f766e', d: '#0d9488' },
-  { id: 'pink', name: 'Pink', l: '#db2777', d: '#ec4899' },
-  { id: 'purple', name: 'Purple', l: '#7c3aed', d: '#8b5cf6' },
-  { id: 'green', name: 'Green', l: '#15803d', d: '#16a34a' },
-  { id: 'orange', name: 'Orange', l: '#c2410c', d: '#ea580c' },
-  { id: 'red', name: 'Red', l: '#be123c', d: '#e11d48' },
-  { id: 'graphite', name: 'Graphite', l: '#334155', d: '#64748b' },
-];
-function setAccent(a) {
-  const r = document.documentElement;
-  if (!a || !a.id) { delete r.dataset.accent; r.style.removeProperty('--accent-l'); r.style.removeProperty('--accent-d'); }
-  else { r.dataset.accent = a.id; r.style.setProperty('--accent-l', a.l); r.style.setProperty('--accent-d', a.d); }
-  try { a && a.id ? localStorage.setItem('hugodesk-accent', JSON.stringify({ id: a.id, l: a.l, d: a.d })) : localStorage.removeItem('hugodesk-accent'); } catch { /* applies for this visit */ }
-  drawAccents();
-}
-function drawAccents() {
-  const box = document.getElementById('accent-switch');
-  if (!box) return;
-  const r = document.documentElement, cur = r.dataset.accent || '';
-  const customVal = cur === 'custom' ? r.style.getPropertyValue('--accent-l').trim() : '#0ea5e9';
-  const custom = h('input', { type: 'color', value: customVal, title: 'Pick your own colour', 'aria-label': 'Own colour',
-    oninput: e => { const v = e.target.value; r.dataset.accent = 'custom'; r.style.setProperty('--accent-l', v); r.style.setProperty('--accent-d', v); },
-    onchange: e => setAccent({ id: 'custom', l: e.target.value, d: e.target.value }) });
-  box.replaceChildren(...HD_ACCENTS.map(a => h('button', { type: 'button', class: 'accent-dot', title: a.name, 'aria-label': a.name, 'aria-pressed': String(cur === a.id),
-    style: `--dot:${a.l}`, onclick: () => setAccent(a) })),
-    h('label', { class: 'accent-dot custom', title: 'Pick your own colour', 'aria-pressed': String(cur === 'custom'), style: cur === 'custom' ? `--dot:${customVal}` : '' }, custom));
-}
-drawAccents();
-
 // =====================================================================================
 // Welcome screen: shown when HugoDesk starts without a website (first start, or the last one was moved)
 // =====================================================================================

@@ -164,7 +164,7 @@ Windows' default.) The script:
 - **picks free ports**: when another program already uses port 4321 (or the preview port 1313), it uses the next
   free one and tells you;
 - opens HugoDesk **in its own app window** as soon as it's ready: titled *HugoDesk | Your local CMS*, with the
-  HugoDesk icon in the taskbar and no tabs or address bar (see [The app window (WebView2)](#the-app-window-webview2)).
+  HugoDesk icon (on a white background, so it shows on light and dark taskbars) in the taskbar and no tabs or address bar (see [The app window (WebView2)](#the-app-window-webview2)).
   **Closing the window stops HugoDesk** and its Hugo preview. The console window shows the server's messages;
   Ctrl+C there also stops everything;
 - if HugoDesk is already running, it only brings up its window.
@@ -191,7 +191,7 @@ for you.
 - **Links.** HugoDesk itself stays in the window. Links to other websites, *View* on a post and the Hugo preview
   open in your **default browser**.
 - **What it remembers.** Its size and position (`%LOCALAPPDATA%\HugoDesk\window.json`) and HugoDesk's own
-  settings such as light/dark and the accent colour (`%LOCALAPPDATA%\HugoDesk\webview2-data`). Coming from an
+  settings such as light/dark (`%LOCALAPPDATA%\HugoDesk\webview2-data`). Coming from an
   older HugoDesk that used an Edge app window? Those settings start fresh once.
 - **When it can't be used** (no WebView2 Runtime, the download is blocked, …) the start script tells you why in
   the console and opens an **Edge or Chrome window in app mode** instead (its own profile in
@@ -298,8 +298,8 @@ welcome screen. Until a website is chosen, the other screens are hidden.
 | **Help & about → Support HugoDesk** | Why support HugoDesk and a thank-you, with a **Buy me a coffee** button that opens Buy Me a Coffee in your browser (payment is handled there). The link comes from `funding` in `package.json`. |
 
 WordPress import, Analytics, Social posts, Backup, the SEO panel and the Theme screen can be switched off (see
-[Settings file](#settings-file-hugodeskjson)). At the bottom of the menu, the light / dark switch and the colour
-dots change HugoDesk's own look (kept in your browser; they don't affect your website).
+[Settings file](#settings-file-hugodeskjson)). At the bottom of the menu, the **System / Light / Dark** switch changes HugoDesk's
+own look (kept in your browser; it doesn't affect your website).
 
 ---
 
@@ -591,7 +591,7 @@ Never commit the secret files, and don't share the HugoDesk folder with them in 
 | File / folder | Contents |
 |---|---|
 | `webview2-sdk/` | The WebView2 SDK files, downloaded on the first start. |
-| `webview2-data/` | The window's browser data: HugoDesk's own settings (light/dark, accent colour…). |
+| `webview2-data/` | The window's browser data: HugoDesk's own settings (light/dark…). |
 | `window.json` | The window's size and position. |
 | `webview2-error.txt` | Why the WebView2 window could not open, if it couldn't. |
 | `app-window/` | The Edge/Chrome profile, only when that window is used instead. |

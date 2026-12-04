@@ -96,6 +96,8 @@ your theme* and is left alone, a feature your website already has its own versio
 | **Maintenance mode** | One switch to show a "we'll be right back" page on your live site, and another to bring it back online. |
 
 You can pick an accent colour so the add-ons match your website. They also follow your visitors' light or dark mode.
+When a newer HugoDesk brings a newer version of an add-on, **Plugins** shows *Update available*: one click updates
+it, and files you changed yourself are kept.
 
 ### 🚀 Preview and publish
 
@@ -122,12 +124,13 @@ Don't need some of these? They can be switched off, so the menu only shows what 
 
 | Experience | How HugoDesk handles it |
 |---|---|
-| **Feels like an app** | Opens in its own window with its own icon in the taskbar: no browser tabs, no address bar. On Windows that window uses Microsoft Edge WebView2, so no browser is opened at all. Prefer a normal browser tab? That's an option too. |
+| **Feels like an app** | Opens in its own window with its own icon (on a white background) in the taskbar: no browser tabs, no address bar. On Windows that window uses Microsoft Edge WebView2, so no browser is opened at all. Prefer a normal browser tab? That's an option too. |
 | **Easy first start** | A welcome screen helps you pick your website; HugoDesk remembers it for next time. |
 | **Several websites** | Click the website name under the logo to switch to another website, open a recent one, or choose a folder. **Clear website info** makes HugoDesk forget them all and start fresh. |
 | **Preview always at hand** | A bar at the bottom of the window shows whether the preview runs, with **Start preview** and **Open preview** buttons. |
 | **Light or dark** | Follow your computer's setting, or choose Light or Dark yourself. |
-| **Your colour** | Pick HugoDesk's accent colour from the colour dots at the bottom of the menu. |
+| **Find anything fast** | The menu follows the way you work (Content, Site & design, Publish, Insights, Tools, Help & about), and **Ctrl+K** jumps to any screen, post or page by typing a few letters. |
+| **Your config stays yours** | Settings screens change only what you edit in your config and data files, so your comments and the order of your settings stay as they are. |
 | **Never lose work** | Autosave, undo / redo, a backup before every change and a trash folder for anything deleted. |
 | **Clear feedback** | Short messages confirm what happened ("Saved", "3 posts published"), and red buttons warn before anything is deleted. |
 | **Plain language** | Every screen explains what it does and where things are saved, without jargon. |
