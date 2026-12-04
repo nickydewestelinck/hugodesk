@@ -308,19 +308,33 @@ next to it) as a draft, and opens the editor.
 
 **The editor**
 
-- **Toolbar:** Undo / Redo, bold, italic, headings, lists, quote, inline code, a **Code block…** menu (PowerShell,
-  JSON, Bash, YAML, XML, HTML, CSS, JavaScript, Python, C#, SQL, KQL, plain text), link, image and table.
-  With the Link cards add-on there is also a **Link card** button, and with the Google AdSense add-on an **Ad** button
-  (`{{< adsense >}}`, shown as a dashed *Advertisement* box in the preview). These also appear when your theme or
-  website has its own link cards or ads.
+- **Toolbar:** Undo / Redo, bold, italic, a **Heading…** menu (H1 to H5), bullet list, numbered list, quote, inline
+  code, a **Code block…** menu (PowerShell, JSON, Bash, YAML, XML, HTML, CSS, JavaScript, Python, C#, SQL, KQL, plain
+  text), link, image, table and **Find & Replace**. Most of these are icon buttons: point at one to see its name and
+  keyboard shortcut. A second row underneath, on the right, has *Save new images as WebP* (posts) and the view
+  buttons **Write**, **Split** and **Preview**. With the Link cards add-on there is also a **Link card** button, and with the Google AdSense
+  add-on an **Advertisement** button (a megaphone; it inserts `{{< adsense >}}`, shown as a dashed *Advertisement*
+  box in the preview). These also appear when your theme or website has its own link cards or ads.
+- **Headings:** the **Heading…** menu makes the line the cursor is on a heading of level **H1** to **H5**. On a line
+  that already is a heading, the level changes (no double `##`); **Normal text** makes it a normal line again. The
+  post title usually already is the page's H1, so use **H2** for sections.
+- **Find & Replace:** the **Find & Replace** button in the toolbar (the magnifying glass), or **Ctrl+F** (find) / **Ctrl+H** (replace) in
+  the text. Every match is
+  highlighted and the bar shows *3 of 12*; **Enter** / **F3** goes to the next match, **Shift+Enter** /
+  **Shift+F3** to the previous one. **Aa** matches upper and lower case exactly, **W** finds whole words only and
+  **.\*** uses a regular expression (the replacement can use `$1`, `$2`…). **Replace** replaces the current match
+  and goes to the next (**Enter** in the Replace field); **Replace all** replaces every match at once
+  (**Ctrl+Enter**), and one **Undo** puts them all back. **Esc** closes the bar. Text you selected first becomes
+  the search.
 - **Undo / Redo:** the buttons or **Ctrl+Z** / **Ctrl+Y** (also **Ctrl+Shift+Z**). Every toolbar action is one step.
 - **Autosave:** 1.5 seconds after every change the post is saved (switch it off with **Autosave** in the top bar;
   the choice is remembered). **Ctrl+S** or **Save changes** saves straight away. Leaving the editor saves what's
   still waiting.
 - **Images:** paste a screenshot (**Ctrl+V**) or drag image files into the text. They are saved in the post's
   folder (optionally converted to WebP) and HugoDesk asks for the alternative text, an optional title and caption.
-- **Preview:** **Write**, **Split** or **Preview**. The preview shows code with editor colours and line numbers,
-  link cards as cards, and images with their captions.
+- **Preview:** **Write** (pencil: the editor only), **Split** (the editor with the preview next to it; the default)
+  or **Preview** (eye: the preview only), at the right of the toolbar's second row; the active one is highlighted.
+  The preview shows code with editor colours and line numbers, link cards as cards, and images with their captions.
 - **Side panel:** publish on/off, publish date (a future date schedules the post), URL slug, tags, categories,
   redirects from old URLs, options from active add-ons, and **Delete**.
 - **SEO panel** under the text: focus keyphrase, SEO title, meta description, Google and social previews and a
@@ -367,7 +381,7 @@ and take them away again. They never change the theme itself, so updating the th
 | **Images & captions** | Images in posts centred (at most 75% wide, full width on phones), a caption underneath, click to enlarge. | Captions: fill in **Caption** when inserting an image, or write `{caption="…"}` on the line directly under the image. |
 | **Sidebar** | A sidebar next to your content with **About me**, **Recommendations** (the first few, with a **More** link to a **links page** that lists all of them) and **Latest posts**. | Open **Add-ons → Sidebar**: fill in the About box, add recommendations (paste a link: the title and icon are fetched for you), choose how many show in the sidebar and on which pages the sidebar appears. The links page is `content/links.md`; add it to a menu if you like. Per post: **Options → Table of contents in the sidebar** shows only that post's table of contents there, highlighting the section being read. |
 | **Top bar** | A slim bar above everything with the date and time, a few links, a short message and social icons. | Open **Add-ons → Top bar**: choose **Date and time** (date and time, date only or time only, optionally with seconds; shown on the left in each visitor's own time zone), add **Links** (with *Open in a new tab* if you like), write the message (Markdown links allowed), add social links (LinkedIn, X, Bluesky, GitHub…) and pick colours. A thin line separates the date and time, the links and the message. The links of a menu named `top` (**Navigation menus**) are shown too. |
-| **Speaking page** | `content/speaking.md`: your talks, upcoming (highlighted) and past, with event, location, abstract and links to slides and recordings. | Add talks under **Add-ons → Speaking**. Future dates show under "Upcoming" automatically. Add the page to your main menu under **Navigation menus** (page `/speaking`). |
+| **Speaking page** | `content/speaking.md`: your talks, upcoming (highlighted) and past, with event, location, abstract and links to slides and recordings, and under the title buttons to your **Sessionize** and **run.events** speaker profiles. | Add talks under **Add-ons → Speaking**; fill in your profile links in the **Speaker profiles** card at the top of that screen (a button only shows when its link is filled in; the button texts can be changed). The Beacon theme has the same card on its **Speaking** screen. Future dates show under "Upcoming" automatically. Add the page to your main menu under **Navigation menus** (page `/speaking`). |
 | **Events page** | `content/events.md`: events you organise, upcoming with a **Register** button, past with recording, slides and photos. | Add events under **Add-ons → Events**, then add `/events` to a menu. |
 | **Cookie consent** | A banner (bottom left) that asks visitors before Google Analytics is used, with **Accept**, **Reject** and a link to your privacy policy. Analytics is only loaded after *Accept*; the choice is kept for 12 months; *Reject* removes the `_ga` cookies. A small **Cookie settings** button (or any link to `#cookie-settings`, e.g. in a footer menu) lets visitors change their choice. | Save your Measurement ID under **Google Analytics → Settings** (no ID: no banner). Activate the add-on; while it is active, Hugo's own Google Analytics template is switched off (`privacy.googleAnalytics.disable = true` in the config; deactivating puts it back), so the theme can't load Analytics without asking. Texts, the privacy policy page and **Show the site logo** (on the left of the banner; the site's own logo, or another one for light and dark mode): **Site add-ons → Cookie consent**. **Google Analytics → Settings** shows whether visitors are asked, and lists theme templates that load Analytics themselves (those must be edited, as no banner can stop them). |
 | **Google AdSense** | Ads from your Google AdSense account: an ad card in the **sidebar** (between Recommended and Latest posts, with the Sidebar add-on), ads **in posts** wherever you place them, and optionally **Auto ads**. Adds the AdSense verification tag to every page and creates **`/ads.txt`** from your publisher ID (your own `static/ads.txt` is used instead when you have one). Each ad has a small label (e.g. *Advertisement*); an ad space Google can't fill, for example before your site is approved, hides itself. | Open **Site add-ons → Google AdSense** and fill in your **Publisher ID** (AdSense → Account → Settings → Account information). Publish the site, then verify it in AdSense under **Sites** with the **ads.txt** option and request a review. For the **sidebar**, create a **Display ad** unit under **Ads → By ad unit** (shape *Square*, size *Responsive*) and paste its *data-ad-slot* number under **Ad in the sidebar** (shape *Square / rectangle*). For **posts**, create an **In-article ad** unit, which fills the width of your text, and paste its number under **Ads in posts** with shape *In-article*. In the editor, the **Ad** button places `{{< adsense >}}` in a post (the preview shows a dashed box there); `{{< adsense slot="…" format="…" >}}` uses another ad unit or shape for one ad. Turn **Auto ads** off in AdSense (**Ads → By site**) unless you want Google to add more ads. **Consent:** with the Cookie consent add-on, visitors who didn't click *Accept* get non-personalised ads; for visitors from the EU and UK, Google also requires its consent message (**AdSense → Privacy & messaging → European regulations**). Mention AdSense in your privacy policy. When you deactivate the add-on, HugoDesk lists the posts that still contain `{{< adsense >}}`: remove it there first, or the site no longer builds. |

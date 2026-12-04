@@ -3,7 +3,7 @@
   "name": "Speaking page",
   "group": "Pages",
   "order": 70,
-  "description": "A Speaking page with your talks: upcoming and past, with event, location, abstract and links to slides and recordings.",
+  "description": "A Speaking page with your talks: upcoming and past, with event, location, abstract and links to slides and recordings, and buttons to your Sessionize and run.events speaker profiles.",
   "details": "Installs the page layout (layouts/speaking.html), creates content/speaking.md and the data file data/hugodesk/sessions.toml that HugoDesk edits for you.",
   "files": ["layouts/speaking.html", "layouts/_partials/hugodesk/talk-item.html"],
   "css": "addon.css",
@@ -16,7 +16,7 @@
   "detect": { "theme": ["layouts/speaking.html", "layouts/_default/speaking.html"], "site": ["layouts/_default/speaking.html"] },
   "screen": {
     "route": "speaking", "label": "Speaking", "title": "Speaking", "type": "data",
-    "file": "hugodesk/sessions", "listKey": "sessions",
+    "file": "hugodesk/sessions", "listKey": "sessions", "settings": "speakerProfiles",
     "intro": "Talks shown on the Speaking page (<code>data/hugodesk/sessions.toml</code>). Sorted by date automatically; future dates appear under “Upcoming”.",
     "newItem": { "title": "", "event": "", "type": "Session" },
     "fields": [

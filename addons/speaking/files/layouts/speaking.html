@@ -2,6 +2,8 @@
   HugoDesk add-on: Speaking. Talks from data/hugodesk/sessions.toml (HugoDesk > Speaking sessions), split into
   Upcoming (soonest first) and Past (newest first). Used by a page with layout = "speaking" (content/speaking.md).
   Fields per session: date, endDate, title, event, eventUrl, location, type, logo, abstract, slides, recording, code
+  Speaker profile buttons (HugoDesk > Speaking > Speaker profiles), in the site config under params.hugodesk.speaking:
+    sessionize, sessionizeLabel, runEvents, runEventsLabel   (a button only shows when its link is filled in)
 */ -}}
 {{ define "main" }}
 {{- $all := hugo.Data.hugodesk.sessions.sessions | default slice }}
@@ -15,6 +17,25 @@
   <header class="hd-page-head">
     <h1>{{ .Title }}</h1>
     {{- with .Description }}<p class="hd-lead">{{ . }}</p>{{ end }}
+    {{- /* Speaker profiles (HugoDesk > Speaking > Speaker profiles): params.hugodesk.speaking.sessionize / runEvents */}}
+    {{- $sp := site.Params.hugodesk.speaking | default dict }}
+    {{- if or $sp.sessionize $sp.runEvents }}
+    <div class="hd-profiles">
+      {{- with $sp.sessionize }}
+      <a class="hd-profile-btn hd-profile-sessionize" href="{{ . }}" target="_blank" rel="noopener me">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" fill-rule="evenodd" aria-hidden="true" focusable="false"><path d="M8 0a8 8 0 018 8v6.667c0 .736-.597 1.333-1.333 1.333H1.333A1.333 1.333 0 010 14.667V1.333C0 .597.597 0 1.333 0H8zm0 0L2.667 12c0 .444.11.778.333 1 .222.222.556.333 1 .333l.125.001c2.513.027 3.542.863 3.542 2.666h2l-.001-.113c-.033-1.93-.899-3.268-2.473-3.973L16 8l-.423-.148C13.764 7.189 12.238 6.238 11 5 9.762 3.762 8.811 2.236 8.148.423L8 0zm4.805 3.195c-.521-.52-1.154-.731-1.414-.471s-.05.893.47 1.414c.522.52 1.155.732 1.415.471.26-.26.05-.893-.471-1.414z"/></svg>
+        {{ $sp.sessionizeLabel | default "Sessionize profile" }}
+      </a>
+      {{- end }}
+      {{- with $sp.runEvents }}
+      <a class="hd-profile-btn hd-profile-runevents" href="{{ . }}" target="_blank" rel="noopener me">
+        {{- /* The symbol from the official run.events logo (press page): pink ring, dot and base in white on the purple button */}}
+        <svg viewBox="601 116 284 284" width="17" height="17" fill-rule="evenodd" aria-hidden="true" focusable="false"><path fill="#ee285a" d="M743.035,172.213c-33.007,-0 -59.763,26.756 -59.763,59.762c0,33.003 26.756,59.759 59.763,59.759c33.006,0 59.759,-26.756 59.759,-59.759c0,-33.006 -26.753,-59.762 -59.759,-59.762m-0,25.768c18.743,0 33.99,15.247 33.99,33.994c0,18.744 -15.247,33.988 -33.99,33.988c-18.744,-0 -33.991,-15.244 -33.991,-33.988c0,-18.747 15.247,-33.994 33.991,-33.994"/><path fill="currentColor" d="M756.084,133.389c0,-7.209 -5.844,-13.05 -13.05,-13.05c-7.206,0 -13.05,5.841 -13.05,13.05c0,7.207 5.844,13.05 13.05,13.05c7.206,0 13.05,-5.843 13.05,-13.05"/><path fill="currentColor" d="M836.066,395.847l-24.034,-68.413c-19.569,13.056 -43.059,20.691 -68.347,20.691c-24.078,-0 -46.469,-7.007 -65.453,-18.932l-27.716,66.654l185.55,-0Z"/></svg>
+        {{ $sp.runEventsLabel | default "run.events profile" }}
+      </a>
+      {{- end }}
+    </div>
+    {{- end }}
     {{- with $all }}
     <div class="hd-stats">
       <div><strong>{{ len . }}</strong><span>sessions</span></div>

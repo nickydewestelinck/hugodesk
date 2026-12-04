@@ -45,7 +45,7 @@ Close the HugoDesk window when you're done; HugoDesk stops by itself.
 
 | Feature | What it means for you |
 |---|---|
-| **Comfortable editor** | Write with a toolbar (bold, headings, lists, quotes, tables, links) and see a live preview next to your text. |
+| **Comfortable editor** | Write with a compact toolbar of icon buttons (bold, a Heading menu for H1–H5, lists, quotes, tables, links) and see a live preview next to your text. **Find & Replace** (Ctrl+F / Ctrl+H) highlights every match, with match case, whole words and regular expressions. |
 | **Autosave** | Your post is saved automatically a moment after every change. Turn it off with one switch if you prefer saving yourself. |
 | **Undo and redo** | Made a mistake? Undo it, including toolbar actions and pasted images (Ctrl+Z / Ctrl+Y). |
 | **Images by paste or drag** | Paste a screenshot or drag a photo straight into your post. It's stored with the post, made lighter automatically, and HugoDesk asks for a description for screen readers and search engines. |
@@ -89,7 +89,7 @@ your theme* and is left alone, a feature your website already has its own versio
 | **Images & captions** | Centred images with captions; click to see them larger. |
 | **Sidebar** | About me, your recommended websites (with a page listing all of them) and your latest posts. A long post can show just its table of contents in the sidebar, highlighting where the reader is. |
 | **Top bar** | A slim bar above your site with the date and time, a few links, a message and your social media icons. |
-| **Speaking page** | Your talks, upcoming and past, with slides and recordings. |
+| **Speaking page** | Your talks, upcoming and past, with slides and recordings, and buttons to your Sessionize and run.events speaker profiles. |
 | **Events page** | Events you organise, with a Register button for upcoming ones. |
 | **Cookie consent** | A cookie banner that asks visitors before Google Analytics is used: Analytics only starts after *Accept*, and visitors can change their choice later. |
 | **Google AdSense** | Ads from your AdSense account: a card in the sidebar, ads in posts where you want them, and optionally Auto ads. Creates `ads.txt` for you. |

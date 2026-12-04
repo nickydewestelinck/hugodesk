@@ -1028,6 +1028,17 @@ const routes = {
     await writeConfig(config);
     return { ok: true };
   },
+  /** Change a few settings with minimal edits, so the rest of the file (comments, order) stays as it is:
+   *  { values: { "params.speaking.sessionize": "https://…", "params.x": null } }  (null or "" removes the setting) */
+  'PATCH /api/config/values': async (req) => {
+    const { values } = await readJson(req);
+    if (!values || typeof values !== 'object') throw new HttpError(400, 'Missing values');
+    for (const [key, value] of Object.entries(values)) {
+      if (!/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/.test(key)) throw new HttpError(400, 'Invalid setting name: ' + key);
+      await setConfig(key, value === null || value === '' ? undefined : value);
+    }
+    return { ok: true };
+  },
 
   // ---- themes (folders in themes/)
   'GET /api/themes': async () => {

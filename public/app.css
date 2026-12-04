@@ -222,16 +222,37 @@ td .title-link:hover { color: var(--accent); }
 .editor-side .card { margin: 0; }
 .title-input { font-size: 22px; font-weight: 700; border: none; background: transparent; padding: 4px 0; margin-bottom: 8px; }
 .title-input:focus { outline: none; border-bottom: 2px solid var(--accent); }
-.md-toolbar { display: flex; gap: 4px; flex-wrap: wrap; padding: 6px; border: 1px solid var(--border); border-bottom: none; border-radius: var(--radius) var(--radius) 0 0; background: var(--panel-2); }
+.md-toolbar { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--border); border-bottom: none; border-radius: var(--radius) var(--radius) 0 0; background: var(--panel-2); }
 .md-toolbar .spacer { flex: 1; }
+/* Row 1: the writing tools and Find & Replace; row 2, on the right: the WebP switch and Write / Split / Preview */
+.md-toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.md-toolbar-row2 { justify-content: flex-end; padding-top: 4px; border-top: 1px solid var(--border); }
+.md-mode-group { display: inline-flex; gap: 2px; }
+.md-toolbar .md-icon-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .md-wrap { display: grid; grid-template-columns: 1fr; border: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); background: var(--panel); min-height: 520px; }
 .md-wrap.split { grid-template-columns: 1fr 1fr; }
 .md-wrap textarea { border: none; border-radius: 0; min-height: 520px; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; padding: 14px; resize: none; }
 .md-wrap textarea:focus { outline: none; }
 .md-preview { display: none; padding: 4px 20px; border-left: 1px solid var(--border); overflow: auto; max-height: 75vh; }
 .md-wrap.split .md-preview, .md-wrap.preview-only .md-preview { display: block; }
-.md-wrap.preview-only textarea { display: none; }
+.md-wrap.preview-only textarea, .md-wrap.preview-only .md-text { display: none; }
 .md-wrap.preview-only .md-preview { border-left: none; max-height: none; }
+/* Find & Replace: the bar between the toolbar and the text, and the highlights behind the text field */
+.md-find { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; border: 1px solid var(--border); border-bottom: none; background: var(--panel-2); }
+.md-find[hidden] { display: none; }
+.md-find input { width: auto; flex: 1 1 120px; min-width: 90px; max-width: 220px; padding: 4px 8px; font-size: 13px; }
+.md-find .md-find-opt { min-width: 30px; font-family: var(--mono); font-size: 12px; }
+.md-find .md-find-opt[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.md-find-count { min-width: 74px; padding: 0 6px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.md-find-count.none { color: var(--danger, #dc2626); }
+.md-text { position: relative; display: grid; min-width: 0; }
+.md-text textarea { position: relative; z-index: 1; }
+.md-text.finding textarea { background: transparent; }
+.md-find-backdrop { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: none;
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.6; padding: 14px; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; }
+.md-text.finding .md-find-backdrop { display: block; }
+.md-find-backdrop mark { color: transparent; background: rgb(250 204 21 / .38); border-radius: 2px; }
+.md-find-backdrop mark.cur { background: rgb(249 115 22 / .6); box-shadow: 0 0 0 1px rgb(234 88 12 / .9); }
 .md-preview img { max-width: 100%; }
 .md-ad-preview { display: grid; gap: 4px; margin: 1.5em 0; padding: 18px; text-align: center; font-size: .8rem; letter-spacing: .08em; color: var(--muted); border: 2px dashed var(--border); border-radius: 10px; }
 .md-ad-preview small { letter-spacing: 0; font-size: .8rem; }
@@ -282,7 +303,13 @@ pre.log { background: #0d1117; color: #c9d1d9; padding: 12px; border-radius: 6px
 }
 
 /* ---------- styled boxes (callouts) in the preview, same look as the site */
-.md-toolbar .md-callout-pick { width: auto; padding: 3px 8px; font-size: 13px; }
+.md-toolbar .md-callout-pick { width: auto; max-width: 122px; padding: 3px 8px; font-size: 13px; }
+.md-toolbar .md-heading-pick { max-width: 104px; }
+/* Icon-only toolbar buttons (Undo, Redo, lists, quote, code, link, link card, ad, image, table, Find & Replace) */
+.md-toolbar .md-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; padding: 5px 7px; line-height: 0; }
+.md-toolbar .md-icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.md-toolbar .md-icon-btn svg .fill { fill: currentColor; stroke: none; }
+.md-toolbar .md-icon-btn:disabled svg { opacity: .45; }
 .md-preview .callout { --c: #3b82f6; display: flex; gap: 14px; align-items: flex-start; margin: 1.2em 0; padding: 14px 18px 14px 20px;
   background: color-mix(in srgb, var(--c) 6%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 18%, var(--border));
   border-left: 5px solid var(--c); border-radius: 8px; }

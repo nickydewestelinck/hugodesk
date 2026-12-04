@@ -27,3 +27,15 @@
 .hd-item-links a.hd-primary { background: var(--hd-accent); border-color: var(--hd-accent); color: #fff; }
 .hd-item-logo { flex: none; width: 72px; height: 72px; object-fit: contain; border-radius: 10px; margin: 0; }
 @media (max-width: 560px) { .hd-item { flex-wrap: wrap; } .hd-item-logo { display: none; } }
+/* Speaking only: buttons to the speaker profiles (Sessionize, run.events) under the page title */
+.hd-profiles { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 4px; }
+.hd-profile-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; font-weight: 600; font-size: .95rem; line-height: 1.2;
+  color: var(--hd-text); background: var(--hd-surface); border: 1px solid var(--hd-border); border-radius: 999px; text-decoration: none; transition: border-color .15s, color .15s, transform .15s; }
+.hd-profile-btn:hover { color: var(--hd-accent); border-color: var(--hd-accent); transform: translateY(-1px); text-decoration: none; }
+.hd-profile-btn svg { flex: none; }
+/* In each service's own colours (from the official logos: sessionize.com/brand, run.events press page) */
+.hd-profile-btn.hd-profile-sessionize, .hd-profile-btn.hd-profile-runevents { color: #fff; border-color: transparent; }
+.hd-profile-btn.hd-profile-sessionize { background: #1AB394; }
+.hd-profile-btn.hd-profile-sessionize:hover { background: #179f84; color: #fff; }
+.hd-profile-btn.hd-profile-runevents { background: #6a4a9e; }
+.hd-profile-btn.hd-profile-runevents:hover { background: #5a3e88; color: #fff; }

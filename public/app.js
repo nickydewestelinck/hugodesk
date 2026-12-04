@@ -1378,6 +1378,26 @@ function seoCard(ctx) {
 const PAGE_FIELDS = ['title', 'description', 'layout', 'draft', 'toc', 'sidebar', 'searchExclude', 'aliases'];
 const ABOUT_FIELDS = ['name', 'role', 'image', 'skills', 'certifications', 'links', 'timeline'];
 
+/** Line icons for the editor toolbar (24 × 24, drawn with the text colour, so they follow light / dark mode) */
+const TOOL_ICONS = {
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  bullets: '<path d="M9 6h11M9 12h11M9 18h11"/><circle class="fill" cx="4.5" cy="6" r="1.3"/><circle class="fill" cx="4.5" cy="12" r="1.3"/><circle class="fill" cx="4.5" cy="18" r="1.3"/>',
+  numbers: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 4.5 5.5 4v4.5"/><path d="M3.8 13.2a1.3 1.3 0 0 1 2.5.4c0 .8-2.4 2-2.4 2.4h2.6"/><path d="M3.8 19.6h2.5"/>',
+  quote: '<path class="fill" d="M7 6.5a3.5 3.5 0 1 0 1.9 6.4c-.3 1.8-1.5 3.1-3.4 3.7l.5 1.4C9.2 17.1 10.5 14.4 10.5 11V10A3.5 3.5 0 0 0 7 6.5z"/><path class="fill" d="M16.5 6.5a3.5 3.5 0 1 0 1.9 6.4c-.3 1.8-1.5 3.1-3.4 3.7l.5 1.4c3.2-.9 4.5-3.6 4.5-7V10a3.5 3.5 0 0 0-3.5-3.5z"/>',
+  code: '<path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/>',
+  link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+  linkCard: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="6" y="7.5" width="5" height="5" rx="1"/><path d="M14 8.5h4M14 11.5h3M6 16.5h12"/>',
+  ad: '<path d="M3 10v4h3l9 5V5L6 10H3z"/><path d="m6 14 1.2 5H10l-1-4.3"/><path d="M18.5 9.5a3.5 3.5 0 0 1 0 5"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9.5 4v16"/>',
+  find: '<circle cx="10.5" cy="10.5" r="6"/><path d="m20 20-5.2-5.2"/>',
+  write: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>',
+  split: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+  preview: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+};
+const toolIcon = name => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${TOOL_ICONS[name]}</svg>`;
+
 routes.edit = async params => {
   const ctx = { path: params.get('path') };
   const file = await api('GET', '/api/content/file?path=' + encodeURIComponent(ctx.path));
@@ -1481,8 +1501,8 @@ routes.edit = async params => {
   const redo = () => { commitHist(); if (hist.i < hist.stack.length - 1) { hist.i++; applyHist(); } };
   // After a toolbar change: one undo step, then save and refresh the preview
   const edited = () => { commitHist(); setDirty(); schedulePreview(); };
-  const undoBtn = h('button', { type: 'button', class: 'btn small ghost', title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', onclick: undo }, '↶ Undo');
-  const redoBtn = h('button', { type: 'button', class: 'btn small ghost', title: 'Redo (Ctrl+Y or Ctrl+Shift+Z)', 'aria-label': 'Redo', onclick: redo }, '↷ Redo');
+  const undoBtn = h('button', { type: 'button', class: 'btn small ghost md-icon-btn', title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', onclick: undo, html: toolIcon('undo') });
+  const redoBtn = h('button', { type: 'button', class: 'btn small ghost md-icon-btn', title: 'Redo (Ctrl+Y or Ctrl+Shift+Z)', 'aria-label': 'Redo', onclick: redo, html: toolIcon('redo') });
   function drawUndo() {
     undoBtn.disabled = !(hist.i > 0 || textarea.value !== hist.stack[hist.i].v);
     redoBtn.disabled = !(hist.i < hist.stack.length - 1 && textarea.value === hist.stack[hist.i].v);
@@ -1532,12 +1552,165 @@ routes.edit = async params => {
     const ls = value.lastIndexOf('\n', s - 1) + 1;
     textarea.setRangeText(prefix, ls, ls, 'end'); textarea.focus(); edited();
   };
+  // Heading… menu: give the line the cursor is on heading level 1–5, or 0 = normal text. A line that already is a
+  // heading gets the new level (not a second "##"). The cursor stays where it was in the text.
+  const heading = level => {
+    commitHist();
+    const { selectionStart: s, selectionEnd: e, value } = textarea;
+    const ls = value.lastIndexOf('\n', s - 1) + 1;
+    const old = /^(#{1,6})(?:[ \t]+|$)/.exec(value.slice(ls, value.indexOf('\n', ls) < 0 ? value.length : value.indexOf('\n', ls)));
+    const prefix = level ? '#'.repeat(level) + ' ' : '';
+    const cut = old ? old[0].length : 0, shift = prefix.length - cut;
+    textarea.setRangeText(prefix, ls, ls + cut, 'preserve');
+    textarea.focus();
+    textarea.setSelectionRange(Math.max(ls + prefix.length, s + shift), Math.max(ls + prefix.length, e + shift));
+    edited();
+  };
   const insert = text => { commitHist(); textarea.setRangeText(text, textarea.selectionStart, textarea.selectionEnd, 'end'); textarea.focus(); edited(); };
   textarea.addEventListener('keydown', e => {
     if (e.key === 'Tab') { e.preventDefault(); insert('    '); }
     if ((e.ctrlKey || e.metaKey) && e.key === 'b') { e.preventDefault(); wrapSel('**'); }
     if ((e.ctrlKey || e.metaKey) && e.key === 'i') { e.preventDefault(); wrapSel('*'); }
   });
+
+  // ---- Find & Replace (Ctrl+F / Ctrl+H, or the Find button). A text field only shows its selection while it has the
+  // focus, so the matches are drawn in a layer behind the (then transparent) text field, at exactly the same place:
+  // same font, padding and line wrapping, scrolled along with it. The current match is also the field's selection.
+  const fr = { open: false, matches: [], cur: -1, error: '' };
+  const findInput = h('input', { type: 'search', placeholder: 'Find', 'aria-label': 'Find', spellcheck: false });
+  const replInput = h('input', { type: 'text', placeholder: 'Replace with', 'aria-label': 'Replace with', spellcheck: false });
+  const frOpt = (label, title) => {
+    const b = h('button', { type: 'button', class: 'btn small ghost md-find-opt', title, 'aria-pressed': 'false', onclick: () => {
+      b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); findAll(true); findInput.focus();
+    } }, label);
+    return b;
+  };
+  const optCase = frOpt('Aa', 'Match case'), optWord = frOpt('W', 'Whole words only'), optRe = frOpt('.*', 'Regular expression (replace can use $1, $2…)');
+  const frCount = h('span', { class: 'md-find-count', 'aria-live': 'polite' });
+  const backdrop = h('div', { class: 'md-find-backdrop', 'aria-hidden': 'true' });
+  const textPane = h('div', { class: 'md-text' }, backdrop, textarea);
+  wrap.prepend(textPane); // the text field moved into textPane: put that where the text field was
+  const on = b => b.getAttribute('aria-pressed') === 'true';
+  const frRegex = () => {
+    const q = findInput.value;
+    if (!q) return null;
+    let src = on(optRe) ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (on(optWord)) src = `(?<![\\p{L}\\p{N}_])(?:${src})(?![\\p{L}\\p{N}_])`;
+    return new RegExp(src, 'gmu' + (on(optCase) ? '' : 'i'));
+  };
+  const escHtmlText = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function drawMatches() {
+    if (!fr.open) return;
+    const v = textarea.value;
+    let html = '', at = 0;
+    fr.matches.forEach((m, i) => { html += escHtmlText(v.slice(at, m.s)) + `<mark${i === fr.cur ? ' class="cur"' : ''}>` + escHtmlText(v.slice(m.s, m.e)) + '</mark>'; at = m.e; });
+    backdrop.innerHTML = html + escHtmlText(v.slice(at)) + '\n ';
+    backdrop.style.right = (textarea.offsetWidth - textarea.clientWidth) + 'px'; // not under the scroll bar
+    backdrop.scrollTop = textarea.scrollTop;
+    frCount.textContent = fr.error || (!findInput.value ? '' : fr.matches.length ? `${fr.cur + 1} of ${fr.matches.length}` : 'No results');
+    frCount.classList.toggle('none', !!fr.error || (!!findInput.value && !fr.matches.length));
+  }
+  /** Find every match. keepPlace: the current match becomes the first one at or after the cursor. */
+  function findAll(keepPlace) {
+    fr.matches = []; fr.error = '';
+    let re = null;
+    try { re = frRegex(); } catch { fr.error = 'Invalid pattern'; }
+    if (re) for (const m of textarea.value.matchAll(re)) { if (m[0].length) fr.matches.push({ s: m.index, e: m.index + m[0].length }); if (fr.matches.length >= 5000) break; }
+    if (keepPlace) {
+      const from = textarea.selectionStart;
+      fr.cur = fr.matches.length ? Math.max(0, fr.matches.findIndex(m => m.s >= from)) : -1;
+    } else if (fr.cur >= fr.matches.length) fr.cur = fr.matches.length - 1;
+    drawMatches();
+  }
+  /** Select the current match in the text and scroll it into view (the focus stays where it is) */
+  function showCurrent() {
+    const m = fr.matches[fr.cur];
+    drawMatches();
+    if (!m) return;
+    textarea.setSelectionRange(m.s, m.e);
+    const mark = backdrop.querySelector('mark.cur');
+    if (mark && (mark.offsetTop < textarea.scrollTop || mark.offsetTop + mark.offsetHeight > textarea.scrollTop + textarea.clientHeight)) {
+      textarea.scrollTop = Math.max(0, mark.offsetTop - textarea.clientHeight / 3);
+      backdrop.scrollTop = textarea.scrollTop;
+    }
+  }
+  const step = dir => {
+    if (!fr.matches.length) return;
+    fr.cur = (fr.cur + dir + fr.matches.length) % fr.matches.length;
+    showCurrent();
+  };
+  /** The replacement for one match: $1, $2, $& … with a regular expression, else the text as it is */
+  const replacementFor = (matchText) => on(optRe) ? matchText.replace(new RegExp(frRegex().source, frRegex().flags.replace('g', '')), replInput.value) : replInput.value;
+  function replaceOne() {
+    const m = fr.matches[fr.cur];
+    if (!m) return;
+    let rep;
+    try { rep = replacementFor(textarea.value.slice(m.s, m.e)); } catch { return; }
+    commitHist();
+    textarea.setRangeText(rep, m.s, m.e, 'end');
+    edited();
+    findAll(false);
+    // On to the next match after the replaced text
+    const next = fr.matches.findIndex(x => x.s >= m.s + rep.length);
+    fr.cur = fr.matches.length ? (next < 0 ? 0 : next) : -1;
+    showCurrent();
+  }
+  function replaceAll() {
+    let re;
+    try { re = frRegex(); } catch { return; }
+    if (!re || !fr.matches.length) return;
+    const n = fr.matches.length, top = textarea.scrollTop;
+    commitHist();
+    textarea.value = textarea.value.replace(re, m => m.length ? replacementFor(m) : m);
+    textarea.scrollTop = top;
+    edited();
+    findAll(true);
+    toast(`Replaced ${n} ${n === 1 ? 'match' : 'matches'}`);
+  }
+  function openFind(focusReplace = false) {
+    const { selectionStart: s, selectionEnd: e, value } = textarea;
+    const sel = value.slice(s, e);
+    if (sel && !sel.includes('\n') && sel.length < 200) findInput.value = sel; // the selected word becomes the search
+    fr.open = true; findBar.hidden = false; textPane.classList.add('finding');
+    findAll(true);
+    if (fr.matches.length) showCurrent();
+    const target = focusReplace && findInput.value ? replInput : findInput;
+    target.focus(); target.select();
+  }
+  function closeFind() {
+    fr.open = false; findBar.hidden = true; textPane.classList.remove('finding'); backdrop.innerHTML = '';
+    textarea.focus();
+  }
+  findInput.addEventListener('input', () => { findAll(true); if (fr.matches.length) showCurrent(); });
+  const frKeys = e => {
+    if (e.key === 'Escape') { e.preventDefault(); closeFind(); }
+    else if (e.key === 'F3') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); findInput.focus(); findInput.select(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'h') { e.preventDefault(); replInput.focus(); replInput.select(); }
+  };
+  findInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); } else frKeys(e); });
+  replInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); if (e.ctrlKey || e.metaKey) replaceAll(); else replaceOne(); } else frKeys(e);
+  });
+  textarea.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'f' || k === 'h')) { e.preventDefault(); openFind(k === 'h'); }
+    else if (fr.open && e.key === 'F3') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
+    else if (fr.open && e.key === 'Escape') { e.preventDefault(); closeFind(); }
+  });
+  textarea.addEventListener('scroll', () => { if (fr.open) backdrop.scrollTop = textarea.scrollTop; });
+  let frTimer;
+  textarea.addEventListener('input', () => { if (fr.open) { clearTimeout(frTimer); frTimer = setTimeout(() => findAll(false), 120); } });
+  new ResizeObserver(() => drawMatches()).observe(textarea);
+  const findBar = h('div', { class: 'md-find', role: 'search', hidden: true },
+    findInput, optCase, optWord, optRe, frCount,
+    h('button', { type: 'button', class: 'btn small ghost', title: 'Previous (Shift+Enter, Shift+F3)', 'aria-label': 'Previous match', onclick: () => step(-1) }, '↑'),
+    h('button', { type: 'button', class: 'btn small ghost', title: 'Next (Enter, F3)', 'aria-label': 'Next match', onclick: () => step(1) }, '↓'),
+    h('span', { class: 'md-toolbar-sep', 'aria-hidden': 'true' }),
+    replInput,
+    h('button', { type: 'button', class: 'btn small', title: 'Replace this match and go to the next one (Enter in the Replace field)', onclick: replaceOne }, 'Replace'),
+    h('button', { type: 'button', class: 'btn small', title: 'Replace every match at once; one Undo puts them all back (Ctrl+Enter in the Replace field)', onclick: replaceAll }, 'Replace all'),
+    h('button', { type: 'button', class: 'btn small ghost', title: 'Close (Esc)', 'aria-label': 'Close Find & Replace', onclick: closeFind }, '✕'));
   // Images go on their own line so the caption/description line belongs to them
   const insertImage = md => {
     const before = textarea.value.slice(0, textarea.selectionStart);
@@ -1608,13 +1781,36 @@ routes.edit = async params => {
   }
 
   const tb = (label, title, fn) => h('button', { type: 'button', class: 'btn small ghost', title, onclick: fn }, label);
-  const modeBtn = mode => tb(mode[0], mode[1], () => { wrap.className = 'md-wrap ' + mode[2]; if (mode[2]) renderPreview(); });
-  const toolbar = h('div', { class: 'md-toolbar' },
+  // An icon-only button: its name for screen readers (aria-label), the longer explanation as tooltip (title)
+  const tbi = (icon, label, title, fn) => h('button', { type: 'button', class: 'btn small ghost md-icon-btn', 'aria-label': label, title, onclick: fn, html: toolIcon(icon) });
+  // Write / Split / Preview: which view the editor shows; the active one is marked (aria-pressed)
+  const modeBtns = [['write', 'Write', 'Write: the editor only', ''], ['split', 'Split', 'Split: the editor with the preview next to it', 'split'],
+    ['preview', 'Preview', 'Preview: the preview only', 'preview-only']].map(([icon, label, title, cls]) => {
+    const b = tbi(icon, label, title, () => {
+      wrap.className = 'md-wrap ' + cls;
+      if (cls) renderPreview();
+      modeBtns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    });
+    b.setAttribute('aria-pressed', String(wrap.classList.contains(cls || 'x') || (!cls && wrap.className === 'md-wrap')));
+    return b;
+  });
+  // Two rows: the writing tools and Find & Replace, and under them, on the right, the WebP switch and the view buttons
+  const toolbar = h('div', { class: 'md-toolbar' }, h('div', { class: 'md-toolbar-row' },
     undoBtn, redoBtn, h('span', { class: 'md-toolbar-sep', 'aria-hidden': 'true' }),
     tb('B', 'Bold (Ctrl+B)', () => wrapSel('**')), tb('I', 'Italic (Ctrl+I)', () => wrapSel('*')),
-    tb('H2', 'Heading', () => linePrefix('## ')), tb('H3', 'Sub-heading', () => linePrefix('### ')),
-    tb('• List', 'Bullet list', () => linePrefix('- ')), tb('1. List', 'Numbered list', () => linePrefix('1. ')),
-    tb('❝', 'Quote', () => linePrefix('> ')), tb('`code`', 'Inline code', () => wrapSel('`', '`', 'code')),
+    h('select', { class: 'md-callout-pick md-heading-pick', title: 'Make the line the cursor is on a heading (or normal text again)', onchange: e => {
+      const v = e.target.value; e.target.value = '';
+      if (v !== '') heading(Number(v));
+    } },
+      h('option', { value: '' }, 'Heading…'),
+      h('option', { value: '1', title: 'The largest. The post title usually already is one, so use it sparingly.' }, 'H1 · largest'),
+      h('option', { value: '2', title: 'A section' }, 'H2 · section'),
+      h('option', { value: '3', title: 'A sub-section' }, 'H3 · sub-section'),
+      h('option', { value: '4' }, 'H4'),
+      h('option', { value: '5' }, 'H5 · smallest'),
+      h('option', { value: '0' }, 'Normal text')),
+    tbi('bullets', 'Bullet list', 'Bullet list', () => linePrefix('- ')), tbi('numbers', 'Numbered list', 'Numbered list', () => linePrefix('1. ')),
+    tbi('quote', 'Quote', 'Quote', () => linePrefix('> ')), tbi('code', 'Inline code', 'Inline code', () => wrapSel('`', '`', 'code')),
     h('select', { class: 'md-callout-pick', title: 'Insert a code block, coloured for this kind of code (with line numbers)', onchange: e => {
       const lang = e.target.value; e.target.value = '';
       if (!lang) return;
@@ -1622,18 +1818,18 @@ routes.edit = async params => {
     } },
       h('option', { value: '' }, 'Code block…'),
       ...CODE_LANGS.map(([v, label]) => h('option', { value: v }, label))),
-    tb('Link', 'Link', () => { const url = prompt('Link URL:', 'https://'); if (url) wrapSel('[', `](${url})`, 'link text'); }),
-    editorHas('linkCard') && tb('Link card', 'A link shown as a card with the page\'s image, title and description', addLinkCard),
-    editorHas('adsense') && tb('Ad', 'Place a Google AdSense ad here (the ad unit from Google AdSense → Ads in posts)', () => insert('\n{{< adsense >}}\n')),
+    tbi('link', 'Link', 'Link', () => { const url = prompt('Link URL:', 'https://'); if (url) wrapSel('[', `](${url})`, 'link text'); }),
+    editorHas('linkCard') && tbi('linkCard', 'Link card', 'Link card: a link shown as a card with the page\'s image, title and description', addLinkCard),
+    editorHas('adsense') && tbi('ad', 'Advertisement', 'Advertisement: place a Google AdSense ad here (the ad unit from Google AdSense → Ads in posts)', () => insert('\n{{< adsense >}}\n')),
 
-    tb('Image', 'Insert image', async () => {
+    tbi('image', 'Image', 'Insert image', async () => {
       const src = await pickImage({ bundle: kind === 'post' ? fieldCtx : null });
       if (!src) return;
       const md = await imageDetails(src, previewUrl(src, fieldCtx.bundleDir));
       if (!md) { textarea.focus(); return; }
       insertImage(md);
     }),
-    tb('Table', 'Table', () => insert('\n| Column | Column |\n|--------|--------|\n| Value  | Value  |\n')),
+    tbi('table', 'Table', 'Table', () => insert('\n| Column | Column |\n|--------|--------|\n| Value  | Value  |\n')),
     // Styled boxes: built into Beacon, or the Styled boxes add-on (active, or the theme has it built in)
     (isBeacon() || editorHas('styledBoxes')) && h('select', { class: 'md-callout-pick', title: 'Insert a styled box (Info, Warning, OK, Error)', onchange: e => {
       const type = e.target.value; e.target.value = '';
@@ -1644,9 +1840,11 @@ routes.edit = async params => {
     } },
       h('option', { value: '' }, 'Box…'),
       ...['INFO', 'WARNING', 'OK', 'ERROR'].map(t => h('option', { value: t }, t[0] + t.slice(1).toLowerCase()))),
-    h('span', { class: 'spacer' }),
-    kind === 'post' && webpToggle(),
-    modeBtn(['Write', 'Editor only', '']), modeBtn(['Split', 'Editor + preview', 'split']), modeBtn(['Preview', 'Preview only', 'preview-only']));
+      tbi('find', 'Find & Replace', 'Find & Replace (Ctrl+F, Ctrl+H)', () => (fr.open ? (findInput.focus(), findInput.select()) : openFind()))),
+    h('div', { class: 'md-toolbar-row md-toolbar-row2' },
+      kind === 'post' && webpToggle(),
+      h('span', { class: 'md-toolbar-sep', 'aria-hidden': 'true' }),
+      h('div', { class: 'md-mode-group', role: 'group', 'aria-label': 'View' }, modeBtns)));
 
   // ---- side panel
   const side = [];
@@ -1758,7 +1956,7 @@ routes.edit = async params => {
 
   const titleInput = h('input', { class: 'title-input', value: fm.title || '', placeholder: 'Title', oninput: e => { fm.title = e.target.value; setDirty(); } });
   page.append(h('div', { class: 'editor' },
-    h('div', {}, titleInput, toolbar, wrap, h('div', { style: 'height:16px' }), extra),
+    h('div', {}, titleInput, toolbar, findBar, wrap, h('div', { style: 'height:16px' }), extra),
     h('div', { class: 'editor-side' }, side)));
   if (seo) {
     // Re-check SEO whenever anything in the editor changes (text, title, slug, tags, images…)
@@ -2256,11 +2454,35 @@ function addThemeCard(siteHasGit) {
 }
 
 // ---------- Data files (sessions, events)
-function dataView({ name, title, intro, listKey, fields, newItem }) {
+/**
+ * A screen with a list from a data file (talks, events…). settings (optional): { title, intro, fields } with site
+ * settings shown in a card above the list (e.g. the speaker profile links). Their keys are full config keys
+ * ("params.speaking.sessionize"); only the ones that changed are saved, with minimal edits to the config file.
+ */
+function dataView({ name, title, intro, listKey, fields, newItem, settings }) {
   return async () => {
     const file = name + '.toml';
     const { data } = await api('GET', '/api/data?name=' + encodeURIComponent(file));
-    const body = pageShell({ title, intro, onSave: () => api('PUT', '/api/data?name=' + encodeURIComponent(file), { data }) });
+    let cfgVals = null, cfgStart = '';
+    if (settings?.fields?.length) {
+      const { config } = await api('GET', '/api/config');
+      cfgVals = {};
+      for (const f of settings.fields) { const v = getPath(config, f.key); if (v !== undefined) setPath(cfgVals, f.key, v); }
+      cfgStart = JSON.stringify(settings.fields.map(f => getPath(cfgVals, f.key) ?? ''));
+    }
+    const body = pageShell({ title, intro, onSave: async () => {
+      await api('PUT', '/api/data?name=' + encodeURIComponent(file), { data });
+      if (!cfgVals) return;
+      const now = settings.fields.map(f => getPath(cfgVals, f.key) ?? '');
+      if (JSON.stringify(now) === cfgStart) return;
+      const before = JSON.parse(cfgStart), values = {};
+      settings.fields.forEach((f, i) => { if (JSON.stringify(now[i]) !== JSON.stringify(before[i])) values[f.key] = typeof now[i] === 'string' ? now[i].trim() || null : now[i]; });
+      await api('PATCH', '/api/config/values', { values });
+      cfgStart = JSON.stringify(now);
+    } });
+    if (cfgVals) body.append(h('div', { class: 'card' },
+      settings.title && h('h2', {}, settings.title), settings.intro && h('p', { class: 'muted', html: settings.intro }),
+      renderFields(settings.fields, cfgVals)));
     const today = new Date().toISOString().slice(0, 10);
     body.append(h('div', { class: 'card' }, renderFields([{
       key: listKey, type: 'list', searchable: true, addTop: true, addLabel: 'Add ' + name.split('/').pop().replace(/s$/, ''),
@@ -2272,8 +2494,20 @@ function dataView({ name, title, intro, listKey, fields, newItem }) {
   };
 }
 
+/** The speaker profile buttons on the Speaking page (Beacon: params.speaking; the Speaking add-on: params.hugodesk.speaking) */
+const speakerProfileSettings = base => ({
+  title: 'Speaker profiles',
+  intro: 'Buttons at the top of the Speaking page that link to your speaker profiles. Leave a link empty to hide its button.',
+  fields: [
+    { key: base + '.sessionize', label: 'Sessionize profile', type: 'url', placeholder: 'https://sessionize.com/your-name' },
+    { key: base + '.sessionizeLabel', label: 'Sessionize button text', placeholder: 'Sessionize profile' },
+    { key: base + '.runEvents', label: 'run.events profile', type: 'url', placeholder: 'https://run.events/…' },
+    { key: base + '.runEventsLabel', label: 'run.events button text', placeholder: 'run.events profile' },
+  ],
+});
+
 routes.sessions = dataView({
-  name: 'sessions', title: 'Speaking', listKey: 'sessions',
+  name: 'sessions', title: 'Speaking', listKey: 'sessions', settings: speakerProfileSettings('params.speaking'),
   intro: 'Talks shown on the Speaking page (<code>data/sessions.toml</code>). Sorted by date automatically; future dates appear under “Upcoming”.',
   newItem: () => ({ date: new Date().toISOString().slice(0, 10), title: '', event: '', type: 'Session' }),
   fields: [
@@ -4250,6 +4484,7 @@ async function loadAddons() {
     const s = a.screen;
     if (s.type === 'custom') routes['addon-' + a.id] = ADDON_CUSTOM[a.id] || routes.addons;
     else if (s.type === 'data') routes['addon-' + a.id] = dataView({ name: s.file, title: s.title || a.name, intro: s.intro || '', listKey: s.listKey, fields: s.fields,
+      settings: s.settings === 'speakerProfiles' ? speakerProfileSettings('params.hugodesk.speaking') : s.settings,
       newItem: () => ({ date: new Date().toISOString().slice(0, 10), ...(s.newItem || {}) }) });
     else routes['addon-' + a.id] = configView({ title: s.title || a.name, intro: s.intro || '', fields: s.fields });
   }

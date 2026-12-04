@@ -49,7 +49,13 @@ window.
 
 ### Writing and site content
 
-- **Editor** with a toolbar (bold, headings, lists, quotes, tables, links) and a live preview next to the text.
+- **Editor** with a compact toolbar of icon buttons (bold, a **Heading…** menu for H1–H5, lists, quotes, tables,
+  links; point at an icon for its name and shortcut) and a live preview; a second row on the right holds the
+  Write / Split / Preview buttons (the active view is highlighted)
+  next to the text. The Heading menu changes the level of a line that already is a heading, or makes it normal
+  text again.
+- **Find & Replace** in the editor (Ctrl+F / Ctrl+H): every match highlighted, *3 of 12*, previous / next, match
+  case, whole words, regular expressions with `$1` in the replacement, and **Replace all** as one undo step.
 - **Autosave**, and **undo / redo** that includes toolbar actions and pasted images.
 - **Images by paste or drag and drop**: stored with the post, made lighter automatically, with a prompt for a
   description (alt text).
@@ -59,6 +65,8 @@ window.
   unpublishing or deleting several posts at once.
 - **Safe deleting**: deleted posts, pages and images go to a trash folder.
 - **About** and **Speaking** (Beacon): your profile, experience, expertise and certifications, and your talks.
+- **Speaker profiles**: buttons to your **Sessionize** and **run.events** profiles on the Speaking page, filled in
+  on the Speaking screen (Beacon and the Speaking add-on); saving them changes only those settings in the config.
 - **Events**, **Media** (site images and the images next to each post, with unused ones marked) and **Data files**.
 
 ### Site layout
