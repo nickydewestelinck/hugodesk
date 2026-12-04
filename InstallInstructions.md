@@ -45,7 +45,7 @@ Then start it:
   welcome screen where you choose your website's folder; after that it opens that website straight away.
 - **macOS / Linux:** `HUGO_SITE=/path/to/my-hugo-site ./start-hugodesk.sh`
 
-Your browser opens HugoDesk. Go to **Site → Add-ons** to see which extra features your theme can get.
+Your browser opens HugoDesk. Go to **Tools → Plugins** to see which extra features your theme can get.
 
 Everything else in these instructions explains these steps in detail.
 
@@ -61,7 +61,7 @@ Everything else in these instructions explains these steps in detail.
 | **Hugo**, *extended* edition, **0.146 or newer** ([gohugo.io/installation](https://gohugo.io/installation/)) | The preview, the build button, image optimisation and **add-ons** | `hugo version` shows `v0.146` or higher and `+extended` |
 | **Git** (optional) ([git-scm.com](https://git-scm.com/)) | The Publish screen (commit & push), maintenance mode, social posts | `git --version` |
 
-**HugoDesk checks this for you.** When it starts without a website, the first screen is a **system check**: every program above (plus the GitHub CLI, Go and, on Windows, the WebView2 Runtime) in green when it is installed or red when it is missing, with an **Install** button that uses winget (Windows) or Homebrew (macOS). Find it again later under **General → System check**.
+**HugoDesk checks this for you.** When it starts without a website, the first screen is a **system check**: every program above (plus the GitHub CLI, Go and, on Windows, the WebView2 Runtime) in green when it is installed or red when it is missing, with an **Install** button that uses winget (Windows) or Homebrew (macOS). Find it again later under **Tools → System check**.
 
 On Windows, the easiest way to install them is with `winget` in a terminal:
 
@@ -268,33 +268,34 @@ welcome screen. Until a website is chosen, the other screens are hidden.
 | Screen | What it does |
 |---|---|
 | **Dashboard** | Post and page counts, recent posts, build the site. While the preview runs, a small **live preview** of your site (desktop or mobile) that updates as you save; click it to open the full preview. |
-| **About HugoDesk → Version** | Name, version, license and links to GitHub (source code, license, report a problem) and Buy Me a Coffee. The version (for example **HugoDesk v1.0**) is also shown at the bottom of the menu, under the colour switches; click it to open this screen. |
-| **About HugoDesk → Changelog** | Every version of HugoDesk and its features, newest first (from `CHANGELOG.md`). |
-| **About HugoDesk → Information** | This installation: the Node.js version, the system and the folder with HugoDesk's settings and backups, with links to the documentation and the System check. |
-| **About HugoDesk → MIT License** | The full license text (from the `LICENSE` file), with a link to it on GitHub. |
-| **About HugoDesk → Support HugoDesk** | Why support HugoDesk and a thank-you, with a **Buy me a coffee** button that opens Buy Me a Coffee in your browser (payment is handled there). The link comes from `funding` in `package.json`. |
+| **Search… (Ctrl+K)** | At the top of the menu, or **Ctrl+K** anywhere: type a few letters to jump to any screen (also the add-on screens), or to open a post or page by its title. **↑ ↓** to choose, **Enter** to open, **Esc** to close. |
 | **Preview bar** | Always at the bottom of the window: **Start preview** / **Stop preview** and **Open preview** (greyed out until the preview runs), with its status and address. |
-| **Posts / Pages** | Lists with **Published / Drafts / Scheduled / All posts / Pages** tabs, search, and bulk publish, unpublish or **delete** (tick posts; the Delete button turns red). Deleted items go to the trash. |
+| **Content → Posts / Pages** | Lists with **Published / Drafts / Scheduled / All posts / Pages** tabs, search, and bulk publish, unpublish or **delete** (tick posts; the Delete button turns red). Deleted items go to the trash. |
 | **Post editor** | See [Writing posts](#writing-posts). |
-| **Media** | **Site images**: the library in `static/images/` (or the folder you choose): upload, browse, delete. **Post & page images**: every image stored next to a post, grouped per post, with a filter for images the post doesn't use (safe to delete). |
-| **WordPress import** | Copy posts **and pages** from a WordPress site: text, images, tags, SEO data. Pages keep their old address (also sub-pages like `/services/intune/`) and can be added to a menu straight away. Content made with page builders (Divi, Elementor…) or leftover WordPress shortcodes is pointed out. |
-| **Navigation menus** | Hugo's `main` menu (with drop-downs) and any other menu your theme uses. |
-| **Theme settings** | Everything under `params` in your config, as a form, plus **+ Add setting** for options from your theme's docs. |
-| **Site publish → Status** | The branch, whether it's in sync with the remote, and every file changed since the last commit. |
-| **Site publish → Publish** | Put your changes live with Git: a commit message box with *Push after commit*. The commit runs in the background: **Check status** shows the current step (adding, committing, pushing), how long it has been running and Git's output so far, which helps when a push is slow; the page also checks by itself every few seconds. Also opened by the **Publish** button at the top right of every screen. |
-| **Site publish → Commit history** | Every commit, newest first: its ID (on a green background), message and date/time; commits not pushed yet are marked. *Show older commits* loads more. |
-| **Site publish → GitHub Actions** | Only for a site whose repository is on GitHub: the latest workflow runs (usually the build and deploy after a push) with their status (Success, Failed, Running…), workflow, branch, start time and duration, and a link to each run on GitHub. Updates itself every 15 seconds while a run is busy. A **private** repository needs the GitHub CLI, signed in once (*Sign in to GitHub…* opens GitHub's own sign-in; HugoDesk never sees your password). |
-| **Theme** | Switch between the themes in `themes/` (those with `cms = true` in their `theme.toml` first, the others below them). **Add a theme** puts a new one in `themes/` from a **Git link** (as a Git submodule when your site is a Git repository, else the files are copied; without Git, GitHub links are downloaded as a ZIP), a **ZIP file** (a link or a file on your PC) or a **folder on this PC**; it then shows what the theme needs (minimum Hugo version, an `exampleSite/` with its settings) and an **Activate** button. Something that is not a theme (for example HugoBlox kit, a project of Hugo Modules) is refused with an explanation, and nothing is left behind; folders in `themes/` that are not a theme are listed under **Not recognised as a theme** with a **Remove** button (a Git submodule is removed the Git way, a plain folder goes to the trash). Themes that support colour palettes (`palettes = true` in their `theme.toml`, palettes in `data/palettes.toml`) also get a **Colour palette** picker with a light and dark preview. |
-| **Settings** | Title, base URL, language, copyright, posts per page, code highlighting, permalinks, Google Analytics ID. |
-| **Add-ons** | Check which extra features your theme already has, and activate or deactivate the rest. See [Add-ons](#add-ons-extra-features-for-your-theme). Active add-ons get their own screen under **Add-ons** in the menu. |
-| **Backup & restore** | Zip the whole site to a local folder and/or Azure Blob Storage, and restore it. |
-| **Tools → Social Icons** (Beacon) | Your social media links: the icons on the left of the top bar on every page, also shown in a footer column when *Show the social icons from the top bar* is on there. Per link a name (tooltip), a built-in icon or your own logo image, and the address; ↑ / ↓ change the order. (Moved here from Header & top bar.) |
-| **Raw files** | Edit the config file and the data files as text (checked before saving, comments kept). Also your website's own templates in `layouts/` (`.html`), opened with **Edit …** on **Plugins** for a feature your site has its own version of: saved with a backup but not checked, so open the preview afterwards. Theme files are never edited here. |
-| **General → Data files** | Every TOML, YAML or JSON file in `data/`, as a form built from its contents. |
-| **Google Analytics → Stats** | Google Analytics 4 numbers per page, referrer, country and device, with four tabs: **Overview**, **Months** (the last 12 months or one year, day by day: shaded by how busy each day was, with month totals, the change against the month before and the same month a year earlier, and the posts published per month), **Years** (every year side by side, month by month, with year totals, the change against the year before and the posts published per year) and **Realtime**. Click a year, month or day to open it in the Overview. Optional. |
-| **Google Analytics → Import** | Import older Google Analytics exports (Universal Analytics, GA4 CSV files), so the Stats go back further than your GA4 property. |
-| **Google Analytics → Settings** | Connect your GA4 property (service account key) and set the Measurement ID your website uses. |
-| **Social posts** | Schedule posts about your articles on X, Bluesky and LinkedIn (sent by GitHub Actions). Optional. |
+| **Content → Media** | **Site images**: the library in `static/images/` (or the folder you choose): upload, browse, delete. **Post & page images**: every image stored next to a post, grouped per post, with a filter for images the post doesn't use (safe to delete). |
+| **Site & design → Settings** | Title, base URL, language, copyright, posts per page, code highlighting, permalinks, Google Analytics ID. |
+| **Site & design → Theme** | Switch between the themes in `themes/` (those with `cms = true` in their `theme.toml` first, the others below them). **Add a theme** puts a new one in `themes/` from a **Git link** (as a Git submodule when your site is a Git repository, else the files are copied; without Git, GitHub links are downloaded as a ZIP), a **ZIP file** (a link or a file on your PC) or a **folder on this PC**; it then shows what the theme needs (minimum Hugo version, an `exampleSite/` with its settings) and an **Activate** button. Something that is not a theme (for example HugoBlox kit, a project of Hugo Modules) is refused with an explanation, and nothing is left behind; folders in `themes/` that are not a theme are listed under **Not recognised as a theme** with a **Remove** button (a Git submodule is removed the Git way, a plain folder goes to the trash). Themes that support colour palettes (`palettes = true` in their `theme.toml`, palettes in `data/palettes.toml`) also get a **Colour palette** picker with a light and dark preview. |
+| **Site & design → Theme settings** | Everything under `params` in your config, as a form, plus **+ Add setting** for options from your theme's docs. |
+| **Site & design → Navigation menus** | Hugo's `main` menu (with drop-downs) and any other menu your theme uses. |
+| **Site & design → Social Icons** (Beacon) | Your social media links: the icons on the left of the top bar on every page, also shown in a footer column when *Show the social icons from the top bar* is on there. Per link a name (tooltip), a built-in icon or your own logo image, and the address; ↑ / ↓ change the order. (Moved here from Header & top bar.) |
+| **Publish → Status** | The branch, whether it's in sync with the remote, and every file changed since the last commit. |
+| **Publish → Publish** | Put your changes live with Git: a commit message box with *Push after commit*. The commit runs in the background: **Check status** shows the current step (adding, committing, pushing), how long it has been running and Git's output so far, which helps when a push is slow; the page also checks by itself every few seconds. Also opened by the **Publish** button at the top right of every screen. |
+| **Publish → Commit history** | The last 15 commits, newest first: their ID (on a green background), message and date/time; commits not pushed yet are marked. |
+| **Publish → GitHub Actions** | Only for a site whose repository is on GitHub: the latest workflow runs (usually the build and deploy after a push) with their status (Success, Failed, Running…), workflow, branch, start time and duration, and a link to each run on GitHub. Updates itself every 15 seconds while a run is busy. A **private** repository needs the GitHub CLI, signed in once (*Sign in to GitHub…* opens GitHub's own sign-in; HugoDesk never sees your password). |
+| **Insights → Analytics** | Google Analytics 4 numbers per page, referrer, country and device, with four tabs: **Overview**, **Months** (the last 12 months or one year, day by day: shaded by how busy each day was, with month totals, the change against the month before and the same month a year earlier, and the posts published per month), **Years** (every year side by side, month by month, with year totals, the change against the year before and the posts published per year) and **Realtime**. Click a year, month or day to open it in the Overview. Optional. |
+| **Insights → Analytics import** | Import older Google Analytics exports (Universal Analytics, GA4 CSV files), so the Stats go back further than your GA4 property. |
+| **Insights → Analytics settings** | Connect your GA4 property (service account key) and set the Measurement ID your website uses. |
+| **Tools → Plugins** | Check which extra features your theme already has, and activate or deactivate the rest. See [Add-ons](#add-ons-extra-features-for-your-theme). Active add-ons get their own screen under **Add-ons** in the menu. An add-on that has a newer version in this HugoDesk shows **Update available** and an **Update** button: the files you didn't change get the new version (a copy of each goes to `backups/`), files you changed yourself are kept and listed, and new settings get their default. |
+| **Tools → WordPress import** | Copy posts **and pages** from a WordPress site: text, images, tags, SEO data. Pages keep their old address (also sub-pages like `/services/intune/`) and can be added to a menu straight away. Content made with page builders (Divi, Elementor…) or leftover WordPress shortcodes is pointed out. |
+| **Tools → Backup & restore** | Zip the whole site to a local folder and/or Azure Blob Storage, and restore it. |
+| **Tools → Raw files** | Edit the config file and the data files as text (checked before saving, comments kept). Also your website's own templates in `layouts/` (`.html`), opened with **Edit …** on **Plugins** for a feature your site has its own version of: saved with a backup but not checked, so open the preview afterwards. Theme files are never edited here. |
+| **Tools → Data files** | Every TOML, YAML or JSON file in `data/`, as a form built from its contents. |
+| **Tools → Social posts** (Preview) | Schedule posts about your articles on X, Bluesky and LinkedIn (sent by GitHub Actions). Optional. |
+| **Help & about → Version** | Name, version, license and links to GitHub (source code, license, report a problem) and Buy Me a Coffee. The version (for example **HugoDesk v1.0**) is also shown at the bottom of the menu, under the colour switches; click it to open this screen. |
+| **Help & about → Changelog** | Every version of HugoDesk and its features, newest first (from `CHANGELOG.md`). |
+| **Help & about → Information** | This installation: the Node.js version, the system and the folder with HugoDesk's settings and backups, with links to the documentation and the System check. |
+| **Help & about → MIT License** | The full license text (from the `LICENSE` file), with a link to it on GitHub. |
+| **Help & about → Support HugoDesk** | Why support HugoDesk and a thank-you, with a **Buy me a coffee** button that opens Buy Me a Coffee in your browser (payment is handled there). The link comes from `funding` in `package.json`. |
 
 WordPress import, Analytics, Social posts, Backup, the SEO panel and the Theme screen can be switched off (see
 [Settings file](#settings-file-hugodeskjson)). At the bottom of the menu, the light / dark switch and the colour
@@ -355,7 +356,7 @@ and take them away again. They never change the theme itself, so updating the th
 ### Step by step: enable an add-on
 
 1. Make sure Hugo **0.146 or newer** is installed (`hugo version`) and your theme is in `themes/`.
-2. In HugoDesk, open **Site → Add-ons**. For every add-on you see a status:
+2. In HugoDesk, open **Tools → Plugins**. For every add-on you see a status:
 
    | Status | Meaning | What you can do |
    |---|---|---|
@@ -384,7 +385,7 @@ and take them away again. They never change the theme itself, so updating the th
 | **Top bar** | A slim bar above everything with the date and time, a few links, a short message and social icons. | Open **Add-ons → Top bar**: choose **Date and time** (date and time, date only or time only, optionally with seconds; shown on the left in each visitor's own time zone), add **Links** (with *Open in a new tab* if you like), write the message (Markdown links allowed), add social links (LinkedIn, X, Bluesky, GitHub…) and pick colours. A thin line separates the date and time, the links and the message. The links of a menu named `top` (**Navigation menus**) are shown too. |
 | **Speaking page** | `content/speaking.md`: your talks, upcoming (highlighted) and past, with event, location, abstract and links to slides and recordings, and under the title buttons to your **Sessionize** and **run.events** speaker profiles. | Add talks under **Add-ons → Speaking**; fill in your profile links in the **Speaker profiles** card at the top of that screen (a button only shows when its link is filled in; the button texts can be changed). The Beacon theme has the same card on its **Speaking** screen. Future dates show under "Upcoming" automatically. Add the page to your main menu under **Navigation menus** (page `/speaking`). |
 | **Events page** | `content/events.md`: events you organise, upcoming with a **Register** button, past with recording, slides and photos. | Add events under **Add-ons → Events**, then add `/events` to a menu. |
-| **Cookie consent** | A banner (bottom left) that asks visitors before Google Analytics is used, with **Accept**, **Reject** and a link to your privacy policy. Analytics is only loaded after *Accept*; the choice is kept for 12 months; *Reject* removes the `_ga` cookies. A small **Cookie settings** button (or any link to `#cookie-settings`, e.g. in a footer menu) lets visitors change their choice. | Save your Measurement ID under **Google Analytics → Settings** (no ID: no banner). Activate the add-on; while it is active, Hugo's own Google Analytics template is switched off (`privacy.googleAnalytics.disable = true` in the config; deactivating puts it back), so the theme can't load Analytics without asking. Texts, the privacy policy page and **Show the site logo** (on the left of the banner; the site's own logo, or another one for light and dark mode): **Site add-ons → Cookie consent**. **Google Analytics → Settings** shows whether visitors are asked, and lists theme templates that load Analytics themselves (those must be edited, as no banner can stop them). |
+| **Cookie consent** | A banner (bottom left) that asks visitors before Google Analytics is used, with **Accept**, **Reject** and a link to your privacy policy. Analytics is only loaded after *Accept*; the choice is kept for 12 months; *Reject* removes the `_ga` cookies. A small **Cookie settings** button (or any link to `#cookie-settings`, e.g. in a footer menu) lets visitors change their choice. | Save your Measurement ID under **Insights → Analytics settings** (no ID: no banner). Activate the add-on; while it is active, Hugo's own Google Analytics template is switched off (`privacy.googleAnalytics.disable = true` in the config; deactivating puts it back), so the theme can't load Analytics without asking. Texts, the privacy policy page and **Show the site logo** (on the left of the banner; the site's own logo, or another one for light and dark mode): **Site add-ons → Cookie consent**. **Insights → Analytics settings** shows whether visitors are asked, and lists theme templates that load Analytics themselves (those must be edited, as no banner can stop them). |
 | **Google AdSense** | Ads from your Google AdSense account: an ad card in the **sidebar** (between Recommended and Latest posts, with the Sidebar add-on), ads **in posts** wherever you place them, and optionally **Auto ads**. Adds the AdSense verification tag to every page and creates **`/ads.txt`** from your publisher ID (your own `static/ads.txt` is used instead when you have one). Each ad has a small label (e.g. *Advertisement*); an ad space Google can't fill, for example before your site is approved, hides itself. | Open **Site add-ons → Google AdSense** and fill in your **Publisher ID** (AdSense → Account → Settings → Account information). Publish the site, then verify it in AdSense under **Sites** with the **ads.txt** option and request a review. For the **sidebar**, create a **Display ad** unit under **Ads → By ad unit** (shape *Square*, size *Responsive*) and paste its *data-ad-slot* number under **Ad in the sidebar** (shape *Square / rectangle*). For **posts**, create an **In-article ad** unit, which fills the width of your text, and paste its number under **Ads in posts** with shape *In-article*. In the editor, the **Ad** button places `{{< adsense >}}` in a post (the preview shows a dashed box there); `{{< adsense slot="…" format="…" >}}` uses another ad unit or shape for one ad. Turn **Auto ads** off in AdSense (**Ads → By site**) unless you want Google to add more ads. **Consent:** with the Cookie consent add-on, visitors who didn't click *Accept* get non-personalised ads; for visitors from the EU and UK, Google also requires its consent message (**AdSense → Privacy & messaging → European regulations**). Mention AdSense in your privacy policy. When you deactivate the add-on, HugoDesk lists the posts that still contain `{{< adsense >}}`: remove it there first, or the site no longer builds. |
 | **Maintenance mode** | One switch that shows a maintenance page for **every** address of your live site, and puts it back online. | Only for sites on **Azure Static Web Apps** that deploy from Git. Open **Add-ons → Maintenance mode**, set the text, and use the red button. HugoDesk commits and pushes only the maintenance files; the change is live a few minutes after the deployment. |
 
@@ -453,7 +454,7 @@ field; the add-ons in `addons/` are working examples. Restart HugoDesk after add
 HugoDesk edits files on your computer. Nothing changes on your live site until you build and publish it:
 
 - **Your host deploys from Git** (GitHub Pages, Netlify, Cloudflare Pages, Azure Static Web Apps…): on the
-  **Publish** screen (menu **Site → Publish**), check the changed files, write a short message and click **Commit**
+  **Publish** screen (menu **Publish → Publish**), check the changed files, write a short message and click **Commit**
   with *Push after commit* ticked. Include the add-on files: `layouts/`,
   `assets/hugodesk/`, `content/`, `data/` and `.hugodesk/`.
 - **You upload the files yourself:** use **Build** on the Dashboard (runs `hugo`), then upload the `public/`
@@ -493,7 +494,8 @@ It follows along when you switch websites. Set `preset` in `hugodesk.json` only 
   for nested fields, e.g. `cover.image`. Extra features come from [add-ons](#add-ons-extra-features-for-your-theme).
 - **`beacon`** is for sites built on the Beacon theme that HugoDesk was first made for. It adds the About,
   Speaking, Events, Header & top bar, Sidebar, Footer and Social Icons screens for that theme's own features (the Footer screen
-  also sets the **bottom line** at the very bottom of every page: `{year}` for the current year, Markdown links;
+  has one list of **columns** in their order left to right, ↑ / ↓ to move one; tick *Site column* for the column with the
+  site's name and description, which can be placed anywhere. It also sets the **bottom line** at the very bottom of every page: `{year}` for the current year, Markdown links;
   empty keeps “© year, author. Built with Hugo.”). It also
   adds the featured image fields, the post options and the styled "Box…" callouts in the editor, and saves the
   Google Analytics ID where Beacon reads it (`params.analytics.google`). Don't force it on for other themes.
@@ -513,7 +515,8 @@ always saved in the format it already had. New posts are created as `content/<po
 | Format | Saving from a form screen |
 |---|---|
 | YAML | Only the values you changed are rewritten. Comments and layout are kept. |
-| TOML, JSON | The file is rewritten neatly. The comment block at the very top is kept; comments further down are dropped. |
+| TOML | Only what you changed is edited: a value on its own line, a changed list of tables (`[[…]]`, e.g. social icons) block by block. Comments, order and layout of everything else are kept. HugoDesk reads the result back first; in the rare case it can't make the change this way (e.g. keys that need quotes), the file is rewritten as before, keeping the comment block at the very top. |
+| JSON | The file is rewritten neatly (JSON has no comments). |
 
 The **Raw files** screen always keeps everything exactly as you type it. Small single-value changes (switching
 theme, setting the Analytics ID, settings added by add-ons) are made as minimal edits that keep comments in every
@@ -556,7 +559,7 @@ saved in JSON files in the HugoDesk folder, **never in your site**.
 - **WordPress import.** Public posts need no login. For drafts and private posts, use a WordPress
   *Application Password*.
 - **Analytics.** Needs a Google Analytics 4 property. To see the numbers inside HugoDesk, you also need a
-  Google Cloud service account with read access to that property (set up under **Google Analytics → Settings**).
+  Google Cloud service account with read access to that property (set up under **Insights → Analytics settings**).
 - **Social posts.** Needs your site in a **GitHub** repository and the GitHub CLI (`gh`). HugoDesk installs a
   workflow (`.github/workflows/social-posts.yml`) in your site and keeps the queue on a separate `social`
   branch, so it never triggers a site deploy.

@@ -510,6 +510,7 @@ img.serp-icon { object-fit: cover; padding: 3px; }
 .addon-actions { margin-top: 10px; gap: 8px; }
 .pill.addon-pill.ok { background: var(--ok-soft); color: var(--ok); opacity: 1; }
 .pill.addon-pill.info { background: var(--accent-soft); color: var(--accent); opacity: 1; }
+.pill.addon-pill.warn { background: var(--warn-soft); color: var(--warn); opacity: 1; margin-left: 6px; }
 .site-menu-icon { flex: none; width: 20px; text-align: center; font-size: 14px; }
 
 /* Media: images next to posts, grouped per post */
@@ -557,7 +558,7 @@ img.serp-icon { object-fit: cover; padding: 3px; }
 .accent-dot.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
 
 /* Welcome screen (no website chosen yet): the menu stays hidden until a website is open */
-.no-site #nav, .no-site #hugo-toggle, .no-site #hugo-link { display: none !important; }
+.no-site #nav, .no-site #nav-search, .no-site #hugo-toggle, .no-site #hugo-link { display: none !important; }
 .welcome-card { display: flex; gap: 20px; align-items: center; }
 .welcome-card h2 { margin: 0 0 4px; }
 .welcome-card p { margin: 0 0 14px; }
@@ -727,3 +728,21 @@ body.no-site { --footer-h: 0px; }
 .maint-preview-frame { display: block; width: 100%; height: 560px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
 .maint-preview.is-phone .maint-preview-frame { width: 390px; max-width: 100%; height: 700px; }
 .maint-preview-size .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+/* Quick search (Ctrl+K): the Search… button at the top of the menu and the search box */
+.nav-search { display: flex; align-items: center; gap: 8px; margin: 8px 8px 0; padding: 6px 10px; font: inherit; font-size: 13px; text-align: left;
+  color: var(--nav-text); background: transparent; border: 1px solid var(--nav-border); border-radius: 6px; cursor: pointer; }
+.nav-search:hover { color: var(--nav-strong); border-color: color-mix(in srgb, var(--nav-strong) 35%, var(--nav-border)); }
+.nav-search span:nth-child(2) { flex: 1; opacity: .8; }
+.nav-search-icon { font-size: 15px; line-height: 1; }
+.nav-search kbd { font: 11px var(--mono); padding: 1px 5px; border: 1px solid var(--nav-border); border-radius: 4px; opacity: .75; }
+.qs-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; background: rgb(15 23 42 / .35); }
+.qs-box { width: min(620px, calc(100vw - 32px)); background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 20px 60px rgb(0 0 0 / .3); overflow: hidden; }
+.qs-box input { width: 100%; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 14px 16px; font-size: 16px; background: var(--panel); }
+.qs-box input:focus { outline: none; }
+.qs-list { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow-y: auto; }
+.qs-item { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.qs-item.active { background: var(--accent-soft); color: var(--accent); }
+.qs-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qs-hint { flex: none; font-size: 12px; color: var(--muted); }
+.qs-empty { padding: 10px; }
+.qs-help { padding: 8px 14px; border-top: 1px solid var(--border); }

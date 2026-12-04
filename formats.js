@@ -174,3 +174,122 @@ export function setConfigValue(text, format, dotted, value) {
   }
   return lines.join(eol);
 }
+
+// ---------------------------------------------------------------- TOML: save only what changed
+const isPlainObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isTableArray = v => Array.isArray(v) && v.length > 0 && v.every(isPlainObj);
+const BARE_KEY = /^[A-Za-z0-9_-]+$/;
+/** Values as the screens see them (dates become strings), with empty tables left out, for comparing */
+const normalized = v => prune(JSON.parse(JSON.stringify(v ?? {})));
+function prune(v) {
+  if (Array.isArray(v)) return v.map(prune);
+  if (!isPlainObj(v)) return v;
+  const out = {};
+  for (const [k, x] of Object.entries(v)) { const p = prune(x); if (isPlainObj(p) && !Object.keys(p).length) continue; out[k] = p; }
+  return out;
+}
+function sameValue(a, b) {
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameValue(x, b[i]));
+  if (isPlainObj(a) || isPlainObj(b)) {
+    if (!isPlainObj(a) || !isPlainObj(b)) return false;
+    const ka = Object.keys(a), kb = Object.keys(b);
+    return ka.length === kb.length && ka.every(k => k in b && sameValue(a[k], b[k]));
+  }
+  return a === b;
+}
+
+/** The table headers of a TOML text: [{ at (line), name ("params.sidebar"), array ([[…]]) }] */
+function tomlHeaders(lines) {
+  const out = [];
+  lines.forEach((l, at) => {
+    const m = /^\s*(\[\[?)\s*([A-Za-z0-9_.-]+)\s*\]\]?\s*(#.*)?$/.exec(l);
+    if (m) out.push({ at, name: m[2], array: m[1] === '[[' });
+  });
+  return out;
+}
+
+/**
+ * Replace an array of tables ([[a.b]] blocks, with their sub-tables [a.b.c]) by new items, where the first block
+ * was; comment lines at the end of a removed block stay when the next block stays (they belong to that one).
+ */
+function replaceTableArray(text, dotted, items) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(/\r?\n/);
+  const heads = tomlHeaders(lines);
+  // Its own [[a.b]] blocks (or a plain [a.b] table, when a whole table is removed) and their sub-tables
+  const belongs = hd => hd.name === dotted || hd.name.startsWith(dotted + '.');
+  const remove = [];
+  heads.forEach((hd, i) => {
+    if (!belongs(hd)) return;
+    const next = heads[i + 1];
+    let end = next ? next.at : lines.length;
+    if (next && !belongs(next)) while (end > hd.at + 1 && /^\s*(#|$)/.test(lines[end - 1])) end--; // keep the next block's comments
+    remove.push([hd.at, end]);
+  });
+  // The new blocks, made by the TOML writer, keeping only this array's blocks
+  let fresh = [];
+  if (items.length) {
+    const nested = dotted.split('.').reduceRight((acc, k) => ({ [k]: acc }), items);
+    const gl = stringifyToml(nested).split(/\r?\n/);
+    const gh = tomlHeaders(gl);
+    gh.forEach((hd, i) => { if (belongs(hd)) fresh.push(...gl.slice(hd.at, gh[i + 1] ? gh[i + 1].at : gl.length)); });
+    while (fresh.length && fresh.at(-1).trim() === '') fresh.pop();
+  }
+  let at;
+  for (const [s, e] of remove.reverse()) { lines.splice(s, e - s); at = s; }
+  if (at === undefined) {
+    if (!fresh.length) return text;
+    while (lines.length && lines.at(-1).trim() === '') lines.pop();
+    lines.push('', ...fresh, '');
+  } else if (fresh.length) {
+    lines.splice(at, 0, ...fresh, ...(lines[at] !== undefined && lines[at].trim() !== '' ? [''] : []));
+  }
+  return lines.join(eol);
+}
+
+/**
+ * TOML: apply a new object to the existing text, changing only what differs, so comments, order and layout of
+ * everything else are kept (the counterpart of updateYamlText). Single values are edited on their own line; a
+ * changed array of tables ([[…]]) is replaced block by block. The result is read back and must give exactly the
+ * new object; when it doesn't (or something can't be edited this way), null is returned and the caller rewrites
+ * the whole file as before.
+ */
+export function updateTomlText(text, obj) {
+  let before;
+  try { before = normalized(parseToml(text)); } catch { return null; }
+  const want = normalized(obj);
+  const edits = [];
+  (function diff(a, b, path) {
+    if (sameValue(a, b)) return;
+    if (isPlainObj(a) && isPlainObj(b)) { for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) diff(a[k], b[k], [...path, k]); return; }
+    edits.push({ path, from: a, to: b });
+  })(before, want, []);
+  if (!edits.length) return text;
+  let out = text;
+  try {
+    for (const { path, from, to } of edits) {
+      if (!path.length || !path.every(k => BARE_KEY.test(k))) return null; // keys that need quotes: rewrite instead
+      const dotted = path.join('.');
+      if (isTableArray(to) || isTableArray(from)) out = replaceTableArray(out, dotted, isTableArray(to) ? to : []);
+      else if (isPlainObj(to)) {
+        // A new (or formerly non-table) table: set its values one by one, so they land under [its.header]
+        if (from !== undefined) out = setConfigValue(out, 'toml', dotted, undefined);
+        (function set(o, p) {
+          for (const [k, v] of Object.entries(o)) {
+            if (!BARE_KEY.test(k)) throw new Error('quoted key');
+            if (isPlainObj(v)) set(v, [...p, k]);
+            else if (isTableArray(v)) out = replaceTableArray(out, [...p, k].join('.'), v);
+            else out = setConfigValue(out, 'toml', [...p, k].join('.'), v);
+          }
+        })(to, path);
+      } else if (isPlainObj(from)) { // a table that is gone (or became a single value): remove its blocks
+        out = replaceTableArray(out, dotted, []);
+        if (to !== undefined && to !== null) out = setConfigValue(out, 'toml', dotted, to);
+      }
+      else if (to === null) return null;
+      else out = setConfigValue(out, 'toml', dotted, to); // a value, a list of values, or undefined (removed)
+    }
+    // The check: the edited text must read back as exactly the new object
+    return sameValue(normalized(parseToml(out)), want) ? out : null;
+  } catch { return null; }
+}

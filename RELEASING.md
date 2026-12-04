@@ -50,7 +50,7 @@ In `package.json` the number always has three parts (`1.1.0`); HugoDesk and the 
 
 The GitHub CLI (`gh`) creates releases from the terminal. Install it with one of these:
 
-- In HugoDesk: **General → System check**, *GitHub CLI*, **Install**.
+- In HugoDesk: **Tools → System check**, *GitHub CLI*, **Install**.
 - Or in PowerShell:
 
   ```powershell

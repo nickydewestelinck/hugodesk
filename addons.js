@@ -115,6 +115,7 @@ export class Addons {
     for (const a of list) {
       const rec = m.addons?.[a.id];
       let state = 'available', where = '', changed = [], missing = [];
+      let update = null;
       if (rec) {
         state = 'active';
         for (const [rel, hash] of Object.entries(rec.files || {})) {
@@ -122,6 +123,7 @@ export class Addons {
           if (!(await exists(f))) missing.push(rel);
           else if (sha(await fsp.readFile(f, 'utf8')) !== hash) changed.push(rel);
         }
+        update = await this.updatePlan(a, rec);
       } else {
         for (const rel of a.detect?.theme || []) if (themeDir && await exists(path.join(themeDir, rel))) { state = 'theme'; where = rel; break; }
         if (state === 'available') for (const rel of [...(a.detect?.site || []), ...(a.detect?.theme || [])]) {
@@ -131,6 +133,7 @@ export class Addons {
       out.push({
         id: a.id, name: a.name, group: a.group || 'Other', description: a.description || '', details: a.details || '',
         state, where, changed, missing, installed: rec?.installed || null, screen: a.screen || null, editor: a.editor || [], manage: a.manage || [],
+        update: update && update.available ? { files: update.steps.filter(s => s.do !== 'keep').map(s => s.rel), kept: update.steps.filter(s => s.do === 'keep').map(s => s.rel), config: update.config, create: update.create } : null,
         needsHooks: Object.keys(a.hooks || {}).some(k => k !== 'head') ? Object.keys(a.hooks).filter(k => k !== 'head') : [],
       });
     }
@@ -161,10 +164,7 @@ export class Addons {
     if (v && cmpVersion(v, '0.146.0') < 0) throw new AddonError(`Add-ons need Hugo 0.146 or newer; this PC has Hugo ${v}.`);
 
     // What will be written: refuse to overwrite files the site already has
-    const plan = [];
-    for (const rel of a.files || []) plan.push({ rel, src: path.join(a._dir, 'files', rel) });
-    if (a.css) plan.push({ rel: `assets/hugodesk/${id}.css`, src: path.join(a._dir, a.css) });
-    if (a.js) plan.push({ rel: `assets/hugodesk/${id}.js`, src: path.join(a._dir, a.js) });
+    const plan = this.filesOf(a);
     const clash = [];
     for (const p of plan) if (await exists(path.join(this.root, p.rel))) clash.push(p.rel);
     if (clash.length) throw new AddonError(`These files already exist in your site, so ${a.name} was not activated: ${clash.join(', ')}`);
@@ -205,6 +205,103 @@ export class Addons {
     await this.saveManifest(m);
     const hooks = await this.syncHooks();
     return { ok: true, created: rec.created, config: rec.config, problems: hooks.problems };
+  }
+
+  /** The files an add-on puts in the website: [{ rel ("layouts/…" or "assets/hugodesk/<id>.css|js"), src }] */
+  filesOf(a) {
+    const plan = [];
+    for (const rel of a.files || []) plan.push({ rel: toPosix(rel), src: path.join(a._dir, 'files', rel) });
+    if (a.css) plan.push({ rel: `assets/hugodesk/${a.id}.css`, src: path.join(a._dir, a.css) });
+    if (a.js) plan.push({ rel: `assets/hugodesk/${a.id}.js`, src: path.join(a._dir, a.js) });
+    return plan;
+  }
+
+  // ------------------------------------------------------------------ updates
+  /**
+   * What updating an active add-on to HugoDesk's current version would do. steps: [{ rel, do }] with do:
+   *   update  the website has the installed version: replaced by the new one
+   *   add     new in this version, or missing in the website: written
+   *   remove  no longer part of the add-on, unchanged in the website: removed
+   *   keep    you changed this file yourself: left as it is (it doesn't get the new version)
+   * (same: the website already has the new version; only the record is updated.) Plus config (new settings with a
+   * default that the site doesn't have yet) and create (starter pages / data files that are missing).
+   */
+  async updatePlan(a, rec) {
+    const steps = [];
+    const plan = this.filesOf(a);
+    for (const p of plan) {
+      const text = await fsp.readFile(p.src, 'utf8').catch(() => null);
+      if (text === null) continue;
+      const newHash = sha(text), had = rec.files?.[p.rel];
+      const f = path.join(this.root, p.rel);
+      const siteHash = (await exists(f)) ? sha(await fsp.readFile(f, 'utf8')) : null;
+      if (had === undefined) {
+        if (siteHash === null) steps.push({ rel: p.rel, do: 'add', text });
+        else if (siteHash !== newHash) steps.push({ rel: p.rel, do: 'keep' });
+        else steps.push({ rel: p.rel, do: 'same', text });
+        continue;
+      }
+      if (siteHash === null) { steps.push({ rel: p.rel, do: 'add', text }); continue; }
+      if (newHash === had) continue; // no new version of this file
+      steps.push(siteHash === had ? { rel: p.rel, do: 'update', text } : siteHash === newHash ? { rel: p.rel, do: 'same', text } : { rel: p.rel, do: 'keep' });
+    }
+    for (const [rel, had] of Object.entries(rec.files || {})) {
+      if (plan.some(p => p.rel === rel)) continue;
+      const f = path.join(this.root, rel);
+      if (!(await exists(f))) continue;
+      steps.push({ rel, do: sha(await fsp.readFile(f, 'utf8')) === had ? 'remove' : 'keep' });
+    }
+    let cfg = {};
+    try { cfg = await this.readConfig(); } catch { /* no defaults then */ }
+    const config = Object.keys(a.config || {}).filter(k => k.split('.').reduce((o, x) => o?.[x], cfg) === undefined && !(rec.config || []).includes(k));
+    const create = [];
+    for (const rel of Object.keys({ ...(a.content || {}), ...(a.data || {}) })) {
+      if (!(rec.created || []).includes(rel) && !(await exists(path.join(this.root, rel)))) create.push(rel);
+    }
+    const real = steps.filter(s => s.do !== 'same');
+    return { steps: real, sameSteps: steps.filter(s => s.do === 'same'), config, create,
+      available: real.some(s => s.do !== 'keep') || config.length > 0 || create.length > 0 };
+  }
+
+  /** Update an active add-on to HugoDesk's current version, keeping the files you changed yourself. */
+  async update(id) {
+    const a = await this.get(id);
+    const m = await this.manifest();
+    const rec = m.addons[id];
+    if (!rec) throw new AddonError(`${a.name} is not active.`);
+    rec.files ||= {};
+    const { steps, sameSteps, config, create } = await this.updatePlan(a, rec);
+    const done = { updated: [], added: [], removed: [], kept: [], config: [], created: [] };
+    for (const s of [...steps, ...sameSteps]) {
+      const f = path.join(this.root, s.rel);
+      if (s.do === 'update' || s.do === 'add') {
+        if (await exists(f)) await this.backup(f);
+        await fsp.mkdir(path.dirname(f), { recursive: true });
+        await fsp.writeFile(f, s.text, 'utf8');
+        rec.files[s.rel] = sha(s.text);
+        done[s.do === 'update' ? 'updated' : 'added'].push(s.rel);
+      } else if (s.do === 'same') rec.files[s.rel] = sha(s.text);
+      else if (s.do === 'remove') {
+        await fsp.rm(f, { force: true });
+        await this.pruneDirs(path.dirname(f));
+        delete rec.files[s.rel];
+        done.removed.push(s.rel);
+      } else if (s.do === 'keep') done.kept.push(s.rel);
+    }
+    const starters = { ...(a.content || {}), ...(a.data || {}) };
+    for (const rel of create) {
+      const dest = path.join(this.root, rel);
+      await fsp.mkdir(path.dirname(dest), { recursive: true });
+      await fsp.writeFile(dest, starters[rel], 'utf8');
+      (rec.created ||= []).push(rel);
+      done.created.push(rel);
+    }
+    for (const k of config) { await this.setConfig(k, a.config[k]); (rec.config ||= []).push(k); done.config.push(k); }
+    rec.updated = new Date().toISOString();
+    m.addons[id] = rec;
+    await this.saveManifest(m);
+    const hooks = await this.syncHooks();
+    return { ok: true, ...done, problems: hooks.problems };
   }
 
   // ------------------------------------------------------------------ shortcodes still used in content

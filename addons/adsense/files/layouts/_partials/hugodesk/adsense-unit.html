@@ -9,10 +9,12 @@
 {{- $label := $a.label | default "Advertisement" }}
 {{- $where := .where | default "inline" }}
 {{- $format := .format | default "auto" }}
-{{- $box := cond (eq $where "sidebar") "section" "aside" }}
+{{- /* The box: <section> in the sidebar, <aside> in a post. Written out in full (with an if): Hugo escapes a tag
+       whose name comes from a variable, which printed "<section …>" as text. */}}
+{{- $sidebar := eq $where "sidebar" }}
 {{- if and $a.client .slot }}
 {{- $pub := strings.TrimPrefix "ca-" (trim (string $a.client) " ") }}
-<{{ $box | safeHTML }} class="hd-ad hd-ad-{{ $where }}{{ if eq $where "sidebar" }} hd-widget{{ end }}" aria-label="{{ $label }}">
+{{ if $sidebar }}<section class="hd-ad hd-ad-sidebar hd-widget" aria-label="{{ $label }}">{{ else }}<aside class="hd-ad hd-ad-{{ $where }}" aria-label="{{ $label }}">{{ end }}
   <p class="hd-ad-label">{{ $label }}</p>
   <ins class="adsbygoogle" style="display:block{{ if eq $format "in-article" }}; text-align:center{{ end }}"
        data-ad-client="ca-{{ $pub }}"
@@ -24,10 +26,10 @@
        data-ad-format="{{ $format }}"
        data-full-width-responsive="true"
        {{- end }}></ins>
-</{{ $box | safeHTML }}>
+{{ if $sidebar }}</section>{{ else }}</aside>{{ end }}
 {{- else if hugo.IsServer }}
-<{{ $box | safeHTML }} class="hd-ad hd-ad-{{ $where }} hd-ad-preview{{ if eq $where "sidebar" }} hd-widget{{ end }}" aria-label="{{ $label }}">
+{{ if $sidebar }}<section class="hd-ad hd-ad-sidebar hd-ad-preview hd-widget" aria-label="{{ $label }}">{{ else }}<aside class="hd-ad hd-ad-{{ $where }} hd-ad-preview" aria-label="{{ $label }}">{{ end }}
   <p class="hd-ad-label">{{ $label }}</p>
   <div class="hd-ad-placeholder">Ad space<small>{{ if not $a.client }}Fill in the publisher ID{{ else }}Fill in the ad unit{{ end }} under HugoDesk → Google AdSense</small></div>
-</{{ $box | safeHTML }}>
+{{ if $sidebar }}</section>{{ else }}</aside>{{ end }}
 {{- end -}}

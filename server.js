@@ -20,7 +20,7 @@ import { addTheme, themeNameFrom, removeTheme, looksLikeTheme } from './themes-a
 import { Prereqs } from './prereqs.js';
 import { GitHub } from './github.js';
 import domino from '@mixmark-io/domino';
-import { parseText, stringifyText, formatOfFile, leadingComments, updateYamlText, splitFrontMatter as splitFm, joinFrontMatter as joinFm, setTopLevelFrontMatter, setConfigValue } from './formats.js';
+import { parseText, stringifyText, formatOfFile, leadingComments, updateYamlText, updateTomlText, splitFrontMatter as splitFm, joinFrontMatter as joinFm, setTopLevelFrontMatter, setConfigValue } from './formats.js';
 
 /** Where HugoDesk's code lives (server, public/, node_modules/). */
 const APP_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -248,10 +248,15 @@ async function backup(file) {
 async function writeStructured(file, obj) {
   const format = formatOfFile(file);
   const old = (await exists(file)) ? await fsp.readFile(file, 'utf8') : '';
-  // YAML keeps all its comments (only changed values are touched); TOML and JSON are rewritten, keeping the top comment block
-  const text = format === 'yaml' && old.trim()
-    ? updateYamlText(old, clean(obj))
-    : leadingComments(old, format) + stringifyText(clean(obj), format) + '\n';
+  // YAML and TOML keep all their comments: only what changed is edited (TOML: checked by reading it back; when that
+  // isn't possible the file is rewritten as before). JSON has no comments and is rewritten.
+  const full = () => leadingComments(old, format) + stringifyText(clean(obj), format) + '\n';
+  let text;
+  if (format === 'yaml' && old.trim()) text = updateYamlText(old, clean(obj));
+  else if (format === 'toml' && old.trim()) {
+    text = updateTomlText(old, clean(obj));
+    if (text === null) { console.log(`  ${path.basename(file)}: rewritten in full (this change could not be made in place)`); text = full(); }
+  } else text = full();
   parseText(text, format); // sanity check before touching the disk
   await backup(file);
   await fsp.mkdir(path.dirname(file), { recursive: true });
@@ -514,7 +519,7 @@ async function readMeasurementId() {
   try { return analyticsKeyFor(await sitePreset()).split('.').reduce((o, k) => o?.[k], await readConfig()) || ''; } catch { return ''; }
 }
 /**
- * Does the website ask visitors before Google Analytics is used? For the Google Analytics → Settings screen.
+ * Does the website ask visitors before Google Analytics is used? For the Insights → Analytics settings screen.
  *   state:   the Cookie consent add-on: active | theme (the theme has its own banner) | site | available
  *   builtIn: the theme loads Analytics with Hugo's own template (switched off while the add-on is active)
  *   direct:  templates that load Google's script themselves: no banner can stop those
@@ -914,9 +919,9 @@ const routes = {
       app: { name: 'HugoDesk', version: APP.version || '', license: APP.license || '', homepage: APP.homepage || '', bugs: APP.bugs?.url || '',
         funding: (typeof APP.funding === 'string' ? APP.funding : APP.funding?.url) || '', author: APP.author || '',
         node: process.versions.node, platform: process.platform, dataDir: CMS_DIR },
-      // The site's GitHub repository (origin remote), for Site publish → GitHub Actions; null when not on GitHub
+      // The site's GitHub repository (origin remote), for Publish → GitHub Actions; null when not on GitHub
       github: SITE_OPEN ? await github.repo().catch(() => null) : null,
-      // The theme has its own sidebar settings ([params.sidebar], e.g. Beacon): Site layout → Sidebar edits them
+      // The theme has its own sidebar settings ([params.sidebar], e.g. Beacon): Site & design → Sidebar edits them
       themeSidebar: !!(cfg.params?.sidebar && typeof cfg.params.sidebar === 'object'),
     };
   },
@@ -939,6 +944,8 @@ const routes = {
   'GET /api/addons': async () => addons.status(),
   'POST /api/addons/install': async (req) => addonJob(async () => addons.install((await readJson(req)).id)),
   'POST /api/addons/uninstall': async (req) => addonJob(async () => { const b = await readJson(req); return addons.uninstall(b.id, { force: !!b.force }); }),
+  /** Update an active add-on to HugoDesk's current version (files you changed yourself are kept) */
+  'POST /api/addons/update': async (req) => addonJob(async () => addons.update((await readJson(req)).id)),
   /** Pages that still use an add-on's shortcodes (asked before deactivating it) */
   'GET /api/addons/uses': async (req, url) => ({ uses: await addons.shortcodeUses(url.searchParams.get('id')), shortcodes: addons.shortcodesOf(await addons.get(url.searchParams.get('id'))) }),
   /** Re-make the hooks, e.g. after a theme update or switching themes */

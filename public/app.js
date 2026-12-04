@@ -2075,11 +2075,17 @@ function pageUrlOptions() {
 }
 
 // ---------- Config based views (the site config file)
-function configView({ title, intro, fields, extra }) {
+/**
+ * A settings screen built from fields. prepare(config): change the loaded config into the shape the fields edit
+ * (e.g. older settings moved into a newer list); beforeSave(config): the other way round, just before saving.
+ */
+function configView({ title, intro, fields, extra, prepare, beforeSave }) {
   return async () => {
     const { config } = await api('GET', '/api/config');
+    prepare?.(config);
     await contentList();
-    const body = pageShell({ title, intro: (typeof intro === 'function' ? intro() : intro) + configNote(), onSave: () => api('PUT', '/api/config', { config }) });
+    const body = pageShell({ title, intro: (typeof intro === 'function' ? intro() : intro) + configNote(),
+      onSave: () => { const c = structuredClone(config); beforeSave?.(c); return api('PUT', '/api/config', { config: c }); } });
     const box = h('div', { class: 'card' });
     const draw = () => box.replaceChildren(renderFields(typeof fields === 'function' ? fields(config) : fields, config), ...(extra ? [extra(config)].filter(Boolean) : []));
     state.navRedraw = draw;
@@ -2087,10 +2093,10 @@ function configView({ title, intro, fields, extra }) {
     body.append(box);
   };
 }
-/** Saving from a form rewrites the config file: say so, and point to Raw files for comment-heavy configs. */
-const configNote = () => HD.configFormat === 'yaml'
-  ? ` <span class="small">Saved in ${cfgCode()}; only the values you change are rewritten, comments are kept (a backup is made on every save).</span>`
-  : ` <span class="small">Saved in ${cfgCode()}. Saving here rewrites that file neatly; comments inside it are only kept at the very top (a backup is made on every save). To keep all comments, use <a href="#/advanced?file=config">Raw files</a>.</span>`;
+/** How saving from a form treats the config file: TOML and YAML keep their comments; JSON (no comments) is rewritten. */
+const configNote = () => HD.configFormat === 'json'
+  ? ` <span class="small">Saved in ${cfgCode()}, rewritten neatly (a backup is made on every save).</span>`
+  : ` <span class="small">Saved in ${cfgCode()}; only the settings you change are edited, so comments and order are kept (a backup is made on every save).</span>`;
 
 const ICONS = [['', '(use image)'], 'linkedin', 'x', 'bluesky', 'substack', 'github', 'mvp', 'sessionize', 'meetup', 'buymeacoffee'];
 const menuFields = [
@@ -2153,7 +2159,7 @@ routes.navigation = configView({
 
 routes.header = configView({
   title: 'Header & top bar',
-  intro: 'Site title, tagline and optional logo at the top of every page, and the Buy me a coffee buttons. The social icons on the left of the top bar have their own page: <a href="#/social-icons">Tools → Social Icons</a>.',
+  intro: 'Site title, tagline and optional logo at the top of every page, and the Buy me a coffee buttons. The social icons on the left of the top bar have their own page: <a href="#/social-icons">Site &amp; design → Social Icons</a>.',
   fields: [
     { key: 'title', label: 'Site title' },
     { key: 'params.tagline', label: 'Tagline', help: 'Shown under the title in the header. The home page browser tab shows <i>Site title – Tagline</i>.' },
@@ -2175,7 +2181,7 @@ routes.header = configView({
   ],
 });
 
-// Tools → Social Icons: the social media icons of the top bar (and of a footer column that shows them), on their own page
+// Site & design → Social Icons: the social media icons of the top bar (and of a footer column that shows them), on their own page
 routes['social-icons'] = configView({
   title: 'Social Icons',
   intro: 'Your social media links, shown as icons on the left of the top bar on every page, and in a footer column when “Show the social icons from the top bar” is on there (Footer). ' +
@@ -2244,22 +2250,40 @@ routes.sidebar = configView({
   ],
 });
 
+// Footer (Beacon): one list of columns, in the order they appear. One of them can be the site column (the site's name
+// and description, with its own links). Older configs kept that column's links apart, in params.social: when the
+// screen opens they become the site column at the top of the list, and on saving they are stored in the list.
+const footerLinkFields = [{ key: 'name', label: 'Label' }, { key: 'url', label: 'URL', type: 'suggest', options: pageUrlOptions }];
 routes.footer = configView({
   title: 'Footer',
-  intro: 'Column 1 shows the site name, description and the links below. Columns 2+ are fully defined here. The bottom line sits under the columns, all the way at the bottom of every page.',
+  intro: 'The columns of the footer, from left to right: change the order with the ↑ and ↓ buttons. Tick “Site column” for the column with your site’s name and description. ' +
+    'The bottom line sits under the columns, all the way at the bottom of every page.',
+  prepare: config => {
+    const f = ((config.params ??= {}).footer ??= {});
+    const cols = (f.columns ??= []);
+    if (!f.combined && !cols.some(c => c.site)) cols.unshift({ site: true, links: config.params.social || [] });
+  },
+  beforeSave: config => {
+    // The columns list is now the only place: the theme uses it as it is (combined), and the old links list goes
+    config.params.footer.combined = true;
+    delete config.params.social;
+  },
   fields: [
-    { key: 'params.social', label: 'Column 1 links', type: 'list', addLabel: 'Add link', fields: [{ key: 'name', label: 'Label' }, { key: 'url', label: 'URL', type: 'suggest', options: pageUrlOptions }] },
-    { key: 'params.footer.columns', label: 'Other columns', type: 'list', addLabel: 'Add column', itemTitle: c => c.title || '(untitled column)', fields: [
-      { key: 'title', label: 'Column title' },
-      { key: 'social', label: 'Show the social icons from the top bar', type: 'bool' },
-      { key: 'text', label: 'Text', type: 'textarea', rows: 2 },
-      { key: 'links', label: 'Links', type: 'list', addLabel: 'Add link', fields: [{ key: 'name', label: 'Label' }, { key: 'url', label: 'URL', type: 'suggest', options: pageUrlOptions }] },
-    ] },
+    { key: 'params.footer.columns', label: 'Columns', type: 'list', addLabel: 'Add column',
+      itemTitle: c => c.site ? `Site column${c.title ? ` (${c.title})` : ''}: name and description` : c.title || '(untitled column)',
+      help: 'The order here is the order in the footer, left to right (on phones: top to bottom).',
+      fields: [
+        { key: 'site', label: 'Site column: show the site’s name and description (from Settings) at the top of this column', type: 'bool', wide: true },
+        { key: 'title', label: 'Column title', help: 'Optional for the site column.' },
+        { key: 'social', label: 'Show the social icons from the top bar', type: 'bool' },
+        { key: 'text', label: 'Text', type: 'textarea', rows: 2 },
+        { key: 'links', label: 'Links', type: 'list', addLabel: 'Add link', fields: footerLinkFields },
+      ] },
     { key: 'params.footer', label: 'Bottom line', type: 'group', fields: [
-      { key: 'bottomText', label: 'Text on the left of the bottom line', wide: true,
+      { key: 'bottomText', label: 'Text of the bottom line', wide: true,
         placeholder: '© {year} Your Name. Built with [Hugo](https://gohugo.io).',
         help: '<code>{year}</code> becomes the current year, so it stays up to date. Markdown is allowed: <code>[text](https://…)</code> for a link, <code>*text*</code> for italics. ' +
-          'Leave it empty for the theme\'s own text: “© year, author. Built with Hugo.” The legal links on the right come from the menu <code>top</code> (Navigation menus).' },
+          'Leave it empty for the theme\'s own text: “© year, author. Built with Hugo.” The legal links under it come from the menu <code>top</code> (Navigation menus).' },
     ] },
   ],
 });
@@ -3117,7 +3141,7 @@ routes['analytics-import'] = async () => analyticsImport(pageShell({
   title: 'Import',
   intro: 'Older statistics from earlier Google Analytics exports (Universal Analytics, GA4 CSV files…). They are added to the numbers under <a href="#/analytics">Stats</a> for the days Google Analytics 4 does not cover.',
 }));
-/** Google Analytics → Settings: are visitors asked before Analytics is used? (the Cookie consent add-on, or the theme's own banner) */
+/** Insights → Analytics settings: are visitors asked before Analytics is used? (the Cookie consent add-on, or the theme's own banner) */
 function consentCard(c, measurementId) {
   if (!c) return false;
   const status = (cls, text) => h('p', { class: cls, html: text });
@@ -4347,7 +4371,7 @@ routes.advanced = async params => {
       ? 'A Hugo template of your website, exactly like in VS Code. It is not checked before it is saved: open the preview afterwards to see that the site still builds. ' +
         'A backup is saved in the HugoDesk <code>backups/</code> folder on every save. <a href="#/addons">← Plugins</a>'
       : `Edit the files directly, exactly like in VS Code (${format.toUpperCase()}). Comments are kept here and the text is checked before it is saved. ` +
-        'The form screens rewrite a file neatly and keep only the comments at the top. A backup is saved in the HugoDesk <code>backups/</code> folder on every save.',
+        'The form screens change only the settings you edit, so comments and order are kept (TOML and YAML). A backup is saved in the HugoDesk <code>backups/</code> folder on every save.',
     actions: [h('select', { style: 'width:auto', onchange: e => (location.hash = '#/advanced?file=' + encodeURIComponent(e.target.value)) },
       files.map(f => h('option', { value: f.id, selected: f.id === name }, f.label)))],
     onSave: () => api('PUT', '/api/raw?file=' + encodeURIComponent(name), { text: ta.value }),
@@ -4376,7 +4400,7 @@ routes.params = async () => {
   const logoKeys = logoIsText ? { light: 'logo' } : paperLogo ? { light: 'label.icon' } : { light: 'logo.image', dark: 'logo.imageDark', height: 'logo.height' };
   const faviconKey = paperFavicon ? 'assets.favicon' : 'favicon';
   // Shown here, so left out of "Other theme settings" (only whole top-level settings; groups with more in them stay there too)
-  // The sidebar has its own page (Site layout → Sidebar)
+  // The sidebar has its own page (Site & design → Sidebar)
   const sidebarPage = isBeacon() || HD.themeSidebar;
   const covered = ['tagline', 'author', 'description', ...(sidebarPage ? ['sidebar'] : []),
     ...(faviconKey === 'favicon' ? ['favicon'] : []),
@@ -4412,7 +4436,7 @@ routes.params = async () => {
   draw();
   body.append(siteCard, authorCard,
     h('div', { class: 'card' }, h('h2', {}, 'Other theme settings'),
-      sidebarPage && 'sidebar' in p && h('p', { class: 'muted small', style: 'margin-top:-4px' }, 'The sidebar settings have their own page: ', h('a', { href: '#/sidebar' }, 'Site layout → Sidebar'), '.'),
+      sidebarPage && 'sidebar' in p && h('p', { class: 'muted small', style: 'margin-top:-4px' }, 'The sidebar settings have their own page: ', h('a', { href: '#/sidebar' }, 'Site & design → Sidebar'), '.'),
       box, addFieldButton(config.params, () => { setDirty(); draw(); }, '+ Add setting')));
 };
 
@@ -4537,6 +4561,57 @@ $('#nav').addEventListener('keydown', e => {
 });
 drawNavGroups();
 
+// ---------- Quick search (Ctrl+K, or Search… at the top of the menu): jump to any screen in the menu (also the
+// add-on screens, and only those this site has), or open a post or page by its title.
+function quickSearchItems() {
+  const screens = [];
+  let group = '';
+  for (const n of document.querySelectorAll('#nav > *')) {
+    if (n.classList.contains('nav-group')) { group = n.textContent.trim(); continue; }
+    if (n.tagName === 'A' && !n.hidden) screens.push({ label: n.textContent.trim(), hint: group || 'Menu', href: n.getAttribute('href'), kind: 'screen' });
+  }
+  const content = (state.content || []).map(i => ({ label: i.title || i.path, hint: i.kind === 'post' ? 'Post' + (i.draft ? ' · draft' : '') : 'Page', href: editHref(i), kind: i.kind }));
+  return [...screens, ...content];
+}
+async function openQuickSearch() {
+  if (HD.needsSite) return; // the welcome screen: no website yet, so nothing to search
+  if ($('.qs-overlay')) { $('.qs-overlay input').focus(); return; }
+  if (!HD.needsSite) contentList().then(() => { if (box.isConnected) draw(); }).catch(() => {}); // posts and pages (once loaded)
+  const input = h('input', { type: 'search', placeholder: 'Find a screen, post or page…', 'aria-label': 'Find a screen, post or page', autocomplete: 'off', spellcheck: false });
+  const list = h('ul', { class: 'qs-list', role: 'listbox', 'aria-label': 'Results' });
+  const box = h('div', { class: 'qs-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Quick search' }, input, list,
+    h('div', { class: 'qs-help muted small' }, '↑ ↓ to choose · Enter to open · Esc to close'));
+  const overlay = h('div', { class: 'qs-overlay', onclick: e => { if (e.target === overlay) close(); } }, box);
+  let shown = [], cur = 0;
+  const close = () => { overlay.remove(); };
+  const go = it => { if (!it) return; close(); location.hash = it.href; };
+  function draw() {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const all = quickSearchItems();
+    shown = (words.length ? all.filter(it => { const t = (it.label + ' ' + it.hint).toLowerCase(); return words.every(w => t.includes(w)); }) : all.filter(it => it.kind === 'screen')).slice(0, 40);
+    cur = Math.min(cur, Math.max(0, shown.length - 1));
+    list.replaceChildren(...(shown.length ? shown.map((it, i) => h('li', {
+      class: 'qs-item' + (i === cur ? ' active' : ''), role: 'option', 'aria-selected': String(i === cur),
+      onmousemove: () => { if (cur !== i) { cur = i; draw(); } }, onclick: () => go(it),
+    }, h('span', { class: 'qs-label' }, it.label), h('span', { class: 'qs-hint' }, it.hint))) : [h('li', { class: 'qs-empty muted' }, 'Nothing found')]));
+    list.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+  }
+  input.addEventListener('input', () => { cur = 0; draw(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); cur = Math.min(cur + 1, shown.length - 1); draw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); cur = Math.max(cur - 1, 0); draw(); }
+    else if (e.key === 'Enter') { e.preventDefault(); go(shown[cur]); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  document.body.append(overlay);
+  draw();
+  input.focus();
+}
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); openQuickSearch(); }
+});
+$('#nav-search')?.addEventListener('click', openQuickSearch);
+
 /** Menu: an "Add-ons" group with the active add-ons' screens, just above "Site" */
 function drawAddonNav() {
   document.querySelectorAll('#nav .addon-nav').forEach(n => n.remove());
@@ -4552,11 +4627,11 @@ function drawAddonNav() {
     last.after(link(maint));
     tools.hidden = false; // also when WordPress import and Backup are switched off
   }
-  // The other add-on screens: an "Add-ons" group just above "Site publish"
+  // The other add-on screens: a "Site add-ons" group just above "Publish"
   const rest = items.filter(a => !(a === maint && tools));
   if (rest.length) {
     const nodes = [h('div', { class: 'nav-group addon-nav' }, 'Site add-ons'), ...rest.map(link)];
-    const before = group('Site publish');
+    const before = group('Publish');
     if (before) before.before(...nodes); else $('#nav').append(...nodes);
   }
   drawNavGroups();
@@ -4613,6 +4688,32 @@ routes.addons = async () => {
     await loadAddons(); draw();
   }
 
+  // Update an active add-on to HugoDesk's current version; files you changed yourself are kept
+  async function update(a) {
+    const u = a.update || { files: [], kept: [], config: [], create: [] };
+    const list = (title, items) => items.length ? `\n\n${title}\n${items.slice(0, 12).map(f => '  • ' + f).join('\n')}${items.length > 12 ? `\n  • … and ${items.length - 12} more` : ''}` : '';
+    const msg = `Update ${a.name} to the version in this HugoDesk?` +
+      list('These files get the new version:', u.files) +
+      list('These files you changed yourself are kept as they are (they don\'t get the new version):', u.kept) +
+      list('New settings, set to their default:', u.config) + list('Created:', u.create) +
+      '\n\nA copy of every replaced file goes to HugoDesk\'s backups/ folder. Nothing goes live until you publish.';
+    if (!confirm(msg)) return;
+    busy.add(a.id); draw();
+    try {
+      const r = await api('POST', '/api/addons/update', { id: a.id });
+      const n = r.updated.length + r.added.length + r.removed.length;
+      const notes = [];
+      if (n) notes.push(`${n} file${n === 1 ? '' : 's'} updated`);
+      if (r.kept.length) notes.push(`kept your changes in ${r.kept.join(', ')}`);
+      if (r.config.length) notes.push(`new settings: ${r.config.join(', ')}`);
+      if (r.created.length) notes.push(`created ${r.created.join(', ')}`);
+      toast(`${a.name} updated${notes.length ? ' · ' + notes.join(' · ') : ''}`);
+      for (const p of r.problems || []) toast(p, 'error');
+    } catch (e) { fail(e); }
+    busy.delete(a.id);
+    await loadAddons(); draw();
+  }
+
   const list = h('div');
   const draw = () => {
     const groups = [...new Set(ADDONS.list.map(a => a.group))];
@@ -4620,6 +4721,8 @@ routes.addons = async () => {
       h('div', { class: 'addon-list' }, ADDONS.list.filter(a => a.group === g).map(a => {
         const [label, cls] = ADDON_STATE[a.state] || [a.state, ''];
         const btns = [];
+        if (a.state === 'active' && a.update) btns.push(h('button', { class: 'btn small primary', disabled: busy.has(a.id), onclick: () => update(a),
+          title: 'Get the newer version of this add-on that comes with this HugoDesk' }, busy.has(a.id) ? 'Updating…' : 'Update'));
         if (a.state === 'active' && a.screen) btns.push(h('a', { class: 'btn small', href: '#/addon-' + a.id }, 'Settings →'));
         if (a.state === 'available') btns.push(h('button', { class: 'btn small primary', disabled: busy.has(a.id), onclick: () => act(a, true) }, busy.has(a.id) ? 'Activating…' : 'Activate'));
         if (a.state === 'active') btns.push(h('button', { class: 'btn small danger', disabled: busy.has(a.id), onclick: () => act(a, false) }, busy.has(a.id) ? 'Deactivating…' : 'Deactivate'));
@@ -4627,14 +4730,18 @@ routes.addons = async () => {
         const manage = a.state === 'theme' || a.state === 'site' ? manageLinks(a) : [];
         manage.forEach((m, i) => btns.push(h('a', { class: 'btn small' + (i === 0 ? ' primary' : ''), href: m.href, title: m.note || '' }, m.label + ' →')));
         return h('div', { class: 'addon-item is-' + a.state },
-          h('div', { class: 'addon-head' }, h('strong', {}, a.name), h('span', { class: 'pill addon-pill ' + cls }, label)),
+          h('div', { class: 'addon-head' }, h('strong', {}, a.name), h('span', { class: 'pill addon-pill ' + cls }, label),
+            a.state === 'active' && a.update && h('span', { class: 'pill addon-pill warn', title: 'HugoDesk has a newer version of this add-on' }, 'Update available')),
           h('p', { class: 'addon-desc' }, a.description),
+          a.state === 'active' && a.update && h('p', { class: 'small', style: 'color:var(--warn)' },
+            `A newer version is available${a.update.files.length ? ` (${a.update.files.length} file${a.update.files.length === 1 ? '' : 's'})` : ''}.` +
+            (a.update.kept.length ? ` Files you changed are kept: ${a.update.kept.join(', ')}.` : '')),
           a.state === 'theme' && h('p', { class: 'small muted' }, `Your theme already has this (${a.where}), so the add-on isn't needed. Manage your theme's own version in HugoDesk:`),
           a.state === 'site' && h('p', { class: 'small muted' }, `Your website already has its own version (${a.where}), so the add-on isn't needed. Manage your own version in HugoDesk:`),
           manage.length > 0 && h('ul', { class: 'small addon-manage' }, manage.map(m => h('li', {}, h('a', { href: m.href }, m.label), m.note ? ': ' + m.note : ''))),
           a.state === 'available' && a.details && h('p', { class: 'small muted' }, a.details),
           a.changed?.length > 0 && h('p', { class: 'small', style: 'color:var(--warn)' }, `You changed: ${a.changed.join(', ')}. These are kept (moved to the trash) when you deactivate.`),
-          a.missing?.length > 0 && h('p', { class: 'small', style: 'color:var(--danger)' }, `Missing files: ${a.missing.join(', ')}. Deactivate and activate again to restore them.`),
+          a.missing?.length > 0 && h('p', { class: 'small', style: 'color:var(--danger)' }, `Missing files: ${a.missing.join(', ')}. Click Update to restore them.`),
           btns.length > 0 && h('div', { class: 'row addon-actions' }, btns));
       })))));
   };
@@ -5156,7 +5263,7 @@ function systemCheckCard({ onContinue } = {}) {
 /** package.json's version as HugoDesk shows it: 1.1.0 → 1.1, 1.0.1 stays 1.0.1 (see RELEASING.md) */
 function shortVersion(v) { return String(v || '').replace(/^(\d+\.\d+)\.0$/, '$1'); }
 
-// ---------- About HugoDesk → Version: name, version, license and the GitHub links
+// ---------- Help & about → Version: name, version, license and the GitHub links
 routes['about-hugodesk'] = async () => {
   const app = HD.app || {};
   const short = shortVersion(app.version);
@@ -5184,7 +5291,7 @@ routes['about-hugodesk'] = async () => {
         app.funding && h('a', { class: 'btn bmc', href: app.funding, target: '_blank', title: 'Support HugoDesk on Buy Me a Coffee' }, '☕ Buy me a coffee ↗'))));
 };
 
-// ---------- About HugoDesk → Information: this installation (Node.js, system, settings folder)
+// ---------- Help & about → Information: this installation (Node.js, system, settings folder)
 routes['about-info'] = async () => {
   const app = HD.app || {};
   const body = pageShell({ title: 'Information' });
@@ -5198,7 +5305,7 @@ routes['about-info'] = async () => {
       h('a', { href: '#/system' }, 'System check'))));
 };
 
-// ---------- About HugoDesk → MIT License: the license text, from the LICENSE file in the HugoDesk folder
+// ---------- Help & about → MIT License: the license text, from the LICENSE file in the HugoDesk folder
 routes.license = async () => {
   const app = HD.app || {};
   const repo = (app.homepage || '').replace(/\/$/, '');
@@ -5214,7 +5321,7 @@ routes.license = async () => {
   api('GET', '/api/docs?name=license').then(r => { licenseBox.textContent = r.text.trim(); }).catch(() => { licenseBox.textContent = 'The LICENSE file was not found in the HugoDesk folder.'; });
 };
 
-// ---------- About HugoDesk → Support HugoDesk: why, a thank-you, and a Buy Me a Coffee button (opens in the browser)
+// ---------- Help & about → Support HugoDesk: why, a thank-you, and a Buy Me a Coffee button (opens in the browser)
 routes.support = async () => {
   const app = HD.app || {};
   const bmc = app.funding || '';
@@ -5530,37 +5637,28 @@ routes['publish-actions'] = async () => {
   if (running) setTimeout(() => { if (location.hash.startsWith('#/publish-actions') && document.querySelector('.gh-runs')) routes['publish-actions'](); }, 15000);
 };
 
+// Commit history: the last 15 commits of the website, newest first
+const HISTORY_COUNT = 15;
 routes['publish-history'] = async () => {
   const body = pageShell({
     title: 'Commit history',
-    intro: 'The commits of the website, newest first. Commits not pushed yet are marked.',
+    intro: `The last ${HISTORY_COUNT} commits of the website, newest first. Commits not pushed yet are marked.`,
     actions: [h('button', { class: 'btn ghost', onclick: () => routes['publish-history']() }, '↻ Refresh')],
   });
   const st = await publishGit(body);
   if (!st) return;
   const tbody = h('tbody');
-  const more = h('button', { class: 'btn small ghost', style: 'margin-top:10px', hidden: true });
-  let shown = 0;
   const fmt = d => new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const load = async () => {
-    more.disabled = true;
-    try {
-      const r = await api('GET', `/api/git/log?n=100&skip=${shown}`);
-      tbody.append(...r.commits.map((c, i) => h('tr', {},
-        h('td', { style: 'width:1%' }, h('code', { class: 'commit-id', title: c.hash }, c.id)),
-        h('td', {}, c.message, shown + i < st.ahead && h('span', { class: 'pill draft', style: 'margin-left:8px', title: 'This commit is only on this computer' }, 'Not pushed')),
-        h('td', { class: 'muted', style: 'white-space:nowrap', title: c.author ? 'By ' + c.author : '' }, fmt(c.date)))));
-      shown += r.commits.length;
-      if (!shown) tbody.append(h('tr', {}, h('td', { colspan: 3, class: 'muted' }, 'No commits yet.')));
-      more.hidden = !r.more; more.textContent = 'Show older commits';
-    } catch (e) { fail(e); }
-    more.disabled = false;
-  };
-  more.onclick = load;
+  try {
+    const r = await api('GET', `/api/git/log?n=${HISTORY_COUNT}`);
+    tbody.append(...r.commits.map((c, i) => h('tr', {},
+      h('td', { style: 'width:1%' }, h('code', { class: 'commit-id', title: c.hash }, c.id)),
+      h('td', {}, c.message, i < st.ahead && h('span', { class: 'pill draft', style: 'margin-left:8px', title: 'This commit is only on this computer' }, 'Not pushed')),
+      h('td', { class: 'muted', style: 'white-space:nowrap', title: c.author ? 'By ' + c.author : '' }, fmt(c.date)))));
+    if (!r.commits.length) tbody.append(h('tr', {}, h('td', { colspan: 3, class: 'muted' }, 'No commits yet.')));
+  } catch (e) { fail(e); }
   body.append(h('div', { class: 'card' },
-    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'ID'), h('th', {}, 'Commit message'), h('th', {}, 'Date / time'))), tbody),
-    more));
-  await load();
+    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'ID'), h('th', {}, 'Commit message'), h('th', {}, 'Date / time'))), tbody)));
 };
 
 // =====================================================================================
@@ -5568,7 +5666,7 @@ routes['publish-history'] = async () => {
 // =====================================================================================
 try { HD = { ...HD, ...(await api('GET', '/api/hugodesk')) }; } catch (e) { fail(e); }
 $('#site-title').textContent = HD.title || 'Website';
-// HugoDesk's version at the bottom of the menu (links to About HugoDesk → Version)
+// HugoDesk's version at the bottom of the menu (links to Help & about → Version)
 { const v = shortVersion(HD.app?.version), el = $('#nav-version'); if (v && el) { el.textContent = `HugoDesk v${v}`; el.hidden = false; } }
 initSiteMenu();
 document.title = 'HugoDesk | Your local CMS'; // the site's name is shown in the menu

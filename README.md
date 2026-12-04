@@ -167,6 +167,6 @@ Don't need some of these? They can be switched off, so the menu only shows what 
 ## License
 
 HugoDesk is free and open source under the [MIT License](LICENSE): you may use, copy, change and share it, as
-long as the license notice stays with it. In HugoDesk, the **About HugoDesk** section (just under Dashboard in the
+long as the license notice stays with it. In HugoDesk, the **Help & about** section (at the bottom of the
 menu) shows the **Version** and the **MIT License**; the version is also shown at the bottom of the menu. Like HugoDesk? **Support HugoDesk** in that section lets you buy
 me a coffee.

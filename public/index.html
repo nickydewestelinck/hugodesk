@@ -34,52 +34,55 @@
       </div>
     </div>
     <!-- data-feature: shown only when that feature is on (hugodesk.json "features"; "beacon" = preset "beacon") -->
+    <!-- Quick search (Ctrl+K): jump to any screen, post or page (filled by app.js) -->
+    <button type="button" id="nav-search" class="nav-search" title="Find a screen, post or page (Ctrl+K)">
+      <span class="nav-search-icon" aria-hidden="true">⌕</span><span>Search…</span><kbd>Ctrl K</kbd>
+    </button>
+    <!-- Groups in the order you work: content, the site and its look, publishing, then insights, tools and help.
+         The "Site add-ons" group (active add-ons with a screen) is added by app.js just above "Publish". -->
     <nav id="nav">
       <a href="#/dashboard" data-view="dashboard">Dashboard</a>
-      <div class="nav-group">About HugoDesk</div>
-      <a href="#/about-hugodesk" data-view="about-hugodesk">Version</a>
-      <a href="#/changelog" data-view="changelog">Changelog</a>
-      <a href="#/about-info" data-view="about-info">Information</a>
-      <a href="#/license" data-view="license">MIT License</a>
-      <a href="#/support" data-view="support">Support HugoDesk</a>
-      <div class="nav-group" data-feature="analytics">Google Analytics</div>
-      <a href="#/analytics" data-view="analytics" data-feature="analytics">Stats</a>
-      <a href="#/analytics-import" data-view="analytics-import" data-feature="analytics">Import</a>
-      <a href="#/analytics-settings" data-view="analytics-settings" data-feature="analytics">Settings</a>
-      <div class="nav-group">Site content</div>
+      <div class="nav-group">Content</div>
       <a href="#/posts" data-view="posts">Posts</a>
       <a href="#/pages" data-view="pages">Pages</a>
       <a href="#/about" data-view="about" data-feature="beacon">About</a>
       <a href="#/sessions" data-view="sessions" data-feature="beacon">Speaking</a>
       <a href="#/events" data-view="events" data-feature="beacon">Events</a>
       <a href="#/media" data-view="media">Media</a>
-      <div class="nav-group">Site layout</div>
+      <div class="nav-group">Site &amp; design</div>
+      <a href="#/settings" data-view="settings">Settings</a>
       <a href="#/theme" data-view="theme" data-feature="themes">Theme</a>
-      <a href="#/navigation" data-view="navigation">Navigation menus</a>
       <a href="#/params" data-view="params">Theme settings</a>
+      <a href="#/navigation" data-view="navigation">Navigation menus</a>
       <a href="#/header" data-view="header" data-feature="beacon">Header &amp; top bar</a>
       <a href="#/sidebar" data-view="sidebar" data-feature="beacon">Sidebar</a>
       <a href="#/footer" data-view="footer" data-feature="beacon">Footer</a>
-      <div class="nav-group">Site publish</div>
+      <a href="#/social-icons" data-view="social-icons" data-feature="beacon">Social Icons</a>
+      <div class="nav-group">Publish</div>
       <a href="#/publish-status" data-view="publish-status">Status</a>
       <a href="#/publish" data-view="publish">Publish</a>
       <a href="#/publish-history" data-view="publish-history">Commit history</a>
       <a href="#/publish-actions" data-view="publish-actions" hidden>GitHub Actions</a>
-      <div class="nav-group">General</div>
-      <a href="#/settings" data-view="settings">Settings</a>
+      <div class="nav-group" data-feature="analytics">Insights</div>
+      <a href="#/analytics" data-view="analytics" data-feature="analytics">Analytics</a>
+      <a href="#/analytics-import" data-view="analytics-import" data-feature="analytics">Analytics import</a>
+      <a href="#/analytics-settings" data-view="analytics-settings" data-feature="analytics">Analytics settings</a>
+      <div class="nav-group">Tools</div>
+      <a href="#/addons" data-view="addons">Plugins</a>
+      <a href="#/wordpress" data-view="wordpress" data-feature="wordpress">WordPress import</a>
+      <a href="#/backup" data-view="backup" data-feature="backup">Backup &amp; restore</a>
       <a href="#/advanced" data-view="advanced">Raw files</a>
       <a href="#/data" data-view="data">Data files</a>
       <a href="#/system" data-view="system">System check</a>
-      <div class="nav-group">Tools</div>
-      <a href="#/wordpress" data-view="wordpress" data-feature="wordpress">WordPress import</a>
-      <a href="#/backup" data-view="backup" data-feature="backup">Backup &amp; restore</a>
-      <a href="#/addons" data-view="addons">Plugins</a>
-      <a href="#/social-icons" data-view="social-icons" data-feature="beacon">Social Icons</a>
-      <div class="nav-group">Preview</div>
       <a href="#/social" data-view="social" data-feature="social">Social posts (Preview)</a>
-      <div class="nav-group">Docs</div>
+      <div class="nav-group">Help &amp; about</div>
       <a href="#/docs-readme" data-view="docs-readme">Read me</a>
       <a href="#/docs-install" data-view="docs-install">Install instructions</a>
+      <a href="#/changelog" data-view="changelog">Changelog</a>
+      <a href="#/about-hugodesk" data-view="about-hugodesk">Version</a>
+      <a href="#/about-info" data-view="about-info">Information</a>
+      <a href="#/license" data-view="license">MIT License</a>
+      <a href="#/support" data-view="support">Support HugoDesk</a>
     </nav>
     <div class="nav-foot">
       <div class="theme-switch" id="theme-switch" role="group" aria-label="Colour mode">

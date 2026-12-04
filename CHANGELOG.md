@@ -1,7 +1,7 @@
 # Changelog
 
 All features of HugoDesk, per version. The newest version is at the top. In HugoDesk, the version you use is shown
-under **About HugoDesk → Version**.
+under **Help & about → Version**.
 
 <!--
   For a new version: copy the block below to just under this comment, fill it in, and set the same version in
@@ -77,8 +77,8 @@ window.
 - **Theme settings** with readable labels and explanations instead of the setting names from the config file, and
   **Site information** (title, tagline, logo for light and dark mode, favicon) and **Author** cards.
 - **Header & top bar**, **Sidebar** and **Footer** (Beacon), each on its own screen, and **Social Icons** (Beacon,
-  under Tools) for the social media icons in the top bar. The Footer screen also sets the
-  text of the bottom line (`{year}` for the current year, Markdown links allowed).
+  under Site & design) for the social media icons in the top bar. The Footer screen has one list of columns (the
+  site column with the site's name and description can be placed anywhere) and sets the text of the bottom line (`{year}` for the current year, Markdown links allowed).
 
 ### Site add-ons (plugins)
 
@@ -89,7 +89,7 @@ window.
 - **Cookie consent**: a banner that asks visitors before Google Analytics is used. Analytics is only loaded after
   *Accept*, *Reject* removes its cookies, and a *Cookie settings* button lets visitors change their choice. It can
   show your site logo on the left. Works
-  with the Measurement ID from Google Analytics → Settings, which also shows whether visitors are asked.
+  with the Measurement ID from Insights → Analytics settings, which also shows whether visitors are asked.
 - **Google AdSense**: an ad card in the sidebar (between Recommended and Latest posts; square by default) and ads in
   posts with the editor's **Ad** button (`{{< adsense >}}`; an In-article ad fills the width of the text), each with
   its own ad unit and shape, and optionally Auto ads. Adds the AdSense verification tag and creates `/ads.txt` from
@@ -104,11 +104,18 @@ window.
   pages (file and line) and warns that the site no longer builds without it.
 - Add-ons follow your visitors' light or dark mode and use an accent colour of your choice.
 
+### Menu and navigation
+
+- The menu in the order you work: **Content**, **Site & design**, **Publish**, **Insights** (Google Analytics),
+  **Tools** and **Help & about** at the bottom; the active add-ons with a screen get their own group.
+- **Quick search** (**Ctrl+K**, or *Search…* at the top of the menu): jump to any screen, or open a post or page by
+  its title.
+
 ### Publishing
 
 - **Status**: the branch, whether you're in sync with GitHub, and every changed file.
 - **Publish**: commit and push in the background, with **Check status** to follow a slow push step by step.
-- **Commit history**: every commit with its ID, message and date/time; commits not pushed yet are marked.
+- **Commit history**: the last 15 commits with their ID, message and date/time; commits not pushed yet are marked.
 - **GitHub Actions**: the latest workflow runs (build and deploy) with their status, also for private repositories
   through the GitHub CLI sign-in.
 
@@ -122,7 +129,8 @@ window.
 
 - **WordPress import**: posts and pages with images, tags, SEO data and old addresses.
 - **Backup & restore** to a local folder and/or Azure Blob Storage.
-- **Plugins**: activate and deactivate the site add-ons.
+- **Plugins**: activate and deactivate the site add-ons, and **update** them to the version in this HugoDesk with one
+  click (files you changed yourself are kept).
 - **Maintenance mode**: a "we'll be right back" page on your live site with one switch, in your website's own
   style (light background, white card, your logo and fonts), with a live **Preview** on its screen (Desktop / Phone)
   that follows your text and look before you save.
@@ -133,10 +141,12 @@ window.
 
 ### General and help
 
+- Settings screens change **only what you edit** in the config and data files (TOML and YAML), so your comments,
+  order and layout stay as they are.
 - **Settings**, **Raw files** (edit the config and data files as text, checked before saving, and your website's
   own templates in `layouts/`, with a backup) and **System check**.
 - **Docs**: the Read me and the Install instructions inside HugoDesk.
-- **About HugoDesk**: **Version**, **Changelog** (this page), **Information** about this installation, the
+- **Help & about**: **Read me**, **Install instructions**, **Version**, **Changelog** (this page), **Information** about this installation, the
   **MIT License** and **Support HugoDesk** (Buy Me a Coffee). The version is also shown at the bottom of the menu.
 - **Light or dark** look and an accent colour for HugoDesk itself.
 - HugoDesk is free and open source under the **MIT License**.
