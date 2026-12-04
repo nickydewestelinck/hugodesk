@@ -79,9 +79,10 @@ Copy-Item "$wvCache\*" "$dest\webview2\" -Recurse -Exclude 'ok'
 Write-Host "  webview2\: SDK $wvVersion"
 
 # ---------------------------------------------------------------- the icon (PNG inside an .ico: sharp at every size)
+# The app icon: the HugoDesk mark on a white rounded square, so it shows on light and dark taskbars alike
 Add-Type -AssemblyName System.Drawing
 $ico = Join-Path $env:TEMP "hugodesk-$PID.ico"
-$src = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot 'public\img\hugodesk-icon.png'))
+$src = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot 'public\img\hugodesk-app-icon.png'))
 $sizes = 256, 48, 32, 16
 $pngs = foreach ($s in $sizes) {
   $bmp = New-Object System.Drawing.Bitmap $s, $s

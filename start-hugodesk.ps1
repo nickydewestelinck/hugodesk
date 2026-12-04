@@ -112,7 +112,7 @@ function Open-WebView2Window([string]$u) {
   $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
   $p = Start-Process -FilePath $ps -PassThru -WindowStyle Hidden -ArgumentList @(
     '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
-    '-File', "`"$PSScriptRoot\hugodesk-window.ps1`"", '-Url', $u, '-Lib', "`"$lib`"", '-Icon', "`"$PSScriptRoot\public\img\hugodesk-icon.png`"")
+    '-File', "`"$PSScriptRoot\hugodesk-window.ps1`"", '-Url', $u, '-Lib', "`"$lib`"", '-Icon', "`"$PSScriptRoot\public\img\hugodesk-app-icon.png`"")
   $null = $p.Handle   # to read its exit code later
   # Wait until the window shows (up to 15 s), or until it gives up (exit code 3: no WebView2 here)
   for ($i = 0; $i -lt 60 -and -not $p.HasExited; $i++) {
