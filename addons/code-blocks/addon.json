@@ -14,7 +14,7 @@
     "markup.highlight.lineNumbersInTable": false,
     "markup.highlight.noClasses": true
   },
-  "themeManage": [
+  "manage": [
     {"href": "#/settings", "label": "Settings → Code highlighting style", "note": "the colours of code"},
     {"href": "#/posts", "label": "Posts", "note": "insert code with Code block… in the editor"}
   ],

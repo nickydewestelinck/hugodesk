@@ -94,6 +94,9 @@ button.brand-sub:focus-visible { outline: 2px solid var(--accent); outline-offse
 .nav-foot { padding: 12px 16px; border-top: 1px solid var(--nav-border); display: grid; gap: 6px; }
 .nav-foot a { color: var(--nav-link); }
 .nav-foot .btn { color: var(--nav-strong); border-color: var(--nav-border); background: transparent; }
+.nav-foot .nav-version { display: block; margin-top: 2px; text-align: center; font-size: 11px; letter-spacing: .04em; color: var(--nav-text); opacity: .6; text-decoration: none; }
+.nav-foot .nav-version:hover { opacity: 1; text-decoration: underline; }
+.nav-foot .nav-version[hidden] { display: none; }
 /* Light / dark switch */
 .theme-switch { display: flex; border: 1px solid var(--nav-border); border-radius: 8px; overflow: hidden; }
 .theme-switch button { flex: 1; background: none; border: 0; padding: 5px 4px; font: inherit; font-size: 12px; color: var(--nav-text); cursor: pointer; }

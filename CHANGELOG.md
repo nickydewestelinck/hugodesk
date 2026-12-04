@@ -30,6 +30,11 @@ under **About HugoDesk → Version**.
   the text), with step-by-step AdSense instructions on its settings screen and a dashed ad box in the editor preview.
 
 ### Improved
+- **Version in the menu**: HugoDesk's version (for example *HugoDesk v1.0*) is shown at the bottom of the menu;
+  click it for **About HugoDesk → Version**.
+- **Plugins: already in your site**: an add-on your website has its own version of now links to where HugoDesk
+  manages it (the same screens as for a theme's built-in version, or Theme settings), plus **Edit …** to open your
+  own template (`layouts/…`) in **Raw files**, which can now edit the website's `.html` templates (with a backup).
 - **Plugins: built into your theme**: an add-on your theme already has now links to where HugoDesk manages the
   theme's own version (for Beacon: Sidebar, Header & top bar, Speaking, Events, Settings → Cookie banner; for any
   theme: the editor tools, Code highlighting style, Navigation menus or Theme settings), instead of only saying

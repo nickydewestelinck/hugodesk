@@ -406,7 +406,8 @@ Copy this into the release's issue or a note, and tick it off:
 [ ] package.json: "version" set (x.y.0)
 [ ] Committed and pushed
 [ ] Tag vx.y made and pushed (git push origin vx.y)
-[ ] .\build-portable.ps1 run; HugoDesk.exe from dist\ started once and works
+[ ] .\build-portable.ps1 run; HugoDesk.exe from dist\ started once and works,
+    and the bottom of its menu shows the new version (HugoDesk vx.y)
 [ ] Notes file made from CHANGELOG.md
 [ ] GitHub Release vx.y with the zip; marked as latest
 [ ] Release page checked on GitHub

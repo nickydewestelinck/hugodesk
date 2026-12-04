@@ -13,7 +13,7 @@
     "markup.goldmark.parser.attribute.block": true,
     "markup.goldmark.parser.wrapStandAloneImageWithinParagraph": false
   },
-  "themeManage": [
+  "manage": [
     {"href": "#/posts", "label": "Posts", "note": "fill in Caption when you insert an image in the editor"}
   ],
   "detect": {

@@ -1099,13 +1099,15 @@ const routes = {
   'GET /api/raw/files': async () => ({ files: [{ id: 'config', label: relConfig(), format: CONFIG_FORMAT }, ...(await listDataFiles()).map(f => ({ id: 'data:' + f.name, label: 'data/' + f.name, format: f.format }))] }),
   'GET /api/raw': async (req, url) => {
     const file = rawTarget(url.searchParams.get('file'));
-    return { text: await fsp.readFile(file, 'utf8'), format: formatOfFile(file) };
+    if (!(await exists(file))) throw new HttpError(404, 'File not found: ' + toPosix(path.relative(ROOT, file)));
+    return { text: await fsp.readFile(file, 'utf8'), format: formatOfFile(file) || 'html' };
   },
   'PUT /api/raw': async (req, url) => {
     const file = rawTarget(url.searchParams.get('file'));
     const { text } = await readJson(req);
     const format = formatOfFile(file);
-    try { parseText(text, format); } catch (e) { throw new HttpError(422, format.toUpperCase() + ' error: ' + e.message); }
+    // Config and data files are checked; templates (layout:…) are saved as they are (Hugo reports errors in the preview)
+    if (format) try { parseText(text, format); } catch (e) { throw new HttpError(422, format.toUpperCase() + ' error: ' + e.message); }
     await backup(file);
     await fsp.writeFile(file, text, 'utf8');
     return { ok: true };
@@ -1544,6 +1546,12 @@ const routes = {
 function rawTarget(id) {
   if (id === 'config') return CONFIG_FILE;
   if (String(id || '').startsWith('data:')) return dataTarget(id.slice(5));
+  // A template of the website itself (e.g. its own version of an add-on's feature): layout:_partials/sidebar.html
+  if (String(id || '').startsWith('layout:')) {
+    const rel = id.slice(7);
+    if (!/\.html$/i.test(rel)) throw new HttpError(400, 'Only .html templates can be edited here');
+    return safeJoin(path.join(ROOT, 'layouts'), rel);
+  }
   throw new HttpError(400, 'Unknown file');
 }
 /** A file in data/ (TOML, YAML or JSON). name is relative to data/, e.g. "sessions.toml" or "links/footer.yaml". */

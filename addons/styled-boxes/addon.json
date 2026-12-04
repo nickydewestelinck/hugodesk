@@ -9,7 +9,7 @@
   "css": "addon.css",
   "editor": ["styledBoxes"],
   "hooks": { "head": true },
-  "themeManage": [
+  "manage": [
     {"href": "#/posts", "label": "Posts", "note": "insert boxes with Box… in the editor"}
   ],
   "detect": {

@@ -19,9 +19,9 @@
     "params.hugodesk.sidebar.latest.count": 5
   },
   "editor": ["tocSidebar"],
-  "themeManage": [
+  "manage": [
     {"preset": "beacon", "href": "#/sidebar", "label": "Sidebar", "note": "About me, Communities, Recommendations and Latest posts"},
-    {"preset": "!beacon", "href": "#/params", "label": "Theme settings", "note": "your theme's sidebar options"}
+    {"preset": "!beacon", "href": "#/params", "label": "Theme settings", "note": "the sidebar's options in your config"}
   ],
   "detect": {
     "theme": ["layouts/_partials/sidebar.html", "layouts/partials/sidebar.html"],

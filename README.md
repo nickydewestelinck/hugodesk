@@ -68,7 +68,8 @@ Close the HugoDesk window when you're done; HugoDesk stops by itself.
 - **Theme settings**: your theme's options as a form, so you don't have to edit the config file.
 - **Theme**: switch between the themes in your website, and pick a **colour palette** when your theme offers them.
 - **Settings**: title, web address, language, URL structure, analytics ID and more.
-- **Raw files**: for the curious: edit the config and data files as text, with a safety check before saving.
+- **Raw files**: for the curious: edit the config and data files as text, with a safety check before saving, and your
+  website's own templates (`layouts/…`), opened from **Plugins**.
 
 ### 🧩 Add-ons: extra features for any theme
 
@@ -76,7 +77,10 @@ Many Hugo themes are plain. Add-ons give them extra features **without changing 
 theme never removes them, and deactivating an add-on cleanly takes it away again.
 
 HugoDesk first **checks what your theme already has**. A feature your theme already offers is marked *Built into
-your theme* and is left alone; the rest can be activated with one click.
+your theme* and is left alone, a feature your website already has its own version of is marked *Already in your
+  site*; the rest can be activated with one click. For both, **Plugins** has buttons to the screens where HugoDesk
+  manages your theme's or your own version (for example **Sidebar** or **Header & top bar** for the Beacon theme,
+  the editor's tools, or **Theme settings**).
 
 | Add-on | What you get |
 |---|---|
@@ -164,5 +168,5 @@ Don't need some of these? They can be switched off, so the menu only shows what 
 
 HugoDesk is free and open source under the [MIT License](LICENSE): you may use, copy, change and share it, as
 long as the license notice stays with it. In HugoDesk, the **About HugoDesk** section (just under Dashboard in the
-menu) shows the **Version** and the **MIT License**. Like HugoDesk? **Support HugoDesk** in that section lets you buy
+menu) shows the **Version** and the **MIT License**; the version is also shown at the bottom of the menu. Like HugoDesk? **Support HugoDesk** in that section lets you buy
 me a coffee.

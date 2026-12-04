@@ -9,7 +9,7 @@
   "css": "addon.css",
   "hooks": { "head": true },
   "editor": ["linkCard"],
-  "themeManage": [
+  "manage": [
     {"href": "#/posts", "label": "Posts", "note": "insert cards with Link card in the editor"}
   ],
   "detect": {

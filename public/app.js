@@ -4085,13 +4085,19 @@ async function socialAccounts(body, ov) {
 // ---------- Raw file editing (keeps comments): the site config and every data file
 routes.advanced = async params => {
   const { files } = await api('GET', '/api/raw/files');
-  const name = files.some(f => f.id === params.get('file')) ? params.get('file') : 'config';
+  // A template of the website (layout:…, opened from Plugins for a feature the site has its own version of)
+  const asked = params.get('file') || '';
+  if (/^layout:.+\.html$/i.test(asked)) files.push({ id: asked, label: 'layouts/' + asked.slice(7) });
+  const name = files.some(f => f.id === asked) ? asked : 'config';
   const { text, format } = await api('GET', '/api/raw?file=' + encodeURIComponent(name));
   const ta = h('textarea', { value: text, spellcheck: false, style: 'font-family:var(--mono);font-size:13px;min-height:70vh', oninput: () => setDirty() });
   const body = pageShell({
     title: 'Raw files',
-    intro: `Edit the files directly, exactly like in VS Code (${format.toUpperCase()}). Comments are kept here and the text is checked before it is saved. ` +
-      'The form screens rewrite a file neatly and keep only the comments at the top. A backup is saved in the HugoDesk <code>backups/</code> folder on every save.',
+    intro: format === 'html'
+      ? 'A Hugo template of your website, exactly like in VS Code. It is not checked before it is saved: open the preview afterwards to see that the site still builds. ' +
+        'A backup is saved in the HugoDesk <code>backups/</code> folder on every save. <a href="#/addons">← Plugins</a>'
+      : `Edit the files directly, exactly like in VS Code (${format.toUpperCase()}). Comments are kept here and the text is checked before it is saved. ` +
+        'The form screens rewrite a file neatly and keep only the comments at the top. A backup is saved in the HugoDesk <code>backups/</code> folder on every save.',
     actions: [h('select', { style: 'width:auto', onchange: e => (location.hash = '#/advanced?file=' + encodeURIComponent(e.target.value)) },
       files.map(f => h('option', { value: f.id, selected: f.id === name }, f.label)))],
     onSave: () => api('PUT', '/api/raw?file=' + encodeURIComponent(name), { text: ta.value }),
@@ -4215,12 +4221,18 @@ const ADDON_CUSTOM = {};
 let ADDONS = { list: [], theme: '', hooks: { files: [], problems: [] }, editor: new Set() };
 /** Editor extras (link card button, table of contents in the sidebar) of add-ons that are active, or built into the theme / site */
 const editorHas = name => ADDONS.editor.has(name);
-/** Where HugoDesk manages a theme's built-in version of an add-on (addon.json "themeManage"), for this site's preset;
- *  a theme HugoDesk has no screen for: Theme settings, which shows every option of any theme */
-function themeManageLinks(a) {
+/**
+ * Where HugoDesk manages a feature the theme has built in (state "theme") or the website has its own version of
+ * (state "site"): addon.json "manage", for this site's preset and state. Nothing known: Theme settings, which shows
+ * every option of any theme. The site's own version is a template in its layouts/ folder: also a link to edit it.
+ */
+function manageLinks(a) {
   const on = p => !p || (p.startsWith('!') ? !HD.features[p.slice(1)] : !!HD.features[p]); // "beacon" / "!beacon" (other presets)
-  const links = (a.themeManage || []).filter(m => on(m.preset));
-  return links.length ? links : [{ href: '#/params', label: 'Theme settings', note: 'your theme\'s own options for this' }];
+  const links = (a.manage || []).filter(m => on(m.preset) && (!m.state || m.state === a.state));
+  if (!links.length) links.push({ href: '#/params', label: 'Theme settings', note: 'the options for this in your config' });
+  const own = a.state === 'site' && /^layouts\/(.+\.html)$/i.exec(a.where || '');
+  if (own) links.push({ href: '#/advanced?file=' + encodeURIComponent('layout:' + own[1]), label: 'Edit ' + own[1].split('/').pop(), note: `your website's own template (${a.where})` });
+  return links;
 }
 
 const ADDON_STATE = {
@@ -4360,15 +4372,15 @@ routes.addons = async () => {
         if (a.state === 'active' && a.screen) btns.push(h('a', { class: 'btn small', href: '#/addon-' + a.id }, 'Settings →'));
         if (a.state === 'available') btns.push(h('button', { class: 'btn small primary', disabled: busy.has(a.id), onclick: () => act(a, true) }, busy.has(a.id) ? 'Activating…' : 'Activate'));
         if (a.state === 'active') btns.push(h('button', { class: 'btn small danger', disabled: busy.has(a.id), onclick: () => act(a, false) }, busy.has(a.id) ? 'Deactivating…' : 'Deactivate'));
-        // Built into the theme: where HugoDesk manages the theme's own version
-        const manage = a.state === 'theme' ? themeManageLinks(a) : [];
+        // Built into the theme, or the website's own version: where HugoDesk manages it
+        const manage = a.state === 'theme' || a.state === 'site' ? manageLinks(a) : [];
         manage.forEach((m, i) => btns.push(h('a', { class: 'btn small' + (i === 0 ? ' primary' : ''), href: m.href, title: m.note || '' }, m.label + ' →')));
         return h('div', { class: 'addon-item is-' + a.state },
           h('div', { class: 'addon-head' }, h('strong', {}, a.name), h('span', { class: 'pill addon-pill ' + cls }, label)),
           h('p', { class: 'addon-desc' }, a.description),
           a.state === 'theme' && h('p', { class: 'small muted' }, `Your theme already has this (${a.where}), so the add-on isn't needed. Manage your theme's own version in HugoDesk:`),
+          a.state === 'site' && h('p', { class: 'small muted' }, `Your website already has its own version (${a.where}), so the add-on isn't needed. Manage your own version in HugoDesk:`),
           manage.length > 0 && h('ul', { class: 'small addon-manage' }, manage.map(m => h('li', {}, h('a', { href: m.href }, m.label), m.note ? ': ' + m.note : ''))),
-          a.state === 'site' && h('p', { class: 'small muted' }, `Your website already has its own version (${a.where}), not managed by HugoDesk.`),
           a.state === 'available' && a.details && h('p', { class: 'small muted' }, a.details),
           a.changed?.length > 0 && h('p', { class: 'small', style: 'color:var(--warn)' }, `You changed: ${a.changed.join(', ')}. These are kept (moved to the trash) when you deactivate.`),
           a.missing?.length > 0 && h('p', { class: 'small', style: 'color:var(--danger)' }, `Missing files: ${a.missing.join(', ')}. Deactivate and activate again to restore them.`),
@@ -4845,10 +4857,13 @@ function systemCheckCard({ onContinue } = {}) {
   return card;
 }
 
+/** package.json's version as HugoDesk shows it: 1.1.0 → 1.1, 1.0.1 stays 1.0.1 (see RELEASING.md) */
+function shortVersion(v) { return String(v || '').replace(/^(\d+\.\d+)\.0$/, '$1'); }
+
 // ---------- About HugoDesk → Version: name, version, license and the GitHub links
 routes['about-hugodesk'] = async () => {
   const app = HD.app || {};
-  const short = String(app.version || '').replace(/\.0$/, ''); // 1.0.0 → 1.0
+  const short = shortVersion(app.version);
   const repo = (app.homepage || '').replace(/\/$/, '');
   const body = pageShell({ title: 'Version' });
   const fact = (label, value) => h('div', {}, h('span', { class: 'muted small' }, label), h('strong', {}, value));
@@ -5257,6 +5272,8 @@ routes['publish-history'] = async () => {
 // =====================================================================================
 try { HD = { ...HD, ...(await api('GET', '/api/hugodesk')) }; } catch (e) { fail(e); }
 $('#site-title').textContent = HD.title || 'Website';
+// HugoDesk's version at the bottom of the menu (links to About HugoDesk → Version)
+{ const v = shortVersion(HD.app?.version), el = $('#nav-version'); if (v && el) { el.textContent = `HugoDesk v${v}`; el.hidden = false; } }
 initSiteMenu();
 document.title = 'HugoDesk | Your local CMS'; // the site's name is shown in the menu
 // Hide the screens that are switched off (hugodesk.json "preset" / "features"), and empty menu groups

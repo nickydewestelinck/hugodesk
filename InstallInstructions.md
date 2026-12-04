@@ -268,7 +268,7 @@ welcome screen. Until a website is chosen, the other screens are hidden.
 | Screen | What it does |
 |---|---|
 | **Dashboard** | Post and page counts, recent posts, build the site. While the preview runs, a small **live preview** of your site (desktop or mobile) that updates as you save; click it to open the full preview. |
-| **About HugoDesk → Version** | Name, version, license and links to GitHub (source code, license, report a problem) and Buy Me a Coffee. |
+| **About HugoDesk → Version** | Name, version, license and links to GitHub (source code, license, report a problem) and Buy Me a Coffee. The version (for example **HugoDesk v1.0**) is also shown at the bottom of the menu, under the colour switches; click it to open this screen. |
 | **About HugoDesk → Changelog** | Every version of HugoDesk and its features, newest first (from `CHANGELOG.md`). |
 | **About HugoDesk → Information** | This installation: the Node.js version, the system and the folder with HugoDesk's settings and backups, with links to the documentation and the System check. |
 | **About HugoDesk → MIT License** | The full license text (from the `LICENSE` file), with a link to it on GitHub. |
@@ -288,7 +288,7 @@ welcome screen. Until a website is chosen, the other screens are hidden.
 | **Settings** | Title, base URL, language, copyright, posts per page, code highlighting, permalinks, Google Analytics ID. |
 | **Add-ons** | Check which extra features your theme already has, and activate or deactivate the rest. See [Add-ons](#add-ons-extra-features-for-your-theme). Active add-ons get their own screen under **Add-ons** in the menu. |
 | **Backup & restore** | Zip the whole site to a local folder and/or Azure Blob Storage, and restore it. |
-| **Raw files** | Edit the config file and the data files as text (checked before saving, comments kept). |
+| **Raw files** | Edit the config file and the data files as text (checked before saving, comments kept). Also your website's own templates in `layouts/` (`.html`), opened with **Edit …** on **Plugins** for a feature your site has its own version of: saved with a backup but not checked, so open the preview afterwards. Theme files are never edited here. |
 | **General → Data files** | Every TOML, YAML or JSON file in `data/`, as a form built from its contents. |
 | **Google Analytics → Stats** | Google Analytics 4 numbers per page, referrer, country and device, with four tabs: **Overview**, **Months** (the last 12 months or one year, day by day: shaded by how busy each day was, with month totals, the change against the month before and the same month a year earlier, and the posts published per month), **Years** (every year side by side, month by month, with year totals, the change against the year before and the posts published per year) and **Realtime**. Click a year, month or day to open it in the Overview. Optional. |
 | **Google Analytics → Import** | Import older Google Analytics exports (Universal Analytics, GA4 CSV files), so the Stats go back further than your GA4 property. |
@@ -310,7 +310,9 @@ next to it) as a draft, and opens the editor.
 
 - **Toolbar:** Undo / Redo, bold, italic, headings, lists, quote, inline code, a **Code block…** menu (PowerShell,
   JSON, Bash, YAML, XML, HTML, CSS, JavaScript, Python, C#, SQL, KQL, plain text), link, image and table.
-  With the Link cards add-on there is also a **Link card** button.
+  With the Link cards add-on there is also a **Link card** button, and with the Google AdSense add-on an **Ad** button
+  (`{{< adsense >}}`, shown as a dashed *Advertisement* box in the preview). These also appear when your theme or
+  website has its own link cards or ads.
 - **Undo / Redo:** the buttons or **Ctrl+Z** / **Ctrl+Y** (also **Ctrl+Shift+Z**). Every toolbar action is one step.
 - **Autosave:** 1.5 seconds after every change the post is saved (switch it off with **Autosave** in the top bar;
   the choice is remembered). **Ctrl+S** or **Save changes** saves straight away. Leaving the editor saves what's
@@ -343,7 +345,7 @@ and take them away again. They never change the theme itself, so updating the th
    | Status | Meaning | What you can do |
    |---|---|---|
    | **Built into your theme** | Your theme already has this feature (for example its own sidebar). | Nothing to activate: HugoDesk manages the theme's own version. Its buttons take you there, for example **Sidebar**, **Header & top bar**, **Speaking**, **Events** or **Settings → Cookie banner** for the Beacon theme, and the editor's **Box…**, **Code block…** and **Link card** for boxes, code and link cards. For a theme HugoDesk has no screen for, **Theme settings** lists all of the theme's options. |
-   | **Already in your site** | Your website has its own version in `layouts/`. | HugoDesk leaves it alone. |
+   | **Already in your site** | Your website has its own version in `layouts/`. | Nothing to activate: HugoDesk doesn't change your version, but its buttons take you to where you manage it, for example **Settings → Code highlighting style** or the editor's **Link card**, and **Theme settings** for its options in your config. **Edit …** opens your own template in **Raw files** (saved with a backup; it isn't checked, so open the preview afterwards). |
    | **Available** | The feature is missing. | Click **Activate**. |
    | **Active** | Installed by HugoDesk. | **Settings →** to configure it, **Deactivate** to remove it. |
 
@@ -624,7 +626,7 @@ placement** if you use add-ons; to get newer versions of an add-on's files, deac
 | A post shows *Could not read the front matter* | The front matter has a syntax error. Open the file in a text editor and fix it; HugoDesk won't save over a file it cannot read. |
 | A field my theme needs is missing | Add it under **Other front matter → + Add field** (posts) or **Theme settings → + Add setting** (config). |
 | An add-on can't be activated: *Add-ons need Hugo 0.146 or newer* | Update Hugo (`winget upgrade Hugo.Hugo.Extended` or from gohugo.io) and restart HugoDesk. |
-| An add-on says *Built into your theme* but I want the add-on | HugoDesk never replaces a feature your theme already has, so the two can't get in each other's way. Use the theme's own feature and its options (see the theme's README and **Theme settings**). |
+| An add-on says *Built into your theme* (or *Already in your site*) but I want the add-on | HugoDesk never replaces a feature your theme or website already has, so the two can't get in each other's way. Use that version instead: the buttons under the add-on on **Plugins** open the screens where HugoDesk manages it (**Theme settings** for themes HugoDesk has no screen for; **Edit …** for your website's own template). |
 | The sidebar or top bar doesn't appear | Check **Add-ons → How add-ons are placed in your theme** for a message; click **Check and update placement**. Also check that the add-on's settings have content (an empty About box is hidden). |
 | The add-ons look wrong after a theme update | **Add-ons → Check and update placement**. |
 | Changes don't show on the live site | HugoDesk only edits files. Build and publish your site (see [Publishing your site](#publishing-your-site)), including the add-on files. |

@@ -10,9 +10,9 @@
   "js": "addon.js",
   "hooks": { "head": true, "bodyEnd": "hugodesk/cookie-consent.html" },
   "configWhileActive": { "privacy.googleAnalytics.disable": true },
-  "themeManage": [
+  "manage": [
     {"preset": "beacon", "href": "#/settings", "label": "Settings → Cookie banner", "note": "the banner's texts and privacy policy link"},
-    {"preset": "!beacon", "href": "#/params", "label": "Theme settings", "note": "your theme's cookie banner options"},
+    {"preset": "!beacon", "href": "#/params", "label": "Theme settings", "note": "the cookie banner's options in your config"},
     {"href": "#/analytics-settings", "label": "Google Analytics → Settings", "note": "the Measurement ID, and whether visitors are asked first"}
   ],
   "detect": {

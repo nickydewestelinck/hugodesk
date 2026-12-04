@@ -19,8 +19,8 @@
     "params.hugodesk.adsense.sidebar.format": "rectangle"
   },
   "editor": ["adsense"],
-  "themeManage": [
-    {"href": "#/params", "label": "Theme settings", "note": "your theme's ad options"}
+  "manage": [
+    {"href": "#/params", "label": "Theme settings", "note": "the ad settings in your config (publisher ID, ad units)"}
   ],
   "detect": {
     "theme": ["layouts/_partials/adsense.html", "layouts/partials/adsense.html", "layouts/_shortcodes/adsense.html", "layouts/shortcodes/adsense.html"],
