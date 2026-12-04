@@ -26,6 +26,8 @@ under **About HugoDesk → Version**.
   the editor's **Ad** button (`{{< adsense >}}`, also as an In-article ad) and optionally Auto ads. Adds the AdSense
   verification tag and creates `/ads.txt` from your publisher ID. Ads are labelled, empty ad spaces hide themselves,
   and with the Cookie consent add-on visitors who didn't accept get non-personalised ads.
+  Different ad units and shapes for the sidebar (square by default) and for posts (In-article: the full width of
+  the text), with step-by-step AdSense instructions on its settings screen and a dashed ad box in the editor preview.
 
 ### Improved
 - **Sidebar** add-on: has a place for the Google AdSense ad between Recommended and Latest posts.

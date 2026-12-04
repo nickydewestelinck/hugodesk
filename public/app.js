@@ -1504,6 +1504,10 @@ routes.edit = async params => {
   const renderPreview = () => {
     preview.innerHTML = marked.parse(textarea.value
       .replace(/\{\{<\s*link-card\s+([\s\S]*?)\s*>\}\}/g, (m, a) => linkCardPreview(a)) // shown as a card, like on the site
+      // Google AdSense add-on: a dashed box where the ad will be (the real ad only shows on the published site)
+      .replace(/\{\{<\s*adsense\b[^>]*>\}\}/g, () => editorHas('adsense')
+        ? '\n\n<div class="md-ad-preview">ADVERTISEMENT<small>Google AdSense ad, shown on the published site</small></div>\n\n'
+        : '`{{< adsense >}}`')
       .replace(/\{\{[<%][\s\S]*?[>%]\}\}/g, m => '`' + m + '`'));
     preview.querySelectorAll('img').forEach(img => { img.src = previewUrl(img.getAttribute('src'), fieldCtx.bundleDir) || img.src; });
     renderCallouts(preview);

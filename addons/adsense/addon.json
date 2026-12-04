@@ -15,7 +15,8 @@
   "js": "addon.js",
   "hooks": { "head": "hugodesk/adsense-head.html" },
   "config": {
-    "params.hugodesk.adsense.label": "Advertisement"
+    "params.hugodesk.adsense.label": "Advertisement",
+    "params.hugodesk.adsense.sidebar.format": "rectangle"
   },
   "editor": ["adsense"],
   "detect": {
@@ -26,7 +27,7 @@
     "route": "adsense",
     "label": "Google AdSense",
     "title": "Google AdSense",
-    "intro": "Ads from your Google AdSense account. Fill in your publisher ID first: HugoDesk then adds the verification tag and <code>/ads.txt</code>, so AdSense can check your site. Create the ad units in AdSense under <b>Ads → By ad unit → Display ads</b> (Responsive) and paste their <i>data-ad-slot</i> numbers below. Until AdSense has approved your site no ads are shown, and the ad spaces stay hidden. Mention AdSense in your privacy policy. Saved under <code>params.hugodesk.adsense</code>.",
+    "intro": "Ads from your Google AdSense account, in the sidebar and in your posts. <ol><li>Fill in your <b>publisher ID</b> and publish the site: HugoDesk adds the verification tag and <code>/ads.txt</code>. In AdSense, verify the site under <b>Sites</b> (ads.txt option) and request a review.</li><li>For the sidebar, create a <b>Display ad</b> unit under <b>Ads → By ad unit</b>: shape <b>Square</b>, size <b>Responsive</b>. Paste its <i>data-ad-slot</i> number under <i>Ad in the sidebar</i>.</li><li>For posts, create an <b>In-article ad</b> unit (it fills the width of your text). Paste its number under <i>Ads in posts</i>, with shape <b>In-article</b>. Then place ads with the editor's <b>Ad</b> button.</li><li>In AdSense, turn <b>Auto ads</b> off under <b>Ads → By site</b> (unless you switch it on below), publish Google's consent message under <b>Privacy &amp; messaging → European regulations</b>, and mention AdSense in your privacy policy.</li></ol>Until AdSense has approved your site no ads are shown, and the ad spaces stay hidden. Saved under <code>params.hugodesk.adsense</code>.",
     "fields": [
       { "key": "params.hugodesk.adsense", "label": "Account", "type": "group", "fields": [
         { "key": "client", "label": "Publisher ID", "placeholder": "pub-1234567890123456",
@@ -42,13 +43,15 @@
         "help": "Shown between Recommended and Latest posts in the sidebar of the <b>Sidebar</b> add-on.", "fields": [
         { "key": "enable", "label": "Hide the sidebar ad", "type": "bool", "falseFlag": true, "wide": true },
         { "key": "slot", "label": "Ad unit (data-ad-slot)", "placeholder": "1234567890" },
-        { "key": "format", "label": "Shape", "type": "select", "options": [["", "Responsive (recommended)"], ["rectangle", "Rectangle"], ["vertical", "Tall (vertical)"]] }
+        { "key": "format", "label": "Shape", "type": "select", "options": [["rectangle", "Square / rectangle (recommended)"], ["", "Responsive (any shape Google picks)"], ["vertical", "Tall (vertical)"]],
+          "help": "A responsive ad that stays close to square, about 300 × 250 in a sidebar." }
       ] },
       { "key": "params.hugodesk.adsense.inContent", "label": "Ads in posts", "type": "group",
         "help": "Place an ad in a post with the editor's <b>Ad</b> button, or write <code>{{&lt; adsense &gt;}}</code> on its own line. <code>{{&lt; adsense slot=\"…\" &gt;}}</code> uses another ad unit for that one ad.", "fields": [
         { "key": "slot", "label": "Ad unit (data-ad-slot)", "placeholder": "1234567890",
-          "help": "Empty: the sidebar's ad unit is used." },
-        { "key": "format", "label": "Shape", "type": "select", "options": [["", "Responsive (recommended)"], ["horizontal", "Wide (horizontal)"], ["rectangle", "Rectangle"], ["in-article", "In-article (an In-article ad unit in AdSense)"]] }
+          "help": "An <b>In-article ad</b> unit. Empty: the sidebar's ad unit (and shape) is used." },
+        { "key": "format", "label": "Shape", "type": "select", "options": [["", "Responsive (a Display ad unit)"], ["in-article", "In-article: the full width of the text (an In-article ad unit; recommended)"], ["horizontal", "Wide banner (a Display ad unit)"], ["rectangle", "Square / rectangle (a Display ad unit)"]],
+          "help": "Must match the kind of ad unit: <i>In-article</i> only for an In-article ad unit, the others for a Display ad unit. <code>{{&lt; adsense slot=\"…\" format=\"…\" &gt;}}</code> overrides both for one ad." }
       ] }
     ]
   }

@@ -1,10 +1,16 @@
 {{- /*
   HugoDesk add-on: Google AdSense. An ad in a post or page:
-    {{< adsense >}}                    the ad unit from HugoDesk > Google AdSense > Ads in posts (else the sidebar's)
-    {{< adsense slot="1234567890" >}}  another ad unit for this one ad;  format="in-article" | "horizontal" | …
+    {{< adsense >}}                    the ad unit from HugoDesk > Google AdSense > Ads in posts (an In-article ad unit:
+                                       the full width of the text); without one, the sidebar's ad unit and shape
+    {{< adsense slot="1234567890" >}}  another ad unit for this one ad;  format="in-article" | "horizontal" | "rectangle" | "auto"
 */ -}}
 {{- $a := site.Params.hugodesk.adsense | default dict }}
 {{- $c := $a.inContent | default dict }}
-{{- $slot := .Get "slot" | default $c.slot | default ($a.sidebar | default dict).slot }}
-{{- $format := .Get "format" | default $c.format }}
+{{- $s := $a.sidebar | default dict }}
+{{- /* The shape belongs to the ad unit: borrowing the sidebar's (Display) unit means borrowing its shape too */}}
+{{- $slot := $c.slot }}
+{{- $format := $c.format }}
+{{- if not $slot }}{{ $slot = $s.slot }}{{ $format = $s.format }}{{ end }}
+{{- with .Get "slot" }}{{ $slot = . }}{{ end }}
+{{- with .Get "format" }}{{ $format = . }}{{ end }}
 {{- partial "hugodesk/adsense-unit.html" (dict "slot" $slot "format" $format "where" "inline") -}}

@@ -230,6 +230,8 @@ td .title-link:hover { color: var(--accent); }
 .md-wrap.preview-only textarea { display: none; }
 .md-wrap.preview-only .md-preview { border-left: none; max-height: none; }
 .md-preview img { max-width: 100%; }
+.md-ad-preview { display: grid; gap: 4px; margin: 1.5em 0; padding: 18px; text-align: center; font-size: .8rem; letter-spacing: .08em; color: var(--muted); border: 2px dashed var(--border); border-radius: 10px; }
+.md-ad-preview small { letter-spacing: 0; font-size: .8rem; }
 .md-preview pre { background: #0d1117; color: #e6edf3; padding: 12px; border-radius: 6px; overflow: auto; }
 .md-preview code { font-family: var(--mono); }
 .md-preview blockquote { border-left: 3px solid var(--border); margin: 0; padding-left: 12px; color: var(--muted); }
