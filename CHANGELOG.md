@@ -19,31 +19,6 @@ under **About HugoDesk → Version**.
   - …
 -->
 
-## Unreleased
-
-### New
-- **Google AdSense** add-on: an ad card in the sidebar (between Recommended and Latest posts), ads in posts with
-  the editor's **Ad** button (`{{< adsense >}}`, also as an In-article ad) and optionally Auto ads. Adds the AdSense
-  verification tag and creates `/ads.txt` from your publisher ID. Ads are labelled, empty ad spaces hide themselves,
-  and with the Cookie consent add-on visitors who didn't accept get non-personalised ads.
-  Different ad units and shapes for the sidebar (square by default) and for posts (In-article: the full width of
-  the text), with step-by-step AdSense instructions on its settings screen and a dashed ad box in the editor preview.
-
-### Improved
-- **Version in the menu**: HugoDesk's version (for example *HugoDesk v1.0*) is shown at the bottom of the menu;
-  click it for **About HugoDesk → Version**.
-- **Plugins: already in your site**: an add-on your website has its own version of now links to where HugoDesk
-  manages it (the same screens as for a theme's built-in version, or Theme settings), plus **Edit …** to open your
-  own template (`layouts/…`) in **Raw files**, which can now edit the website's `.html` templates (with a backup).
-- **Plugins: built into your theme**: an add-on your theme already has now links to where HugoDesk manages the
-  theme's own version (for Beacon: Sidebar, Header & top bar, Speaking, Events, Settings → Cookie banner; for any
-  theme: the editor tools, Code highlighting style, Navigation menus or Theme settings), instead of only saying
-  "use the theme's own options".
-- **Sidebar** add-on: has a place for the Google AdSense ad between Recommended and Latest posts.
-- **Deactivating an add-on with a shortcode** (Link cards, Google AdSense): HugoDesk first lists the posts and
-  pages that still use the shortcode (file and line) and warns that the site no longer builds without it, so you
-  can cancel and remove it there first.
-
 ## 1.0 (3 December 2026)
 
 The first release of HugoDesk: a local control panel for Hugo websites that runs on your own computer, in its own
@@ -99,12 +74,24 @@ window.
 
 - Extra features for any theme, without changing the theme: **Code blocks**, **Link cards**, **Images & captions**,
   **Sidebar**, **Top bar** (date and time, links, a message and social icons), **Speaking page**, **Events page**,
-  **Styled boxes** (tip, note, warning and other coloured boxes in posts), **Cookie consent** and **Maintenance mode**.
+  **Styled boxes** (tip, note, warning and other coloured boxes in posts), **Cookie consent**, **Google AdSense** and
+  **Maintenance mode**.
 - **Cookie consent**: a banner that asks visitors before Google Analytics is used. Analytics is only loaded after
   *Accept*, *Reject* removes its cookies, and a *Cookie settings* button lets visitors change their choice. It can
   show your site logo on the left. Works
   with the Measurement ID from Google Analytics → Settings, which also shows whether visitors are asked.
-- HugoDesk first checks what your theme already has, and only offers the rest.
+- **Google AdSense**: an ad card in the sidebar (between Recommended and Latest posts; square by default) and ads in
+  posts with the editor's **Ad** button (`{{< adsense >}}`; an In-article ad fills the width of the text), each with
+  its own ad unit and shape, and optionally Auto ads. Adds the AdSense verification tag and creates `/ads.txt` from
+  your publisher ID. Ads are labelled, empty ad spaces hide themselves, and with Cookie consent visitors who didn't
+  accept get non-personalised ads. Its settings screen walks you through the steps in AdSense; the editor preview
+  shows a dashed box where an ad will be.
+- HugoDesk first checks what your theme already has, and only offers the rest. A feature that is **built into your
+  theme** or **already in your site** gets buttons to where HugoDesk manages it (for Beacon: Sidebar, Header & top
+  bar, Speaking, Events, Settings → Cookie banner; for any theme: the editor tools, Code highlighting style,
+  Navigation menus or Theme settings), and **Edit …** opens your website's own template.
+- **Deactivating** an add-on whose shortcode is still used (Link cards, Google AdSense) first lists those posts and
+  pages (file and line) and warns that the site no longer builds without it.
 - Add-ons follow your visitors' light or dark mode and use an accent colour of your choice.
 
 ### Publishing
@@ -135,9 +122,10 @@ window.
 
 ### General and help
 
-- **Settings**, **Raw files** (edit the config and data files as text, checked before saving) and **System check**.
+- **Settings**, **Raw files** (edit the config and data files as text, checked before saving, and your website's
+  own templates in `layouts/`, with a backup) and **System check**.
 - **Docs**: the Read me and the Install instructions inside HugoDesk.
 - **About HugoDesk**: **Version**, **Changelog** (this page), **Information** about this installation, the
-  **MIT License** and **Support HugoDesk** (Buy Me a Coffee).
+  **MIT License** and **Support HugoDesk** (Buy Me a Coffee). The version is also shown at the bottom of the menu.
 - **Light or dark** look and an accent colour for HugoDesk itself.
 - HugoDesk is free and open source under the **MIT License**.
