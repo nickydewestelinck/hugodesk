@@ -50,10 +50,9 @@ window.
 ### Writing and site content
 
 - **Editor** with a compact toolbar of icon buttons (bold, a **Heading…** menu for H1–H5, lists, quotes, tables,
-  links; point at an icon for its name and shortcut) and a live preview; a second row on the right holds the
-  Write / Split / Preview buttons (the active view is highlighted)
-  next to the text. The Heading menu changes the level of a line that already is a heading, or makes it normal
-  text again.
+  links; point at an icon for its name and shortcut) and a live preview next to the text. A second row on the right
+  holds the Write / Split / Preview buttons (the active view is highlighted). The Heading menu changes the level of a
+  line that already is a heading, or makes it normal text again.
 - **Find & Replace** in the editor (Ctrl+F / Ctrl+H): every match highlighted, *3 of 12*, previous / next, match
   case, whole words, regular expressions with `$1` in the replacement, and **Replace all** as one undo step.
 - **Autosave**, and **undo / redo** that includes toolbar actions and pasted images.
