@@ -2236,7 +2236,7 @@ routes.sidebar = configView({
 
 routes.footer = configView({
   title: 'Footer',
-  intro: 'Column 1 shows the site name, description and the links below. Columns 2+ are fully defined here.',
+  intro: 'Column 1 shows the site name, description and the links below. Columns 2+ are fully defined here. The bottom line sits under the columns, all the way at the bottom of every page.',
   fields: [
     { key: 'params.social', label: 'Column 1 links', type: 'list', addLabel: 'Add link', fields: [{ key: 'name', label: 'Label' }, { key: 'url', label: 'URL', type: 'suggest', options: pageUrlOptions }] },
     { key: 'params.footer.columns', label: 'Other columns', type: 'list', addLabel: 'Add column', itemTitle: c => c.title || '(untitled column)', fields: [
@@ -2244,6 +2244,12 @@ routes.footer = configView({
       { key: 'social', label: 'Show the social icons from the top bar', type: 'bool' },
       { key: 'text', label: 'Text', type: 'textarea', rows: 2 },
       { key: 'links', label: 'Links', type: 'list', addLabel: 'Add link', fields: [{ key: 'name', label: 'Label' }, { key: 'url', label: 'URL', type: 'suggest', options: pageUrlOptions }] },
+    ] },
+    { key: 'params.footer', label: 'Bottom line', type: 'group', fields: [
+      { key: 'bottomText', label: 'Text on the left of the bottom line', wide: true,
+        placeholder: '© {year} Your Name. Built with [Hugo](https://gohugo.io).',
+        help: '<code>{year}</code> becomes the current year, so it stays up to date. Markdown is allowed: <code>[text](https://…)</code> for a link, <code>*text*</code> for italics. ' +
+          'Leave it empty for the theme\'s own text: “© year, author. Built with Hugo.” The legal links on the right come from the menu <code>top</code> (Navigation menus).' },
     ] },
   ],
 });

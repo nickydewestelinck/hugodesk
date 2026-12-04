@@ -76,7 +76,8 @@ window.
 - **Navigation menus** with drop-downs and reordering.
 - **Theme settings** with readable labels and explanations instead of the setting names from the config file, and
   **Site information** (title, tagline, logo for light and dark mode, favicon) and **Author** cards.
-- **Header & top bar**, **Sidebar** and **Footer** (Beacon), each on its own screen.
+- **Header & top bar**, **Sidebar** and **Footer** (Beacon), each on its own screen. The Footer screen also sets the
+  text of the bottom line (`{year}` for the current year, Markdown links allowed).
 
 ### Site add-ons (plugins)
 

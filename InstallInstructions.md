@@ -491,7 +491,9 @@ It follows along when you switch websites. Set `preset` in `hugodesk.json` only 
   `author` or `series`, shows under **Other front matter**. Use **+ Add field** there to add new ones; use a dot
   for nested fields, e.g. `cover.image`. Extra features come from [add-ons](#add-ons-extra-features-for-your-theme).
 - **`beacon`** is for sites built on the Beacon theme that HugoDesk was first made for. It adds the About,
-  Speaking, Events, Header & top bar, Sidebar and Footer screens for that theme's own features. It also
+  Speaking, Events, Header & top bar, Sidebar and Footer screens for that theme's own features (the Footer screen
+  also sets the **bottom line** at the very bottom of every page: `{year}` for the current year, Markdown links;
+  empty keeps “© year, author. Built with Hugo.”). It also
   adds the featured image fields, the post options and the styled "Box…" callouts in the editor, and saves the
   Google Analytics ID where Beacon reads it (`params.analytics.google`). Don't force it on for other themes.
 
