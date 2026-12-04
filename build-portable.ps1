@@ -45,7 +45,7 @@ New-Item -ItemType Directory -Force -Path "$dest\app", "$dest\runtime", "$dest\w
 
 # ---------------------------------------------------------------- app\: the program files only (no settings, secrets, backups…)
 $appFiles = Get-ChildItem -File | Where-Object { $_.Extension -in '.js', '.mjs' } | Select-Object -ExpandProperty Name
-$appFiles += 'package.json', 'package-lock.json', 'hugodesk.example.json', 'README.md', 'InstallInstructions.md', 'LICENSE'
+$appFiles += 'package.json', 'package-lock.json', 'hugodesk.example.json', 'README.md', 'InstallInstructions.md', 'CHANGELOG.md', 'LICENSE'
 foreach ($f in $appFiles) { if (Test-Path $f) { Copy-Item $f "$dest\app\" } }
 foreach ($d in 'public', 'addons', 'node_modules') { Copy-Item $d "$dest\app\$d" -Recurse }
 Write-Host "  app\: $($appFiles.Count) files + public\, addons\, node_modules\"

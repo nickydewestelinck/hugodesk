@@ -1,0 +1,57 @@
+{{- /*
+  HugoDesk add-on: Cookie consent. A banner that asks visitors before Google Analytics is used.
+  Google Analytics is loaded by the add-on's script (assets/hugodesk/cookie-consent.js) only after the visitor
+  clicks Accept; Hugo's own Analytics template is switched off while the add-on is active
+  (privacy.googleAnalytics.disable = true), so the theme can't load it without asking.
+  The Measurement ID: services.googleAnalytics.id (HugoDesk > Google Analytics > Settings), or params.analytics.google.
+  No ID: no banner and no Analytics.
+  Texts (HugoDesk > Cookie consent), in the site config under params.hugodesk.cookieConsent:
+    title, text, accept, reject, policyPage, policyLabel, settingsButton (false: no "Cookie settings" button)
+    showLogo = true    the site logo on the left of the banner: logo (and logoDark) set here, else the site's own
+                       logo (params.logo.image / params.logo / params.label.icon / params.logoImage / params.logo.src)
+  Any link to #cookie-settings (e.g. in a footer menu) or element with data-cookie-settings opens the banner again.
+*/ -}}
+{{- $id := site.Config.Services.GoogleAnalytics.ID | default site.Params.analytics.google }}
+{{- with $id }}
+{{- $c := site.Params.hugodesk.cookieConsent | default dict }}
+{{- $policy := $c.policyPage | default "/privacy-policy" }}
+{{- $policyURL := "" }}
+{{- with site.GetPage $policy }}{{ $policyURL = .RelPermalink }}{{ else }}{{ if or (hasPrefix $policy "http") (hasPrefix $policy "/") }}{{ with $c.policyPage }}{{ $policyURL = . }}{{ end }}{{ end }}{{ end }}
+{{- /* The logo: the banner's own, else the site's (where Beacon, PaperMod and many other themes keep it) */}}
+{{- $logo := "" }}
+{{- $logoDark := "" }}
+{{- if $c.showLogo }}
+{{- $p := site.Params }}
+{{- $logo = $c.logo }}
+{{- if not $logo }}
+{{- if reflect.IsMap $p.logo }}{{ $logo = $p.logo.image | default $p.logo.src }}{{ if not $c.logoDark }}{{ $logoDark = $p.logo.imageDark }}{{ end }}{{ else }}{{ $logo = $p.logo }}{{ end }}
+{{- if not $logo }}{{ with $p.label }}{{ if reflect.IsMap . }}{{ $logo = .icon }}{{ end }}{{ end }}{{ end }}
+{{- if not $logo }}{{ $logo = $p.logoImage }}{{ end }}
+{{- end }}
+{{- with $c.logoDark }}{{ $logoDark = . }}{{ end }}
+{{- end }}
+<div id="hd-cookie-consent" class="hd-cookie{{ if $logo }} has-logo{{ end }}" role="dialog" aria-live="polite" aria-labelledby="hd-cookie-title" data-ga="{{ . }}" hidden>
+  {{- with $logo }}
+  <picture class="hd-cookie-logo">
+    {{- with $logoDark }}<source srcset="{{ . | relURL }}" media="(prefers-color-scheme: dark)">{{ end }}
+    <img src="{{ . | relURL }}" alt="{{ site.Title }}">
+  </picture>
+  {{- end }}
+  <div class="hd-cookie-text">
+    <p id="hd-cookie-title" class="hd-cookie-title">{{ $c.title | default "Cookies & privacy" }}</p>
+    <p>
+      {{- $c.text | default "This website uses Google Analytics cookies to see which pages are read. They are only set if you accept." }}
+      {{- with $policyURL }} <a href="{{ . }}">{{ $c.policyLabel | default "Read the privacy policy" }}</a>.{{ end -}}
+    </p>
+  </div>
+  <div class="hd-cookie-actions">
+    <button type="button" class="hd-cookie-btn" data-consent="denied">{{ $c.reject | default "Reject" }}</button>
+    <button type="button" class="hd-cookie-btn hd-cookie-btn-primary" data-consent="granted">{{ $c.accept | default "Accept" }}</button>
+  </div>
+</div>
+{{- if ne $c.settingsButton false }}
+<button type="button" class="hd-cookie-settings" data-cookie-settings hidden aria-label="{{ $c.settingsLabel | default "Cookie settings" }}" title="{{ $c.settingsLabel | default "Cookie settings" }}">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path d="M8.5 8.5v.01"/><path d="M16 15.5v.01"/><path d="M12 12v.01"/><path d="M11 17v.01"/><path d="M7 14v.01"/></svg>
+</button>
+{{- end }}
+{{- end -}}

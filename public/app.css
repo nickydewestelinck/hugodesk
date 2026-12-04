@@ -685,8 +685,6 @@ body.no-site { --footer-h: 0px; }
 /* Buy Me a Coffee: its own yellow, in light and dark mode */
 .btn.bmc { background: #ffdd00; border-color: #ffdd00; color: #000; font-weight: 600; }
 .btn.bmc:hover { background: #ffe433; border-color: #ffe433; color: #000; }
-/* Support HugoDesk: Buy Me a Coffee's support form, embedded (it has a white background of its own) */
-.support-frame { display: block; width: 100%; max-width: 480px; height: 640px; margin: 4px auto 0; border: 0; border-radius: 12px; background: #fff; }
 .about-tagline { font-size: 16px; margin: 14px 0 18px; color: var(--muted); }
 .about-facts { grid-template-columns: repeat(auto-fit, minmax(150px, max-content)); gap: 12px 36px; margin: 0; }
 .about-license { white-space: pre-wrap; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin: 0; }

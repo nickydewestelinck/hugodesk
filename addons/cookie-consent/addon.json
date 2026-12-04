@@ -1,0 +1,44 @@
+{
+  "id": "cookie-consent",
+  "name": "Cookie consent",
+  "group": "Site",
+  "order": 85,
+  "description": "A cookie banner that asks visitors before Google Analytics is used, with Accept and Reject, a link to your privacy policy and a Cookie settings button to change the choice later.",
+  "details": "Google Analytics is only loaded after a visitor clicks Accept; the choice is remembered for 12 months. While the add-on is active, Hugo's own Google Analytics template is switched off (privacy.googleAnalytics.disable = true, put back on deactivation), so the theme can't load Analytics without asking. Uses the Measurement ID from Google Analytics → Settings; without an ID, no banner is shown.",
+  "files": ["layouts/_partials/hugodesk/cookie-consent.html"],
+  "css": "addon.css",
+  "js": "addon.js",
+  "hooks": { "head": true, "bodyEnd": "hugodesk/cookie-consent.html" },
+  "configWhileActive": { "privacy.googleAnalytics.disable": true },
+  "detect": {
+    "theme": ["layouts/_partials/cookie-consent.html", "layouts/partials/cookie-consent.html"],
+    "site": ["layouts/_partials/cookie-consent.html", "layouts/partials/cookie-consent.html"]
+  },
+  "screen": {
+    "route": "cookie-consent",
+    "label": "Cookie consent",
+    "title": "Cookie consent",
+    "intro": "The banner that asks visitors before Google Analytics is used. Analytics is only loaded after <b>Accept</b>; the choice is remembered for 12 months. The Measurement ID is set under <a href=\"#/analytics-settings\">Google Analytics → Settings</a>. To let visitors change their choice from a menu, add a link to <code>#cookie-settings</code> (for example in a footer menu under Navigation menus). Saved under <code>params.hugodesk.cookieConsent</code>.",
+    "fields": [
+      { "key": "params.hugodesk.cookieConsent", "label": "Banner", "type": "group", "fields": [
+        { "key": "showLogo", "label": "Show the site logo on the left of the banner", "type": "bool", "wide": true,
+          "help": "Uses your site's logo (Theme settings). Choose another one below if you like." },
+        { "key": "logo", "label": "Logo (optional)", "type": "image", "folder": "images",
+          "help": "Empty: the site's own logo." },
+        { "key": "logoDark", "label": "Logo for dark mode (optional)", "type": "image", "folder": "images",
+          "help": "A light version, used when a visitor has dark mode on." },
+        { "key": "title", "label": "Title", "placeholder": "Cookies & privacy" },
+        { "key": "text", "label": "Text", "type": "textarea", "rows": 3, "wide": true,
+          "placeholder": "This website uses Google Analytics cookies to see which pages are read. They are only set if you accept." },
+        { "key": "accept", "label": "Accept button", "placeholder": "Accept" },
+        { "key": "reject", "label": "Reject button", "placeholder": "Reject" },
+        { "key": "policyPage", "label": "Privacy policy page", "placeholder": "/privacy-policy",
+          "help": "A page of your website (e.g. <code>/privacy-policy</code>) or a full web address. The link is left out when the page doesn't exist." },
+        { "key": "policyLabel", "label": "Privacy policy link text", "placeholder": "Read the privacy policy" },
+        { "key": "settingsButton", "label": "Hide the small Cookie settings button (bottom left)", "type": "bool", "falseFlag": true, "wide": true,
+          "help": "Shown once a visitor has made a choice, so they can change it. If you hide it, add a link to <code>#cookie-settings</code> to a menu instead." },
+        { "key": "settingsLabel", "label": "Cookie settings button text (for screen readers)", "placeholder": "Cookie settings" }
+      ] }
+    ]
+  }
+}

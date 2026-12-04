@@ -1,0 +1,35 @@
+/* HugoDesk add-on: Cookie consent. A card at the bottom left; full width on phones. */
+.hd-cookie { position: fixed; z-index: 9999; left: 20px; bottom: 20px; max-width: 560px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 18px; padding: 16px 18px; border-radius: var(--hd-radius);
+  background: var(--hd-surface); color: var(--hd-text); border: 1px solid var(--hd-border); box-shadow: var(--hd-shadow);
+  font-size: .88rem; line-height: 1.5; }
+.hd-cookie[hidden] { display: none; }
+/* The site logo on the left, next to the text and buttons */
+.hd-cookie.has-logo { max-width: 760px; }
+.hd-cookie-logo { flex: none; display: flex; align-items: center; align-self: stretch; padding-right: 18px; border-right: 1px solid var(--hd-border); }
+.hd-cookie-logo img { display: block; width: auto; height: auto; max-width: 200px; max-height: 56px; object-fit: contain; }
+.hd-cookie p { margin: 0; }
+.hd-cookie-title { font-weight: 700; margin-bottom: 4px !important; }
+.hd-cookie a { color: var(--hd-accent); text-decoration: underline; text-underline-offset: 3px; }
+.hd-cookie-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.hd-cookie-btn { font: inherit; font-weight: 600; cursor: pointer; padding: 8px 16px; border-radius: 8px;
+  border: 1px solid var(--hd-border); background: var(--hd-surface); color: var(--hd-text); }
+.hd-cookie-btn:hover { background: var(--hd-surface-2); }
+.hd-cookie-btn-primary { background: var(--hd-accent); border-color: var(--hd-accent); color: #fff; }
+.hd-cookie-btn-primary:hover { background: var(--hd-accent); opacity: .88; }
+.hd-cookie-btn:focus-visible, .hd-cookie-settings:focus-visible { outline: 2px solid var(--hd-accent); outline-offset: 2px; }
+/* "Cookie settings": a small round button at the bottom left, once a choice was made */
+.hd-cookie-settings { position: fixed; z-index: 9998; left: 16px; bottom: 16px; width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+  background: var(--hd-surface); color: var(--hd-muted); border: 1px solid var(--hd-border); box-shadow: var(--hd-shadow); opacity: .85; }
+.hd-cookie-settings:hover { opacity: 1; color: var(--hd-accent); }
+.hd-cookie-settings[hidden] { display: none; }
+@media (max-width: 640px) {
+  .hd-cookie { left: 12px; right: 12px; bottom: 12px; max-width: none; flex-direction: column; align-items: stretch; gap: 12px; }
+  .hd-cookie-actions .hd-cookie-btn { flex: 1; }
+  .hd-cookie.has-logo { max-width: none; }
+  .hd-cookie-logo { align-self: flex-start; padding: 0 0 10px; border-right: 0; border-bottom: 1px solid var(--hd-border); width: 100%; }
+  .hd-cookie-logo img { max-height: 40px; }
+  .hd-cookie-settings { left: 12px; bottom: 12px; }
+}
+@media print { .hd-cookie, .hd-cookie-settings { display: none !important; } }

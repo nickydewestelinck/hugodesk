@@ -84,9 +84,10 @@ your theme* and is left alone; the rest can be activated with one click.
 | **Link cards** | Links shown as attractive cards. |
 | **Images & captions** | Centred images with captions; click to see them larger. |
 | **Sidebar** | About me, your recommended websites (with a page listing all of them) and your latest posts. A long post can show just its table of contents in the sidebar, highlighting where the reader is. |
-| **Top bar** | A slim bar above your site with a message, a few links and your social media icons. |
+| **Top bar** | A slim bar above your site with the date and time, a few links, a message and your social media icons. |
 | **Speaking page** | Your talks, upcoming and past, with slides and recordings. |
 | **Events page** | Events you organise, with a Register button for upcoming ones. |
+| **Cookie consent** | A cookie banner that asks visitors before Google Analytics is used: Analytics only starts after *Accept*, and visitors can change their choice later. |
 | **Maintenance mode** | One switch to show a "we'll be right back" page on your live site, and another to bring it back online. |
 
 You can pick an accent colour so the add-ons match your website. They also follow your visitors' light or dark mode.

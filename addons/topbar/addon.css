@@ -1,12 +1,22 @@
 /* HugoDesk add-on: Top bar. */
 .hd-topbar { --hd-topbar-bg: var(--hd-surface-2); --hd-topbar-fg: var(--hd-muted);
   background: var(--hd-topbar-bg); color: var(--hd-topbar-fg); border-bottom: 1px solid var(--hd-border); font-size: .8rem; line-height: 1.4; }
-.hd-topbar-inner { display: flex; align-items: center; gap: 16px; min-height: 34px; max-width: 1240px; margin: 0 auto; padding: 4px 24px; box-sizing: border-box; }
+.hd-topbar-inner { display: flex; align-items: center; gap: 14px; min-height: 34px; max-width: 1240px; margin: 0 auto; padding: 4px 24px; box-sizing: border-box; }
 .hd-topbar-text p { display: inline; margin: 0; }
 .hd-topbar a { color: inherit; text-decoration: none; box-shadow: none; }
 .hd-topbar a:hover { color: var(--hd-accent); }
+/* Date and time (left): filled in by addon.js; hidden, with its separator, until then (and without JavaScript) */
+.hd-topbar-datetime { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hd-topbar-datetime strong { font-weight: 700; }
+.hd-topbar-datetime:empty, .hd-topbar-datetime:empty + .hd-topbar-sep { display: none; }
+/* The thin line between the date/time, the links and the message */
+.hd-topbar-sep { flex: none; align-self: center; width: 1px; height: 16px; background: currentColor; opacity: .3; }
 .hd-topbar-nav ul, .hd-topbar-social { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 0; padding: 0; }
 .hd-topbar-social { margin-left: auto; gap: 4px 10px; }
 .hd-topbar-social a { display: inline-flex; align-items: center; min-height: 24px; }
 .hd-topbar-social svg { width: 15px; height: 15px; display: block; }
-@media (max-width: 640px) { .hd-topbar-inner { padding: 4px 16px; } .hd-topbar-nav { display: none; } }
+@media (max-width: 640px) {
+  .hd-topbar-inner { padding: 4px 16px; }
+  /* On phones the links are hidden: so is their separator (date | links | message → date | message) */
+  .hd-topbar-nav, .hd-topbar-nav + .hd-topbar-sep, .hd-topbar-sep:has(+ .hd-topbar-nav:not(:has(+ .hd-topbar-sep))) { display: none; }
+}

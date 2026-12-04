@@ -513,6 +513,34 @@ let maintenanceBusy = false, addonsBusy = false;
 async function readMeasurementId() {
   try { return analyticsKeyFor(await sitePreset()).split('.').reduce((o, k) => o?.[k], await readConfig()) || ''; } catch { return ''; }
 }
+/**
+ * Does the website ask visitors before Google Analytics is used? For the Google Analytics → Settings screen.
+ *   state:   the Cookie consent add-on: active | theme (the theme has its own banner) | site | available
+ *   builtIn: the theme loads Analytics with Hugo's own template (switched off while the add-on is active)
+ *   direct:  templates that load Google's script themselves: no banner can stop those
+ */
+async function analyticsConsent() {
+  let state = 'available', where = '';
+  try { const a = (await addons.status()).addons.find(x => x.id === 'cookie-consent'); if (a) ({ state, where } = a); } catch { /* no add-ons */ }
+  const themeDir = await addons.themeDir().catch(() => null);
+  const dirs = [[path.join(ROOT, 'layouts'), 'layouts'], ...(themeDir ? [[path.join(themeDir, 'layouts'), `themes/${path.basename(themeDir)}/layouts`]] : [])];
+  let builtIn = false;
+  const direct = [];
+  for (const [dir, label] of dirs) {
+    const walkDir = async d => {
+      for (const e of await fsp.readdir(d, { withFileTypes: true }).catch(() => [])) {
+        const f = path.join(d, e.name);
+        if (e.isDirectory()) { if (e.name !== 'hugodesk') await walkDir(f); continue; } // the add-ons' own files
+        if (!/\.html$/i.test(e.name)) continue;
+        const text = await fsp.readFile(f, 'utf8').catch(() => '');
+        if (/google_analytics(_async)?\.html/.test(text)) builtIn = true;
+        if (/googletagmanager\.com\/gtag\/js|google-analytics\.com\/analytics\.js/.test(text)) direct.push(`${label}/${path.relative(dir, f).split(path.sep).join('/')}`);
+      }
+    };
+    await walkDir(dir);
+  }
+  return { state, where, builtIn, direct };
+}
 async function writeMeasurementId(input) {
   const id = String(input || '').trim().toUpperCase();
   if (id && !/^G-[A-Z0-9]{4,20}$/.test(id))
@@ -896,7 +924,7 @@ const routes = {
   // ---- add-ons (addons.js): extra features for any theme, as website-level files
   // ---- Docs: HugoDesk's own README and installation instructions (Docs in the menu)
   'GET /api/docs': async (req, url) => {
-    const files = { readme: 'README.md', install: 'InstallInstructions.md', license: 'LICENSE' };
+    const files = { readme: 'README.md', install: 'InstallInstructions.md', changelog: 'CHANGELOG.md', license: 'LICENSE' };
     const file = files[url.searchParams.get('name')];
     if (!file) throw new HttpError(404, 'Unknown document');
     return { name: file, text: await fsp.readFile(path.join(APP_DIR, file), 'utf8') };
@@ -1314,7 +1342,7 @@ const routes = {
   'GET /api/backup/job': async () => ({ job: backupJob }),
 
   // ---- analytics
-  'GET /api/analytics/settings': async () => ({ settings: await analytics.publicSettings(), measurementId: await readMeasurementId() }),
+  'GET /api/analytics/settings': async () => ({ settings: await analytics.publicSettings(), measurementId: await readMeasurementId(), consent: await analyticsConsent() }),
   'PUT /api/analytics/settings': async (req) => {
     const { propertyId, keyJson, clearKey } = await readJson(req);
     return { settings: await analytics.saveSettings({ propertyId, keyJson, clearKey }) };

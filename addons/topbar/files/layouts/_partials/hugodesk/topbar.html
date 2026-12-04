@@ -2,19 +2,36 @@
   HugoDesk add-on: Top bar. A slim bar at the very top of every page (the "body start" hook).
   Settings (HugoDesk > Top bar), in the site config under params.hugodesk.topbar:
     enable = false     hide it
-    text = "…"         short message on the left (Markdown links allowed)
-    social = [{ name, icon, url }]   links on the right; icon: linkedin, x, bluesky, github, substack, sessionize…
+    datetime = "datetime" | "date" | "time"   the visitor's date and/or time on the left ("" or missing: off)
+    seconds = true     show seconds in the time
+    links = [{ name, url, newTab }]           links, after the date and time
+    text = "…"         short message (Markdown links allowed)
+    social = [{ name, icon, url }]   icons on the right; icon: linkedin, x, bluesky, github, substack, sessionize…
     background, color  colours (optional)
-  Also shows the links of a menu named "top" (HugoDesk > Navigation menus).
+  Also shows the links of a menu named "top" (HugoDesk > Navigation menus), after the links above.
+  Between the date/time, the links and the message comes a thin separator.
+  The date and time are filled in by addon.js, in the visitor's own time zone and the site's language.
 */ -}}
 {{- $tb := site.Params.hugodesk.topbar | default dict }}
-{{- if and (ne $tb.enable false) (or $tb.text $tb.social site.Menus.top) }}
+{{- $clock := $tb.datetime | default "" }}
+{{- if not (in (slice "datetime" "date" "time") $clock) }}{{ $clock = "" }}{{ end }}
+{{- $links := slice }}
+{{- range $tb.links | default slice }}{{ if and .url .name }}{{ $links = $links | append (dict "name" .name "url" .url "newTab" .newTab) }}{{ end }}{{ end }}
+{{- range site.Menus.top }}{{ $links = $links | append (dict "name" .Name "url" .URL "newTab" false) }}{{ end }}
+{{- if and (ne $tb.enable false) (or $clock $links $tb.text $tb.social) }}
 <div class="hd-topbar"{{ with $tb.background }} style="--hd-topbar-bg: {{ . | safeCSS }};{{ with $tb.color }} --hd-topbar-fg: {{ . | safeCSS }};{{ end }}"{{ else }}{{ with $tb.color }} style="--hd-topbar-fg: {{ . | safeCSS }}"{{ end }}{{ end }}>
   <div class="hd-topbar-inner">
-    {{- with $tb.text }}<span class="hd-topbar-text">{{ . | markdownify }}</span>{{ end }}
-    {{- with site.Menus.top }}
-    <nav class="hd-topbar-nav" aria-label="Top links"><ul>{{ range . }}<li><a href="{{ .URL }}">{{ .Name }}</a></li>{{ end }}</ul></nav>
+    {{- with $clock }}
+    <time class="hd-topbar-datetime" data-show="{{ . }}"{{ if $tb.seconds }} data-seconds{{ end }} data-locale="{{ site.LanguageCode | default site.Language.Lang }}"></time>
+    {{- if or $links $tb.text }}<span class="hd-topbar-sep" aria-hidden="true"></span>{{ end }}
     {{- end }}
+    {{- with $links }}
+    <nav class="hd-topbar-nav" aria-label="Top links"><ul>
+      {{- range . }}<li><a href="{{ .url }}"{{ if .newTab }} target="_blank" rel="noopener"{{ end }}>{{ .name }}</a></li>{{ end -}}
+    </ul></nav>
+    {{- if $tb.text }}<span class="hd-topbar-sep" aria-hidden="true"></span>{{ end }}
+    {{- end }}
+    {{- with $tb.text }}<span class="hd-topbar-text">{{ . | markdownify }}</span>{{ end }}
     {{- with $tb.social }}
     <ul class="hd-topbar-social">
       {{- range $s := . }}{{ with $s.url }}

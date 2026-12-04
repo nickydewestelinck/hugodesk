@@ -3,10 +3,11 @@
   "name": "Top bar",
   "group": "Layout",
   "order": 60,
-  "description": "A slim bar at the very top of every page with a short message, a few links and your social media icons.",
-  "details": "Placed right after <body> (a website-level copy of the theme's page frame gets one marked line). Links come from a menu named \"top\".",
+  "description": "A slim bar at the very top of every page with the date and time, a few links, a short message and your social media icons.",
+  "details": "Placed right after <body> (a website-level copy of the theme's page frame gets one marked line). The date and time are shown in each visitor's own time zone. Links are set on the Top bar screen, or come from a menu named \"top\".",
   "files": ["layouts/_partials/hugodesk/topbar.html", "layouts/_partials/hugodesk/social-icon.html"],
   "css": "addon.css",
+  "js": "addon.js",
   "hooks": { "head": true, "bodyStart": "hugodesk/topbar.html" },
   "detect": {
     "theme": ["layouts/_partials/topbar.html", "layouts/partials/topbar.html"],
@@ -16,11 +17,22 @@
     "route": "topbar",
     "label": "Top bar",
     "title": "Top bar",
-    "intro": "The slim bar at the top of every page. Add links to it with a menu named <code>top</code> under Navigation menus. Saved under <code>params.hugodesk.topbar</code>.",
+    "intro": "The slim bar at the top of every page. From left to right: the date and time, your links and a message (with a thin line between them), and your social media icons on the right. Saved under <code>params.hugodesk.topbar</code>.",
     "fields": [
       { "key": "params.hugodesk.topbar", "label": "Top bar", "type": "group", "fields": [
         { "key": "enable", "label": "Hide the top bar", "type": "bool", "falseFlag": true, "wide": true },
-        { "key": "text", "label": "Message (left)", "wide": true, "placeholder": "e.g. New: my Intune course is live! [Read more](/course/)", "help": "Markdown links are allowed." },
+        { "key": "datetime", "label": "Date and time (left)", "type": "select",
+          "options": [["", "Don't show"], ["datetime", "Date and time"], ["date", "Date only"], ["time", "Time only"]],
+          "help": "Shown in each visitor's own time zone, in the language of your website, e.g. <b>Friday 4 December 2026</b> · 14:05." },
+        { "key": "seconds", "label": "Show seconds in the time", "type": "bool" },
+        { "key": "links", "label": "Links (after the date and time)", "type": "list", "addLabel": "Add link", "itemTitleKey": "name", "wide": true,
+          "help": "A thin line separates them from the date and time. The links of a menu named <code>top</code> (Navigation menus) are added after these.",
+          "fields": [
+            { "key": "name", "label": "Text", "placeholder": "e.g. Privacy" },
+            { "key": "url", "label": "Link", "placeholder": "/privacy/ or https://…", "wide": true },
+            { "key": "newTab", "label": "Open in a new tab", "type": "bool" }
+          ] },
+        { "key": "text", "label": "Message", "wide": true, "placeholder": "e.g. New: my Intune course is live! [Read more](/course/)", "help": "After the links. Markdown links are allowed." },
         { "key": "background", "label": "Background colour", "type": "color" },
         { "key": "color", "label": "Text colour", "type": "color" },
         { "key": "social", "label": "Social media (right)", "type": "list", "addLabel": "Add social link", "itemTitleKey": "name", "fields": [

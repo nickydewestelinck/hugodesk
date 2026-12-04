@@ -1147,7 +1147,7 @@ async function deleteContent(p, after) {
 // ---------- Post / page editor
 const SEO_FIELDS = ['description', 'keyphrase', 'seoTitle', 'ogImage', 'canonical', 'noindex', 'sitemap', 'lastmod'];
 // beacon preset: the fields its theme reads. Generic: only Hugo's own fields get a special editor; the rest shows under "Other front matter".
-const BEACON_POST_FIELDS = ['title', 'date', 'draft', 'slug', 'tags', 'description', 'image', 'imageAlt', 'imageCaption', 'toc', 'author', 'sidebar', 'searchExclude', 'aliases', ...SEO_FIELDS];
+const BEACON_POST_FIELDS = ['title', 'date', 'draft', 'slug', 'tags', 'description', 'image', 'imageAlt', 'imageCaption', 'toc', 'tocSidebar', 'author', 'sidebar', 'searchExclude', 'aliases', ...SEO_FIELDS];
 const postFields = () => isBeacon() ? BEACON_POST_FIELDS : ['title', 'date', 'draft', 'slug', 'tags', 'categories', 'description', 'aliases', ...(feature('seo') ? SEO_FIELDS : []),
   ...(editorHas('tocSidebar') ? ['tocSidebar', 'sidebar'] : [])];
 
@@ -1451,7 +1451,7 @@ routes.edit = async params => {
   const page = pageShell({
     title: kind === 'post' ? 'Edit post' : 'Edit page', wide: true,
     actions: [h('a', { class: 'btn ghost', href: kind === 'post' ? '#/posts' : '#/pages' }, '← Back'), me && viewOnSite(me.url),
-      kind === 'post' && feature('social') && h('a', { class: 'btn ghost', href: `#/social?tab=compose&from=${encodeURIComponent(ctx.path)}`, title: 'Schedule a post about this article on X, Bluesky and LinkedIn' }, 'Share on social'),
+      kind === 'post' && feature('social') && h('a', { class: 'btn ghost', href: `#/social?tab=compose&from=${encodeURIComponent(ctx.path)}`, title: 'Schedule a post about this article on X, Bluesky and LinkedIn (preview feature)' }, 'Share on social (Preview)'),
       saveStatus, autosaveToggle],
     onSave: () => writeFile(false),
   });
@@ -1683,9 +1683,18 @@ routes.edit = async params => {
       { key: 'imageAlt', label: 'Alt text', wide: true },
       { key: 'imageCaption', label: 'Caption', wide: true },
     ], fm, fieldCtx)));
-    side.push(card('Options', renderFields([
+    // "Table of contents in the sidebar" replaces the two options below it, so those are hidden while it is on
+    const replacedOpts = renderFields([
       { key: 'toc', label: 'Table of contents', type: 'bool' },
       { key: 'sidebar', label: 'Hide sidebar on this post', type: 'bool', falseFlag: true },
+    ], fm, fieldCtx);
+    const showReplaced = () => { replacedOpts.style.display = fm.tocSidebar ? 'none' : ''; };
+    showReplaced();
+    side.push(card('Options', renderFields([
+      { key: 'tocSidebar', label: 'Table of contents in the sidebar', type: 'bool', wide: true,
+        help: 'The sidebar shows only the table of contents (no other boxes), stays in view while scrolling and highlights the section being read. On phones it is shown above the text.',
+        onChange: on => { if (!on) delete fm.tocSidebar; showReplaced(); } },
+    ], fm, fieldCtx), replacedOpts, renderFields([
       { key: 'searchExclude', label: 'Hide from site search', type: 'bool' },
       { key: 'author', label: 'Author (if not you)', wide: true },
       { key: 'aliases', label: 'Old URLs that redirect here', type: 'tags', wide: true },
@@ -2095,7 +2104,9 @@ const BEACON_SETTINGS = () => [
     { key: 'params.cookieConsent', label: 'Cookie banner', type: 'group', fields: [
       { key: 'title', label: 'Title' }, { key: 'text', label: 'Text', type: 'textarea', rows: 2 },
       { key: 'policyPage', label: 'Policy page', type: 'suggest', options: pageUrlOptions }, { key: 'policyLabel', label: 'Policy link text' },
-      { key: 'accept', label: 'Accept button' }, { key: 'reject', label: 'Reject button' }] },
+      { key: 'accept', label: 'Accept button' }, { key: 'reject', label: 'Reject button' },
+      { key: 'showLogo', label: 'Hide the site logo in the banner', type: 'bool', falseFlag: true, wide: true,
+        help: 'The logo from Theme settings → Site information is shown on the left of the banner (with a website-level <code>layouts/_partials/cookie-consent.html</code>).' }] },
     { key: 'params.tagColors', label: 'Tag colours', type: 'tagcolors',
       help: 'Every tag used in your posts, also imported ones, with the colour it has on the site. Tags you haven\'t given a colour get an automatic one. Pick a colour to change it; <b>Reset</b> goes back to the automatic colour. A tag added here is also suggested in the post editor, even before a post uses it.' },
 ];
@@ -2851,6 +2862,33 @@ routes['analytics-import'] = async () => analyticsImport(pageShell({
   title: 'Import',
   intro: 'Older statistics from earlier Google Analytics exports (Universal Analytics, GA4 CSV files…). They are added to the numbers under <a href="#/analytics">Stats</a> for the days Google Analytics 4 does not cover.',
 }));
+/** Google Analytics → Settings: are visitors asked before Analytics is used? (the Cookie consent add-on, or the theme's own banner) */
+function consentCard(c, measurementId) {
+  if (!c) return false;
+  const status = (cls, text) => h('p', { class: cls, html: text });
+  const direct = c.direct?.length > 0 && h('div', { class: 'note-warn' },
+    h('p', { style: 'margin:0 0 6px' }, h('b', {}, 'These templates load Google Analytics themselves, so a banner can\'t stop them:')),
+    h('ul', { style: 'margin:0 0 6px' }, c.direct.map(f => h('li', {}, h('code', {}, f)))),
+    h('p', { class: 'small', style: 'margin:0' }, 'Remove the Google Analytics code from them (in a copy in your website\'s own layouts/ folder, not in the theme), so Analytics is only loaded after consent.'));
+  let body;
+  if (c.state === 'theme') body = status('note-ok', `✓ Your theme has its own cookie banner (<code>${escHtml(c.where)}</code>): Google Analytics is only used after a visitor accepts.`);
+  else if (c.state === 'site') body = status('note-ok', `✓ Your website has its own cookie banner (<code>${escHtml(c.where)}</code>).`);
+  else if (c.state === 'active') body = [
+    status('note-ok', measurementId
+      ? '✓ The <b>Cookie consent</b> add-on asks visitors first: Google Analytics is only loaded after they click <b>Accept</b>.'
+      : 'The <b>Cookie consent</b> add-on is active, but there is no Measurement ID yet: no banner and no Analytics until you save one above.'),
+    h('div', { class: 'row', style: 'gap:8px' }, h('a', { class: 'btn small', href: '#/addon-cookie-consent' }, 'Banner texts and privacy policy link')),
+  ];
+  else body = [
+    h('p', {}, 'In the EU (GDPR) and the UK, visitors must agree before Google Analytics sets its cookies. ',
+      c.builtIn ? 'Your theme loads Google Analytics as soon as a page opens, without asking.' : 'Your website doesn\'t ask visitors yet.'),
+    h('p', { class: 'muted small' }, 'The Cookie consent add-on shows a banner with Accept and Reject, and only loads Google Analytics after Accept. ' +
+      'While it is active, Hugo\'s own Google Analytics template is switched off; deactivating the add-on puts it back.'),
+    h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/addons' }, 'Activate Cookie consent under Plugins')),
+  ];
+  return h('div', { class: 'card' }, h('h2', {}, 'Cookie consent'), ...[body].flat().filter(Boolean), direct);
+}
+
 routes['analytics-settings'] = async () => analyticsSettings(pageShell({
   title: 'Google Analytics settings',
   intro: 'Connect HugoDesk to your Google Analytics 4 property to see the numbers under <a href="#/analytics">Stats</a>, and set the measurement ID your website uses.',
@@ -3330,7 +3368,7 @@ async function analyticsRealtime(body) {
 
 // ---- Settings
 async function analyticsSettings(body) {
-  let { settings, measurementId } = await api('GET', '/api/analytics/settings');
+  let { settings, measurementId, consent } = await api('GET', '/api/analytics/settings');
   const placeholder = /^G-X+$/i.test(measurementId);
   const mid = h('input', { value: placeholder ? '' : measurementId, placeholder: 'G-AB12CD34EF', style: 'max-width:260px' });
   const prop = h('input', { value: settings.propertyId, placeholder: '412345678', inputmode: 'numeric', style: 'max-width:260px' });
@@ -3358,6 +3396,8 @@ async function analyticsSettings(body) {
         try { ({ measurementId } = await api('PUT', '/api/analytics/measurement', { id: mid.value })); toast(measurementId ? `Measurement ID saved: ${measurementId}` : 'Google Analytics switched off on the website'); routes['analytics-settings'](); }
         catch (err) { fail(err); } finally { e.target.disabled = false; }
       } }, 'Save Measurement ID'))),
+
+    consentCard(consent, measurementId),
 
     h('div', { class: 'card' },
       h('h2', {}, '2. Show the numbers in the CMS'),
@@ -4787,13 +4827,15 @@ routes['about-hugodesk'] = async () => {
       h('p', { class: 'about-tagline' }, 'A local CMS for Hugo websites: write, design and publish your site from your own computer.'),
       h('div', { class: 'publish-facts about-facts' },
         fact('Name', app.name || 'HugoDesk'),
-        fact('Version', short ? `${short}${app.version !== short ? ` (${app.version})` : ''}` : '–'),
+        h('div', {}, h('span', { class: 'muted small' }, 'Version'), h('strong', {}, short ? `${short}${app.version !== short ? ` (${app.version})` : ''}` : '–'),
+          h('a', { class: 'small', href: '#/changelog', style: 'margin-left:8px' }, "What's new")),
         h('div', {}, h('span', { class: 'muted small' }, 'License'), h('strong', {}, h('a', { href: '#/license' }, app.license ? `${app.license} License` : 'License'))),
         app.author && fact('Made by', app.author),
         repo && h('div', {}, h('span', { class: 'muted small' }, 'Source code'), h('a', { href: repo, target: '_blank' }, repo.replace(/^https:\/\//, '')))),
       repo && h('div', { class: 'row', style: 'margin-top:16px;gap:8px' },
         h('a', { class: 'btn primary', href: repo, target: '_blank' }, 'HugoDesk on GitHub ↗'),
         h('a', { class: 'btn', href: repo + '/blob/main/LICENSE', target: '_blank' }, 'MIT license on GitHub ↗'),
+        h('a', { class: 'btn', href: '#/changelog' }, 'Changelog'),
         app.bugs && h('a', { class: 'btn ghost', href: app.bugs, target: '_blank' }, 'Report a problem ↗'),
         app.funding && h('a', { class: 'btn bmc', href: app.funding, target: '_blank', title: 'Support HugoDesk on Buy Me a Coffee' }, '☕ Buy me a coffee ↗'))));
 };
@@ -4828,12 +4870,10 @@ routes.license = async () => {
   api('GET', '/api/docs?name=license').then(r => { licenseBox.textContent = r.text.trim(); }).catch(() => { licenseBox.textContent = 'The LICENSE file was not found in the HugoDesk folder.'; });
 };
 
-// ---------- About HugoDesk → Support HugoDesk: why, a thank-you, and Buy Me a Coffee's support form embedded.
-// The profile page (buymeacoffee.com/<name>) refuses to be shown inside another app; the widget page is made for it.
+// ---------- About HugoDesk → Support HugoDesk: why, a thank-you, and a Buy Me a Coffee button (opens in the browser)
 routes.support = async () => {
   const app = HD.app || {};
   const bmc = app.funding || '';
-  const user = (bmc.match(/buymeacoffee\.com\/([\w.-]+)/i) || [])[1] || '';
   const body = pageShell({ title: 'Support HugoDesk' });
   body.append(h('div', { class: 'card' },
     h('h2', {}, 'Why support HugoDesk?'),
@@ -4841,30 +4881,21 @@ routes.support = async () => {
       'It is made and maintained in my own time: new features, fixes when Hugo or a theme changes, documentation and answers to questions.'),
     h('p', {}, 'If HugoDesk saves you time or makes working on your website more enjoyable, a coffee is a lovely way to say so. ' +
       'It helps me keep improving HugoDesk and keeps it free for everyone.'),
-    h('p', { style: 'margin-bottom:0' }, h('strong', {}, 'Thank you for your support! '),
-      'Every coffee, star on GitHub, bug report or idea is genuinely appreciated. ☕')));
-  if (!user) {
-    body.append(h('div', { class: 'card' }, h('h2', {}, 'Buy me a coffee'), h('p', { class: 'muted' }, 'No Buy Me a Coffee page is set (the "funding" link in package.json).')));
-    return;
-  }
-  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-  const q = new URLSearchParams({ description: 'Support HugoDesk', color: /^#[0-9a-f]{3,6}$/i.test(accent) ? accent : '#2563eb' });
-  body.append(h('div', { class: 'card' },
-    h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px' },
-      h('h2', { style: 'margin:0' }, 'Buy me a coffee'),
-      h('a', { class: 'btn bmc', href: bmc, target: '_blank' }, '☕ Open on buymeacoffee.com ↗')),
-    h('p', { class: 'muted small', style: 'margin-top:0' }, 'Payment is handled by Buy Me a Coffee; HugoDesk never sees your details. Needs an internet connection.'),
-    h('iframe', { class: 'support-frame', title: 'Buy Me a Coffee', loading: 'lazy', allow: 'payment',
-      src: `https://www.buymeacoffee.com/widget/page/${encodeURIComponent(user)}?${q}` })));
+    h('p', {}, h('strong', {}, 'Thank you for your support! '),
+      'Every coffee, star on GitHub, bug report or idea is genuinely appreciated. ☕'),
+    bmc && h('div', { class: 'row', style: 'align-items:center;gap:12px;margin-top:16px' },
+      h('a', { class: 'btn bmc', href: bmc, target: '_blank', title: 'Opens buymeacoffee.com in your browser' }, '☕ Buy me a coffee ↗'),
+      h('span', { class: 'muted small' }, 'Payment is handled by Buy Me a Coffee; HugoDesk never sees your details.'))));
 };
 
 // ---------- Docs: HugoDesk's README and installation instructions, rendered from the Markdown files
-const DOCS = { readme: { file: 'README.md', title: 'Read me', route: 'docs-readme' }, install: { file: 'InstallInstructions.md', title: 'Install instructions', route: 'docs-install' } };
+const DOCS = { readme: { file: 'README.md', title: 'Read me', route: 'docs-readme' }, install: { file: 'InstallInstructions.md', title: 'Install instructions', route: 'docs-install' },
+  changelog: { file: 'CHANGELOG.md', title: 'Changelog', route: 'changelog', intro: 'Every version of HugoDesk and what it brought, newest first (<code>CHANGELOG.md</code> in the HugoDesk folder).' } };
 /** GitHub's heading anchors: "Settings file (`hugodesk.json`)" → "settings-file-hugodeskjson" */
 const headingSlug = t => t.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
 async function docView(name, section) {
   const doc = DOCS[name];
-  const body = pageShell({ title: doc.title, intro: `HugoDesk's own documentation (<code>${doc.file}</code> in the HugoDesk folder).` });
+  const body = pageShell({ title: doc.title, intro: doc.intro || `HugoDesk's own documentation (<code>${doc.file}</code> in the HugoDesk folder).` });
   let text;
   try { ({ text } = await api('GET', '/api/docs?name=' + name)); } catch (e) { body.append(h('div', { class: 'card' }, h('p', { style: 'color:var(--danger)' }, e.message))); return; }
   const article = h('article', { class: 'card doc-body' });
@@ -4880,7 +4911,7 @@ async function docView(name, section) {
   article.querySelectorAll('img').forEach(img => { const s = img.getAttribute('src') || ''; if (/^public\//.test(s)) img.src = '/' + s.slice(7); });
   article.querySelectorAll('a[href]').forEach(a => {
     const href = a.getAttribute('href');
-    const m = href.match(/^(README\.md|InstallInstructions\.md)?(?:#(.+))?$/);
+    const m = href.match(/^(README\.md|InstallInstructions\.md|CHANGELOG\.md)?(?:#(.+))?$/);
     if (m && (m[1] || m[2])) {
       const target = Object.entries(DOCS).find(([, d]) => d.file === m[1]);
       a.href = target ? `#/${target[1].route}${m[2] ? '?section=' + encodeURIComponent(m[2]) : ''}` : '#';
@@ -4901,6 +4932,7 @@ function scrollToDoc(id, behavior = 'smooth') {
 }
 routes['docs-readme'] = params => docView('readme', params?.get('section'));
 routes['docs-install'] = params => docView('install', params?.get('section'));
+routes.changelog = params => docView('changelog', params?.get('section'));
 
 routes.system = async () => {
   const body = pageShell({ title: 'System check', intro: 'The software HugoDesk uses on this PC. Green is installed, red is missing: <b>Install</b> sets it up for you.' });

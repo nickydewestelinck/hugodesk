@@ -18,6 +18,8 @@
 //   css, js: "addon.css" / "addon.js"          installed as assets/hugodesk/<id>.css|js (bundled on every page)
 //   hooks: { head?, bodyStart?, bodyEnd?, sidebar? }   partials included at those places (true = only css/js)
 //   config: { "dotted.key": value }            set on install when the site has no value yet (kept on removal)
+//   configWhileActive: { "dotted.key": value } set on install whatever the site had; on removal the earlier value
+//                                              is put back (or the key removed), unless it was changed since
 //   content: { "content/links.md": "…" }       pages created on install when missing (kept on removal)
 //   data: { "data/hugodesk/x.toml": "…" }      data files created on install when missing (kept on removal)
 //   detect: { theme: [paths], site: [paths] }  the feature already exists: built into the theme / in the site
@@ -188,6 +190,14 @@ export class Addons {
       await this.setConfig(dotted, value);
       rec.config.push(dotted);
     }
+    // Settings that only apply while the add-on is active (e.g. Hugo's own Google Analytics switched off while the
+    // Cookie consent add-on loads it after consent): the earlier value is remembered and put back on removal
+    for (const [dotted, value] of Object.entries(a.configWhileActive || {})) {
+      const before = dotted.split('.').reduce((o, k) => o?.[k], cfg);
+      if (before === value) continue;
+      await this.setConfig(dotted, value);
+      (rec.restore ||= []).push({ key: dotted, value, before: before === undefined ? null : before, had: before !== undefined });
+    }
     m.addons[id] = rec;
     await this.saveManifest(m);
     const hooks = await this.syncHooks();
@@ -206,6 +216,15 @@ export class Addons {
       if (sha(await fsp.readFile(f, 'utf8')) === hash) await fsp.rm(f, { force: true });
       else { kept.push(rel); await this.toTrash(f, rel); }
       await this.pruneDirs(path.dirname(f));
+    }
+    // Put back the settings changed for while it was active (not when someone changed them since)
+    if (rec.restore?.length) {
+      let cfg = {};
+      try { cfg = await this.readConfig(); } catch { /* setConfig reports it */ }
+      for (const r of rec.restore) {
+        if (r.key.split('.').reduce((o, k) => o?.[k], cfg) !== r.value) continue;
+        await this.setConfig(r.key, r.had ? r.before : undefined);
+      }
     }
     delete m.addons[id];
     await this.saveManifest(m);
