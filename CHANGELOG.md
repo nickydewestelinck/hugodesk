@@ -30,6 +30,10 @@ under **About HugoDesk → Version**.
   the text), with step-by-step AdSense instructions on its settings screen and a dashed ad box in the editor preview.
 
 ### Improved
+- **Plugins: built into your theme**: an add-on your theme already has now links to where HugoDesk manages the
+  theme's own version (for Beacon: Sidebar, Header & top bar, Speaking, Events, Settings → Cookie banner; for any
+  theme: the editor tools, Code highlighting style, Navigation menus or Theme settings), instead of only saying
+  "use the theme's own options".
 - **Sidebar** add-on: has a place for the Google AdSense ad between Recommended and Latest posts.
 - **Deactivating an add-on with a shortcode** (Link cards, Google AdSense): HugoDesk first lists the posts and
   pages that still use the shortcode (file and line) and warns that the site no longer builds without it, so you

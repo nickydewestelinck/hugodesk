@@ -13,6 +13,9 @@
     "markup.goldmark.parser.attribute.block": true,
     "markup.goldmark.parser.wrapStandAloneImageWithinParagraph": false
   },
+  "themeManage": [
+    {"href": "#/posts", "label": "Posts", "note": "fill in Caption when you insert an image in the editor"}
+  ],
   "detect": {
     "theme": ["layouts/_markup/render-image.html", "layouts/_default/_markup/render-image.html"],
     "site": ["layouts/_default/_markup/render-image.html"]

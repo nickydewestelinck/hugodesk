@@ -9,6 +9,11 @@
   "css": "addon.css",
   "js": "addon.js",
   "hooks": { "head": true, "bodyStart": "hugodesk/topbar.html" },
+  "themeManage": [
+    {"preset": "beacon", "href": "#/header", "label": "Header & top bar", "note": "the message, social icons and colours"},
+    {"preset": "!beacon", "href": "#/params", "label": "Theme settings", "note": "your theme's top bar options"},
+    {"href": "#/navigation", "label": "Navigation menus", "note": "its links (a menu named \"top\")"}
+  ],
   "detect": {
     "theme": ["layouts/_partials/topbar.html", "layouts/partials/topbar.html"],
     "site": ["layouts/_partials/topbar.html", "layouts/partials/topbar.html"]

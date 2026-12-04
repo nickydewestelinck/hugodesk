@@ -14,6 +14,10 @@
     "markup.highlight.lineNumbersInTable": false,
     "markup.highlight.noClasses": true
   },
+  "themeManage": [
+    {"href": "#/settings", "label": "Settings → Code highlighting style", "note": "the colours of code"},
+    {"href": "#/posts", "label": "Posts", "note": "insert code with Code block… in the editor"}
+  ],
   "detect": {
     "theme": ["layouts/_markup/render-codeblock.html", "layouts/_default/_markup/render-codeblock.html"],
     "site": ["layouts/_default/_markup/render-codeblock.html"]

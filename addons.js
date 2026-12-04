@@ -23,6 +23,8 @@
 //   content: { "content/links.md": "…" }       pages created on install when missing (kept on removal)
 //   data: { "data/hugodesk/x.toml": "…" }      data files created on install when missing (kept on removal)
 //   detect: { theme: [paths], site: [paths] }  the feature already exists: built into the theme / in the site
+//   themeManage: [{ preset?, href, label, note }]   where HugoDesk manages the theme's OWN version when it is built in
+//                                              (preset "beacon": only for that preset; "!beacon": all others; none: any theme)
 //   screen: { … }                              settings screen in HugoDesk (see public/app.js)
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -127,7 +129,7 @@ export class Addons {
       }
       out.push({
         id: a.id, name: a.name, group: a.group || 'Other', description: a.description || '', details: a.details || '',
-        state, where, changed, missing, installed: rec?.installed || null, screen: a.screen || null, editor: a.editor || [],
+        state, where, changed, missing, installed: rec?.installed || null, screen: a.screen || null, editor: a.editor || [], themeManage: a.themeManage || [],
         needsHooks: Object.keys(a.hooks || {}).some(k => k !== 'head') ? Object.keys(a.hooks).filter(k => k !== 'head') : [],
       });
     }

@@ -342,7 +342,7 @@ and take them away again. They never change the theme itself, so updating the th
 
    | Status | Meaning | What you can do |
    |---|---|---|
-   | **Built into your theme** | Your theme already has this feature (for example its own sidebar). | Nothing to activate; use the theme's own options (usually under **Theme settings**). |
+   | **Built into your theme** | Your theme already has this feature (for example its own sidebar). | Nothing to activate: HugoDesk manages the theme's own version. Its buttons take you there, for example **Sidebar**, **Header & top bar**, **Speaking**, **Events** or **Settings → Cookie banner** for the Beacon theme, and the editor's **Box…**, **Code block…** and **Link card** for boxes, code and link cards. For a theme HugoDesk has no screen for, **Theme settings** lists all of the theme's options. |
    | **Already in your site** | Your website has its own version in `layouts/`. | HugoDesk leaves it alone. |
    | **Available** | The feature is missing. | Click **Activate**. |
    | **Active** | Installed by HugoDesk. | **Settings →** to configure it, **Deactivate** to remove it. |

@@ -4215,6 +4215,14 @@ const ADDON_CUSTOM = {};
 let ADDONS = { list: [], theme: '', hooks: { files: [], problems: [] }, editor: new Set() };
 /** Editor extras (link card button, table of contents in the sidebar) of add-ons that are active, or built into the theme / site */
 const editorHas = name => ADDONS.editor.has(name);
+/** Where HugoDesk manages a theme's built-in version of an add-on (addon.json "themeManage"), for this site's preset;
+ *  a theme HugoDesk has no screen for: Theme settings, which shows every option of any theme */
+function themeManageLinks(a) {
+  const on = p => !p || (p.startsWith('!') ? !HD.features[p.slice(1)] : !!HD.features[p]); // "beacon" / "!beacon" (other presets)
+  const links = (a.themeManage || []).filter(m => on(m.preset));
+  return links.length ? links : [{ href: '#/params', label: 'Theme settings', note: 'your theme\'s own options for this' }];
+}
+
 const ADDON_STATE = {
   active: ['Active', 'ok'], available: ['Available', ''], theme: ['Built into your theme', 'info'], site: ['Already in your site', 'info'],
 };
@@ -4352,10 +4360,14 @@ routes.addons = async () => {
         if (a.state === 'active' && a.screen) btns.push(h('a', { class: 'btn small', href: '#/addon-' + a.id }, 'Settings →'));
         if (a.state === 'available') btns.push(h('button', { class: 'btn small primary', disabled: busy.has(a.id), onclick: () => act(a, true) }, busy.has(a.id) ? 'Activating…' : 'Activate'));
         if (a.state === 'active') btns.push(h('button', { class: 'btn small danger', disabled: busy.has(a.id), onclick: () => act(a, false) }, busy.has(a.id) ? 'Deactivating…' : 'Deactivate'));
+        // Built into the theme: where HugoDesk manages the theme's own version
+        const manage = a.state === 'theme' ? themeManageLinks(a) : [];
+        manage.forEach((m, i) => btns.push(h('a', { class: 'btn small' + (i === 0 ? ' primary' : ''), href: m.href, title: m.note || '' }, m.label + ' →')));
         return h('div', { class: 'addon-item is-' + a.state },
           h('div', { class: 'addon-head' }, h('strong', {}, a.name), h('span', { class: 'pill addon-pill ' + cls }, label)),
           h('p', { class: 'addon-desc' }, a.description),
-          a.state === 'theme' && h('p', { class: 'small muted' }, `Your theme already has this (${a.where}), so the add-on isn't needed. Use the theme's own options.`),
+          a.state === 'theme' && h('p', { class: 'small muted' }, `Your theme already has this (${a.where}), so the add-on isn't needed. Manage your theme's own version in HugoDesk:`),
+          manage.length > 0 && h('ul', { class: 'small addon-manage' }, manage.map(m => h('li', {}, h('a', { href: m.href }, m.label), m.note ? ': ' + m.note : ''))),
           a.state === 'site' && h('p', { class: 'small muted' }, `Your website already has its own version (${a.where}), not managed by HugoDesk.`),
           a.state === 'available' && a.details && h('p', { class: 'small muted' }, a.details),
           a.changed?.length > 0 && h('p', { class: 'small', style: 'color:var(--warn)' }, `You changed: ${a.changed.join(', ')}. These are kept (moved to the trash) when you deactivate.`),

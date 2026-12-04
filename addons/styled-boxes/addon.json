@@ -9,6 +9,9 @@
   "css": "addon.css",
   "editor": ["styledBoxes"],
   "hooks": { "head": true },
+  "themeManage": [
+    {"href": "#/posts", "label": "Posts", "note": "insert boxes with Box… in the editor"}
+  ],
   "detect": {
     "theme": ["layouts/_markup/render-blockquote.html", "layouts/_default/_markup/render-blockquote.html"],
     "site": ["layouts/_default/_markup/render-blockquote.html"]

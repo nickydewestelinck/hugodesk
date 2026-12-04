@@ -474,6 +474,8 @@ img.serp-icon { object-fit: cover; padding: 3px; }
 .addon-item.is-active { border-color: color-mix(in srgb, var(--ok) 45%, var(--border)); }
 .addon-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .addon-desc { margin: 6px 0 4px; }
+.addon-manage { margin: 2px 0 6px; padding-left: 18px; color: var(--muted); }
+.addon-manage li { margin: 2px 0; }
 .addon-item p.small { margin: 4px 0 0; }
 .addon-actions { margin-top: 10px; gap: 8px; }
 .pill.addon-pill.ok { background: var(--ok-soft); color: var(--ok); opacity: 1; }

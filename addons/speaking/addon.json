@@ -10,6 +10,9 @@
   "hooks": { "head": true },
   "content": { "content/speaking.md": "+++\ntitle = 'Speaking'\nlayout = 'speaking'\ndescription = 'Conference talks, user group sessions and workshops: past and upcoming.'\n+++\n" },
   "data": { "data/hugodesk/sessions.toml": "# Talks on the Speaking page. Edited in HugoDesk > Speaking.\nsessions = []\n" },
+  "themeManage": [
+    {"preset": "beacon", "href": "#/sessions", "label": "Speaking", "note": "your talks"}
+  ],
   "detect": { "theme": ["layouts/speaking.html", "layouts/_default/speaking.html"], "site": ["layouts/_default/speaking.html"] },
   "screen": {
     "route": "speaking", "label": "Speaking", "title": "Speaking", "type": "data",

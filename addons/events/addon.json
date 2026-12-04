@@ -10,6 +10,9 @@
   "hooks": { "head": true },
   "content": { "content/events.md": "+++\ntitle = 'Events'\nlayout = 'events'\ndescription = 'Meetups, community days and webinars.'\n+++\n" },
   "data": { "data/hugodesk/events.toml": "# Events on the Events page. Edited in HugoDesk > Events.\nevents = []\n" },
+  "themeManage": [
+    {"preset": "beacon", "href": "#/events", "label": "Events", "note": "the events you organise"}
+  ],
   "detect": { "theme": ["layouts/events.html", "layouts/_default/events.html"], "site": ["layouts/_default/events.html"] },
   "screen": {
     "route": "events", "label": "Events", "title": "Events", "type": "data",
