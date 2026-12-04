@@ -76,7 +76,8 @@ window.
 - **Navigation menus** with drop-downs and reordering.
 - **Theme settings** with readable labels and explanations instead of the setting names from the config file, and
   **Site information** (title, tagline, logo for light and dark mode, favicon) and **Author** cards.
-- **Header & top bar**, **Sidebar** and **Footer** (Beacon), each on its own screen. The Footer screen also sets the
+- **Header & top bar**, **Sidebar** and **Footer** (Beacon), each on its own screen, and **Social Icons** (Beacon,
+  under Tools) for the social media icons in the top bar. The Footer screen also sets the
   text of the bottom line (`{year}` for the current year, Markdown links allowed).
 
 ### Site add-ons (plugins)
@@ -123,7 +124,8 @@ window.
 - **Backup & restore** to a local folder and/or Azure Blob Storage.
 - **Plugins**: activate and deactivate the site add-ons.
 - **Maintenance mode**: a "we'll be right back" page on your live site with one switch, in your website's own
-  style (light background, white card, your logo and fonts).
+  style (light background, white card, your logo and fonts), with a live **Preview** on its screen (Desktop / Phone)
+  that follows your text and look before you save.
 
 ### Preview features
 

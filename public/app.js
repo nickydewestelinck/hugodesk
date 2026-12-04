@@ -144,7 +144,8 @@ function pageShell({ title, intro, actions = [], wide = false, saveLabel = 'Save
   if (onSave) {
     state.save = async () => {
       saveBtn.disabled = true;
-      try { await onSave(); setDirty(false); toast('Saved'); }
+      // onSave may return false: it showed its own messages (or was cancelled) and handles the unsaved-changes dot itself
+      try { if (await onSave() !== false) { setDirty(false); toast('Saved'); } }
       catch (e) { fail(e); }
       finally { saveBtn.disabled = false; }
     };
@@ -2152,7 +2153,7 @@ routes.navigation = configView({
 
 routes.header = configView({
   title: 'Header & top bar',
-  intro: 'Site title, tagline and optional logo at the top of every page, plus the social icons on the left of the top bar.',
+  intro: 'Site title, tagline and optional logo at the top of every page, and the Buy me a coffee buttons. The social icons on the left of the top bar have their own page: <a href="#/social-icons">Tools → Social Icons</a>.',
   fields: [
     { key: 'title', label: 'Site title' },
     { key: 'params.tagline', label: 'Tagline', help: 'Shown under the title in the header. The home page browser tab shows <i>Site title – Tagline</i>.' },
@@ -2171,7 +2172,16 @@ routes.header = configView({
       { key: 'text', label: 'Tooltip text', placeholder: 'Buy me a coffee', help: 'Shown when hovering the button and read by screen readers. Leave empty to use the button text of the sidebar coffee box.' },
       { key: 'username', label: 'buymeacoffee.com username', help: 'Leave empty to use the username of the sidebar coffee box.' },
     ] },
-    { key: 'params.topbar.social', label: 'Social icons (top bar, and footer column if enabled there)', type: 'list', addLabel: 'Add social link',
+  ],
+});
+
+// Tools → Social Icons: the social media icons of the top bar (and of a footer column that shows them), on their own page
+routes['social-icons'] = configView({
+  title: 'Social Icons',
+  intro: 'Your social media links, shown as icons on the left of the top bar on every page, and in a footer column when “Show the social icons from the top bar” is on there (Footer). ' +
+    'Change the order with the ↑ and ↓ buttons. Pick a built-in icon, or use your own logo image for a site that has no built-in icon.',
+  fields: [
+    { key: 'params.topbar.social', label: 'Social icons', type: 'list', addLabel: 'Add social link',
       itemTitle: s => `${s.name || '(no name)'}  ·  ${s.icon || s.image || ''}`,
       fields: [
         { key: 'name', label: 'Name (tooltip / screen readers)' },
@@ -4682,14 +4692,17 @@ ADDON_CUSTOM.maintenance = async () => {
   markMaintenance(st.enabled);
   const body = pageShell({
     title: 'Maintenance mode',
+    // Save changes at the top, like the post editor (also Ctrl+S); while maintenance is on, saving also publishes
+    saveLabel: st.enabled ? 'Save and publish' : 'Save changes',
+    onSave: () => saveChanges(),
     intro: 'Shows a single maintenance page for <strong>every address</strong> of the live website, for example while you rework the site. ' +
       'Turning it on or off publishes straight away: HugoDesk commits only the maintenance files and pushes them. ' +
       'Azure shows the change after the GitHub build, usually within a few minutes. Your other changes are not committed.',
   });
   const s = st.settings;
-  const title = h('input', { value: s.title, maxlength: 200 });
-  const message = h('textarea', { rows: 4, value: s.message, maxlength: 1000 });
-  const back = h('input', { value: s.back, maxlength: 200, placeholder: 'e.g. Back online on Friday at 18:00' });
+  const title = h('input', { value: s.title, maxlength: 200, oninput: () => setDirty() });
+  const message = h('textarea', { rows: 4, value: s.message, maxlength: 1000, oninput: () => setDirty() });
+  const back = h('input', { value: s.back, maxlength: 200, placeholder: 'e.g. Back online on Friday at 18:00', oninput: () => setDirty() });
   const log = h('pre', { class: 'log', hidden: true });
   const field = (label, control, help) => h('div', { class: 'field wide' }, h('label', {}, label), control, help && h('div', { class: 'help' }, help));
   // Look: the website's own logo, fonts and colours (read from the site), with optional overrides
@@ -4752,39 +4765,81 @@ ADDON_CUSTOM.maintenance = async () => {
       if (r.git && r.git.code) toast('Saved, but publishing failed. See the git output below.', 'error');
       else toast(enabled ? 'Maintenance mode is ON. Live in a few minutes.' : 'Maintenance mode is OFF. The site is back online in a few minutes.');
       markMaintenance(r.enabled);
+      setDirty(false); // the text and look were saved with it
       await ADDON_CUSTOM.maintenance();
       if (r.git) { const l = view.querySelector('pre.log'); if (l) { l.hidden = false; l.textContent = r.git.out; } }
     } catch (e) { fail(e); btn.disabled = saveText.disabled = false; btn.textContent = label; }
   }
   const label = on ? 'Turn OFF maintenance mode (back online)' : 'Turn ON maintenance mode';
   const btn = h('button', { class: 'btn ' + (on ? 'primary' : 'danger-solid'), onclick: () => change(!on) }, label);
-  // Change the text only. While maintenance is on, the new text is published right away.
-  const saveText = h('button', { class: 'btn', onclick: async () => {
-    if (on && !confirm('Publish the changes? The maintenance page on the live site is updated a few minutes after the push.')) return;
+  // Save the text and look (the button below, and Save changes at the top / Ctrl+S). While maintenance is on, the new
+  // page is published right away. Returns false: it shows its own messages (pageShell then adds no "Saved").
+  async function saveChanges() {
+    if (on && !confirm('Publish the changes? The maintenance page on the live site is updated a few minutes after the push.')) return false;
     saveText.disabled = true;
     try {
       const r = await api('POST', '/api/maintenance', { enabled: on, title: title.value, message: message.value, back: back.value, style: look, publish: on });
       if (r.git) { log.hidden = false; log.textContent = r.git.out; }
+      setDirty(false);
       toast(r.git?.code ? 'Saved, but publishing failed. See the git output below.' : on ? 'Saved and published' : 'Saved. It is used the next time you turn maintenance mode on.', r.git?.code ? 'error' : undefined);
     } catch (e) { fail(e); }
     saveText.disabled = false;
-  } }, on ? 'Save and publish' : 'Save');
+    return false;
+  }
+  const saveText = h('button', { class: 'btn', onclick: () => state.save() }, on ? 'Save and publish' : 'Save');
+
+  const pageCard = h('div', { class: 'card' }, h('h2', {}, 'Maintenance page'),
+    h('div', { class: 'fields' },
+      field('Heading', title),
+      field('Message', message, 'Shown under the heading. An empty line starts a new paragraph.'),
+      field('Expected back (optional)', back, 'Shown under the message.')),
+    h('h3', {}, 'Look'),
+    h('p', { class: 'muted small', style: 'margin-top:0' }, 'Found on your website:'),
+    foundBox, lookFields,
+    h('div', { class: 'row', style: 'margin-top:12px;gap:8px' }, saveText,
+      st.pageExists ? h('a', { class: 'btn ghost', href: '/site-static/maintenance.html?' + Date.now(), target: '_blank', title: 'The last saved version, in a browser tab' }, 'Open the saved page ↗')
+        : h('span', { class: 'muted small' }, 'Save once to open the page in a browser tab.')),
+    h('p', { class: 'help', style: 'margin-top:10px' }, 'The local Hugo preview ignores maintenance mode, so you can keep working on the site while it is on.'));
+
+  // ---- Preview: the page as visitors will see it, with the text and look on this screen (also before saving).
+  // Built by HugoDesk exactly like the saved page; shown in a sandboxed frame (no scripts, no access to HugoDesk).
+  const frame = h('iframe', { class: 'maint-preview-frame', title: 'Preview of the maintenance page', sandbox: '' });
+  const frameWrap = h('div', { class: 'maint-preview' }, frame);
+  let pvTimer = null, pvSeq = 0;
+  async function refreshPreview() {
+    const seq = ++pvSeq;
+    try {
+      const { html } = await api('POST', '/api/maintenance/preview', { title: title.value, message: message.value, back: back.value, style: look });
+      if (seq === pvSeq) frame.srcdoc = html;
+    } catch (e) {
+      if (seq === pvSeq) frame.srcdoc = `<p style="font:14px system-ui,sans-serif;color:#b91c1c;padding:16px">The preview could not be made: ${escHtml(e.message)}</p>`;
+    }
+  }
+  const schedulePreview = () => { clearTimeout(pvTimer); pvTimer = setTimeout(refreshPreview, 400); };
+  // Any change in the text or look fields (typing, colour pickers, Reset, an image chosen) updates the preview
+  for (const ev of ['input', 'change', 'click']) pageCard.addEventListener(ev, schedulePreview);
+  const sizeBtn = (label, cls, tip) => {
+    const b = h('button', { type: 'button', class: 'btn small ghost', title: tip, 'aria-pressed': String(cls === 'is-desktop'), onclick: () => {
+      frameWrap.className = 'maint-preview ' + cls;
+      sizeBtns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    } }, label);
+    return b;
+  };
+  const sizeBtns = [sizeBtn('Desktop', 'is-desktop', 'The page as on a computer'), sizeBtn('Phone', 'is-phone', 'The page as on a phone (390 pixels wide)')];
+  frameWrap.classList.add('is-desktop');
+  const previewCard = h('div', { class: 'card' },
+    h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap' },
+      h('h2', { style: 'margin:0' }, 'Preview'),
+      h('div', { class: 'row maint-preview-size', style: 'gap:4px' }, sizeBtns,
+        h('button', { type: 'button', class: 'btn small ghost', title: 'Build the preview again (e.g. after changing the logo or font on your website)', onclick: refreshPreview }, 'Refresh'))),
+    h('p', { class: 'muted small' }, 'How visitors will see the page, with the text and look below: it follows your changes, also before you save. ' +
+      'Like the real page it is always shown in light mode.'),
+    frameWrap);
 
   body.append(
     h('div', { class: 'card' }, h('h2', {}, 'Status'), statusBox, h('div', { class: 'row', style: 'margin-top:14px;gap:8px' }, btn)),
-    h('div', { class: 'card' }, h('h2', {}, 'Maintenance page'),
-      h('div', { class: 'fields' },
-        field('Heading', title),
-        field('Message', message, 'Shown under the heading. An empty line starts a new paragraph.'),
-        field('Expected back (optional)', back, 'Shown under the message.')),
-      h('h3', {}, 'Look'),
-      h('p', { class: 'muted small', style: 'margin-top:0' }, 'Found on your website:'),
-      foundBox, lookFields,
-      h('div', { class: 'row', style: 'margin-top:12px;gap:8px' }, saveText,
-        st.pageExists ? h('a', { class: 'btn ghost', href: '/site-static/maintenance.html?' + Date.now(), target: '_blank' }, 'Preview the page ↗')
-          : h('span', { class: 'muted small' }, 'Save once to preview the page.')),
-      h('p', { class: 'help', style: 'margin-top:10px' }, 'Preview shows the last saved version. The local Hugo preview ignores maintenance mode, so you can keep working on the site while it is on.')),
-    log);
+    previewCard, pageCard, log);
+  refreshPreview();
 };
 
 

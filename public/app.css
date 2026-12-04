@@ -722,3 +722,8 @@ body.no-site { --footer-h: 0px; }
 .about-tagline { font-size: 16px; margin: 14px 0 18px; color: var(--muted); }
 .about-facts { grid-template-columns: repeat(auto-fit, minmax(150px, max-content)); gap: 12px 36px; margin: 0; }
 .about-license { white-space: pre-wrap; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin: 0; }
+/* Maintenance mode: preview of the page in a frame (Desktop / Phone) */
+.maint-preview { display: flex; justify-content: center; margin-top: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.maint-preview-frame { display: block; width: 100%; height: 560px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.maint-preview.is-phone .maint-preview-frame { width: 390px; max-width: 100%; height: 700px; }
+.maint-preview-size .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }

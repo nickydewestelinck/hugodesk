@@ -59,8 +59,8 @@ export class Maintenance {
     return { enabled, pageExists, published: !changed && ahead === 0, unpublishedFiles: !!changed, ahead: Number.isFinite(ahead) ? ahead : null, branch, settings: await this.settings(), site: await this.detected() };
   }
 
-  /** Write the page and the route (no git). */
-  async apply({ enabled, title, message, back, style }) {
+  /** The saved settings with the values from the screen on top (checked and trimmed); nothing is written. */
+  async merged({ title, message, back, style }) {
     const s = { ...(await this.settings()) };
     for (const [k, v] of Object.entries({ title, message, back })) if (typeof v === 'string') s[k] = v.trim().slice(0, k === 'message' ? 1000 : 200);
     if (style && typeof style === 'object') {
@@ -70,6 +70,18 @@ export class Maintenance {
     }
     if (!s.title) s.title = DEFAULTS.title;
     if (!s.message) s.message = DEFAULTS.message;
+    return s;
+  }
+
+  /** The page as it would look with these (unsaved) values, for the preview on the Maintenance mode screen. */
+  async preview(o) {
+    const s = await this.merged(o || {});
+    return { html: this.page(s, await this.look(s.style)) };
+  }
+
+  /** Write the page and the route (no git). */
+  async apply({ enabled, title, message, back, style }) {
+    const s = await this.merged({ title, message, back, style });
     await fsp.writeFile(this.settingsFile, JSON.stringify(s, null, 2) + '\n', 'utf8');
 
     await this.backup(this.pageFile);

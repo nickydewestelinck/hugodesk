@@ -946,6 +946,8 @@ const routes = {
 
   // ---- maintenance mode add-on (maintenance.js)
   'GET /api/maintenance': async () => maintenance.status(),
+  /** The maintenance page as it would look with the values on the screen (not saved): { html } */
+  'POST /api/maintenance/preview': async (req) => maintenance.preview(await readJson(req)),
   'POST /api/maintenance': async (req) => {
     const body = await readJson(req);
     if (maintenanceBusy) throw new HttpError(409, 'Maintenance mode is already being changed');
