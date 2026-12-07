@@ -1188,6 +1188,8 @@ function analyseMarkdown(md) {
     .replace(/^\s*>\s*\[![A-Z]+\][^\n]*/gim, ' ');    // callout markers
   const images = [...prose.matchAll(/!\[([^\]]*)\]\(([^)\s]+)/g)].map(m => ({ alt: m[1].trim(), src: m[2] }));
   const links = [...prose.matchAll(/(?<!!)\[[^\]]*\]\(([^)\s]+)/g)].map(m => m[1]);
+  // Link cards ({{< link-card url="…" >}}) are links too; the shortcodes are stripped from prose, so read them from the text
+  for (const m of textLines.join('\n').matchAll(/\{\{<\s*link-card\b(?:(?!>\}\})[\s\S])*?\burl\s*=\s*(["'])(.*?)\1/g)) if (m[2].trim()) links.push(m[2].trim());
   const plain = prose
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -1228,7 +1230,17 @@ function seoCard(ctx) {
     oninput: e => { setPath(fm, 'description', e.target.value); update(); } });
   const snippet = h('div', { class: 'serp' });
   const social = h('div', { class: 'social-card' });
-  const checklist = h('ul', { class: 'seo-checks' });
+  // Checklist in three collapsible cards: "Needs attention" (red), "To improve" (orange) and "Done" (green). Rebuilt on
+  // every update, so a check moves to another card as soon as its status changes; the open/closed state is kept.
+  const seoGroup = (cls, title, open, empty) => {
+    const list = h('ul', { class: 'seo-checks' }), count = h('span', { class: 'seo-group-count' });
+    const card = h('details', { class: 'seo-group ' + cls, open }, h('summary', {}, title, count), list);
+    return { card, fill: items => { list.replaceChildren(...(items.length ? items : [h('li', { class: 'muted small' }, empty)])); count.textContent = items.length; } };
+  };
+  const badGroup = seoGroup('seo-group-bad', 'Needs attention', true, 'Nothing needs attention.');
+  const okGroup = seoGroup('seo-group-ok', 'To improve', true, 'Nothing left to improve.');
+  const doneGroup = seoGroup('seo-group-done', 'Done', false, 'No checks passed yet.');
+  const checklist = h('div', { class: 'seo-groups' }, badGroup.card, okGroup.card, doneGroup.card);
   const score = h('span', { class: 'pill' });
 
   // Advanced: social image, canonical, noindex, last updated
@@ -1262,7 +1274,10 @@ function seoCard(ctx) {
         h('div', { class: 'help' }, 'Shown under the title in Google, on social media and as the summary in your post lists. Aim for 120–160 characters.'))),
     h('div', { class: 'help', style: 'margin:14px 0 6px;font-weight:600' }, 'Google preview'), snippet,
     h('div', { class: 'help', style: 'margin:14px 0 6px;font-weight:600' }, 'Social media preview (LinkedIn, Teams, X…)'), social,
-    h('div', { class: 'help', style: 'margin:16px 0 6px;font-weight:600' }, 'Checklist'), checklist,
+    h('div', { class: 'help row', style: 'margin:16px 0 6px;font-weight:600;justify-content:space-between;align-items:center' }, 'Checklist',
+      // The checks run live on every change; this re-reads the post and the fields in case something was missed
+      h('button', { type: 'button', class: 'btn small ghost', title: 'Run all checks again', onclick: () => { update(); toast('Checklist refreshed'); } }, '↻ Refresh')),
+    checklist,
     advanced);
 
   function meter(countEl, barEl, len, [okMin, goodMin, goodMax, okMax]) {
@@ -1324,7 +1339,8 @@ function seoCard(ctx) {
     kpWarn.style.color = dupes.length ? 'var(--warn)' : '';
 
     const checks = [];
-    const add = (status, text, tip) => checks.push({ status, text, tip });
+    // tip: how to improve (shown on red/orange checks); done: why it is good (shown on green checks)
+    const add = (status, text, tip, done) => checks.push({ status, text, tip, done });
     const internal = a.links.filter(l => l.startsWith('/') || l.startsWith('#') || !/^[a-z]+:/i.test(l) || l.includes(host));
     const external = a.links.filter(l => /^https?:/i.test(l) && !l.includes(host));
     const wordCount = a.words.length;
@@ -1332,43 +1348,46 @@ function seoCard(ctx) {
     if (!phrase) add('bad', 'No focus keyphrase yet', 'Enter the search words you want this post to rank for to see the keyphrase checks.');
     else {
       const inTitle = countPhrase(pageTitle, phrase) > 0;
-      add(inTitle ? (norm(pageTitle).startsWith(norm(phrase)) ? 'good' : 'good') : 'bad', inTitle ? 'Keyphrase in the SEO title' : 'Keyphrase not in the SEO title', 'Put it near the start of the title.');
-      add(countPhrase(description, phrase) ? 'good' : 'bad', countPhrase(description, phrase) ? 'Keyphrase in the meta description' : 'Keyphrase not in the meta description');
+      add(inTitle ? (norm(pageTitle).startsWith(norm(phrase)) ? 'good' : 'good') : 'bad', inTitle ? 'Keyphrase in the SEO title' : 'Keyphrase not in the SEO title', 'Put it near the start of the title.', 'Google and searchers see straight away that the post matches what they looked for.');
+      add(countPhrase(description, phrase) ? 'good' : 'bad', countPhrase(description, phrase) ? 'Keyphrase in the meta description' : 'Keyphrase not in the meta description', 'Use the keyphrase in the description: Google shows the matching words in bold.', 'Google shows the matching words in bold in the search results, which draws the eye.');
       const slugHas = slug.includes(slugifyText(phrase)) || slugifyText(phrase).split('-').filter(w => w.length > 2).every(w => slug.includes(w));
-      add(slugHas ? 'good' : 'ok', slugHas ? 'Keyphrase in the URL' : 'Keyphrase not in the URL slug', 'Only change the slug of a post that is not live yet: it changes the address.');
-      add(countPhrase(a.firstParagraph, phrase) ? 'good' : 'bad', countPhrase(a.firstParagraph, phrase) ? 'Keyphrase in the first paragraph' : 'Keyphrase not in the first paragraph', 'Tell readers (and Google) straight away what the post is about.');
+      add(slugHas ? 'good' : 'ok', slugHas ? 'Keyphrase in the URL' : 'Keyphrase not in the URL slug', 'Only change the slug of a post that is not live yet: it changes the address.', 'A URL with the search words in it tells people what to expect before they click.');
+      add(countPhrase(a.firstParagraph, phrase) ? 'good' : 'bad', countPhrase(a.firstParagraph, phrase) ? 'Keyphrase in the first paragraph' : 'Keyphrase not in the first paragraph', 'Tell readers (and Google) straight away what the post is about.', 'Readers and Google know from the first lines what the post is about.');
       const inSub = a.headings.some(hh => hh.level >= 2 && countPhrase(hh.text, phrase));
-      add(inSub ? 'good' : 'ok', inSub ? 'Keyphrase in a subheading' : 'Keyphrase not in any subheading (H2/H3)');
+      add(inSub ? 'good' : 'ok', inSub ? 'Keyphrase in a subheading' : 'Keyphrase not in any subheading (H2/H3)', 'Use the keyphrase (or a variation) in at least one H2 or H3.', 'Subheadings show Google the structure of the post; the keyphrase in one confirms the topic.');
       const n = countPhrase(a.plain, phrase), density = wordCount ? (n * phrase.split(/\s+/).length / wordCount) * 100 : 0;
       add(n === 0 ? 'bad' : density > 3 ? 'ok' : density >= 0.5 ? 'good' : 'ok',
-        `Keyphrase used ${n}× in the text (${density.toFixed(1)}%)`, density > 3 ? 'That is a lot; it can read as keyword stuffing.' : 'Aim for roughly 0.5–3%, naturally spread over the text.');
-      add(dupes.length ? 'bad' : 'good', dupes.length ? 'Keyphrase already used for another post' : 'Keyphrase not used for another post', dupes.length ? 'Two posts competing for the same search hurt each other. Pick a more specific keyphrase.' : '');
+        `Keyphrase used ${n}× in the text (${density.toFixed(1)}%)`, density > 3 ? 'That is a lot; it can read as keyword stuffing.' : 'Aim for roughly 0.5–3%, naturally spread over the text.', 'Used often enough to show the topic, without reading as keyword stuffing.');
+      add(dupes.length ? 'bad' : 'good', dupes.length ? 'Keyphrase already used for another post' : 'Keyphrase not used for another post', dupes.length ? 'Two posts competing for the same search hurt each other. Pick a more specific keyphrase.' : '', 'This post does not compete with your other posts for the same search.');
     }
     const tl = fullTitle.length;
-    add(tl > 70 || tl < 30 ? 'bad' : tl > 60 || tl < 40 ? 'ok' : 'good', `SEO title length: ${tl} characters`, 'Google shows about 50–60 characters; the rest is cut off.');
+    add(tl > 70 || tl < 30 ? 'bad' : tl > 60 || tl < 40 ? 'ok' : 'good', `SEO title length: ${tl} characters`, 'Google shows about 50–60 characters; the rest is cut off.', 'The whole title fits in the search results without being cut off.');
     const dl = description.length;
-    add(!dl ? 'bad' : dl >= 120 && dl <= 160 ? 'good' : 'ok', dl ? `Meta description length: ${dl} characters` : 'No meta description', 'Between 120 and 160 characters shows completely in Google.');
-    add(wordCount >= 600 ? 'good' : wordCount >= 300 ? 'ok' : 'bad', `${wordCount} words`, 'Posts of 600+ words tend to rank better; 300 is the minimum for a good result.');
+    add(!dl ? 'bad' : dl >= 120 && dl <= 160 ? 'good' : 'ok', dl ? `Meta description length: ${dl} characters` : 'No meta description', 'Between 120 and 160 characters shows completely in Google.', 'The whole description shows in Google, with enough room to make people click.');
+    add(wordCount >= 600 ? 'good' : wordCount >= 300 ? 'ok' : 'bad', `${wordCount} words`, 'Posts of 600+ words tend to rank better; 300 is the minimum for a good result.', 'Enough text to cover the topic well; longer posts tend to rank better.');
     const h2 = a.headings.filter(hh => hh.level === 2).length;
-    add(h2 ? 'good' : wordCount > 300 ? 'bad' : 'ok', h2 ? `${h2} subheading${h2 === 1 ? '' : 's'} (H2)` : 'No subheadings (H2)', 'Use the H2 button to split the text into sections; it helps readers and Google.');
+    add(h2 ? 'good' : wordCount > 300 ? 'bad' : 'ok', h2 ? `${h2} subheading${h2 === 1 ? '' : 's'} (H2)` : 'No subheadings (H2)', 'Use the H2 button to split the text into sections; it helps readers and Google.', 'The text is split into sections, easy to scan for readers and Google.');
     const h1 = a.headings.filter(hh => hh.level === 1).length;
     if (h1) add('bad', `${h1} H1 heading${h1 === 1 ? '' : 's'} in the text`, 'The post title is already the H1. Use H2 and H3 in the text.');
     let skipped = false;
     a.headings.reduce((prev, hh) => { if (hh.level > prev + 1 && prev >= 1) skipped = true; return hh.level; }, 1);
     if (skipped) add('ok', 'Heading levels are skipped (e.g. H2 → H4)', 'Go one level deeper at a time: H2, then H3.');
     const noAlt = a.images.filter(i => !i.alt).length;
-    if (a.images.length) add(noAlt ? 'bad' : 'good', noAlt ? `${noAlt} of ${a.images.length} images without alt text` : `All ${a.images.length} images have alt text`);
-    add(fm.image ? (fm.imageAlt ? 'good' : 'ok') : 'ok', fm.image ? (fm.imageAlt ? 'Featured image with alt text' : 'Featured image has no alt text') : 'No featured image', 'Used in post lists and as the image when the post is shared.');
-    add(internal.length ? 'good' : 'ok', internal.length ? `${internal.length} link${internal.length === 1 ? '' : 's'} to your own site` : 'No links to other posts on your site', 'Link to related posts: it keeps readers on your site and helps Google find them.');
-    add(external.length ? 'good' : 'ok', external.length ? `${external.length} link${external.length === 1 ? '' : 's'} to other websites` : 'No links to other websites', 'Linking to sources such as Microsoft Learn adds trust.');
+    if (a.images.length) add(noAlt ? 'bad' : 'good', noAlt ? `${noAlt} of ${a.images.length} images without alt text` : `All ${a.images.length} images have alt text`, 'Describe every image in its alt text: it helps screen readers and image search.', 'Screen readers can describe the images, and they can show up in Google Images.');
+    add(fm.image ? (fm.imageAlt ? 'good' : 'ok') : 'ok', fm.image ? (fm.imageAlt ? 'Featured image with alt text' : 'Featured image has no alt text') : 'No featured image', 'Used in post lists and as the image when the post is shared.', 'Shown in post lists and when shared, and described for screen readers.');
+    add(internal.length ? 'good' : 'ok', internal.length ? `${internal.length} link${internal.length === 1 ? '' : 's'} to your own site` : 'No links to other posts on your site', 'Link to related posts: it keeps readers on your site and helps Google find them.', 'Readers find more of your posts, and Google discovers them through these links.');
+    add(external.length ? 'good' : 'ok', external.length ? `${external.length} link${external.length === 1 ? '' : 's'} to other websites` : 'No links to other websites', 'Linking to sources such as Microsoft Learn adds trust.', 'Linking to sources adds trust for readers and Google.');
     const tags = (fm.tags || []).length;
-    add(tags >= 1 && tags <= 5 ? 'good' : tags ? 'ok' : 'bad', tags ? `${tags} tag${tags === 1 ? '' : 's'}` : 'No tags', '1 to 5 tags works best.');
-    add(slug.length <= 75 && slug.split('-').length <= 10 ? 'good' : 'ok', `URL slug: ${slug.length} characters`, 'Short, readable slugs work best.');
+    add(tags >= 1 && tags <= 5 ? 'good' : tags ? 'ok' : 'bad', tags ? `${tags} tag${tags === 1 ? '' : 's'}` : 'No tags', '1 to 5 tags works best.', 'A focused set of tags groups the post with related posts.');
+    add(slug.length <= 75 && slug.split('-').length <= 10 ? 'good' : 'ok', `URL slug: ${slug.length} characters`, 'Short, readable slugs work best.', 'A short, readable address that is easy to share.');
     if (fm.noindex) add('bad', 'Hidden from Google (noindex is on)', 'Turn it off under the advanced options to let Google show this post.');
 
     const order = { bad: 0, ok: 1, good: 2 };
     checks.sort((x, y) => order[x.status] - order[y.status]);
-    checklist.replaceChildren(...checks.map(c => h('li', { class: 'seo-' + c.status }, h('span', { class: 'seo-dot' }), h('div', {}, c.text, c.tip && c.status !== 'good' && h('div', { class: 'muted small' }, c.tip)))));
+    const item = c => h('li', { class: 'seo-' + c.status }, h('span', { class: 'seo-dot' }), h('div', {}, c.text, (c.status === 'good' ? c.done : c.tip) && h('div', { class: 'muted small' }, c.status === 'good' ? c.done : c.tip)));
+    badGroup.fill(checks.filter(c => c.status === 'bad').map(item));
+    okGroup.fill(checks.filter(c => c.status === 'ok').map(item));
+    doneGroup.fill(checks.filter(c => c.status === 'good').map(item));
     const pts = checks.reduce((s, c) => s + (c.status === 'good' ? 2 : c.status === 'ok' ? 1 : 0), 0);
     const pct = Math.round((pts / (checks.length * 2)) * 100);
     score.textContent = `SEO score ${pct}%`;

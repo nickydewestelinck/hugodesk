@@ -436,7 +436,19 @@ table.small td, table.small th { padding: 4px 8px; font-size: 12.5px; }
 .seo-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .seo-checks li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
 .seo-dot { flex: 0 0 10px; height: 10px; border-radius: 50%; margin-top: 5px; }
-.seo-good .seo-dot { background: var(--ok); } .seo-ok .seo-dot { background: var(--warn); } .seo-bad .seo-dot { background: var(--danger); }
+.seo-good .seo-dot { background: #4ade80; } /* light green: dark --ok is too close to --danger in brightness */ .seo-ok .seo-dot { background: #ff8c00; } /* bright orange */
+.seo-groups { display: grid; gap: 10px; }
+.seo-group { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); padding: 0 14px; }
+.seo-group > summary { cursor: pointer; font-weight: 600; padding: 10px 0; display: flex; align-items: center; gap: 8px; }
+.seo-group > summary::-webkit-details-marker { display: none; }
+.seo-group > summary::before { content: '▸'; color: var(--muted); transition: transform .15s; }
+.seo-group[open] > summary::before { transform: rotate(90deg); }
+.seo-group[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+.seo-group[open] > .seo-checks { padding-bottom: 12px; }
+.seo-group-count { font-size: 12px; font-weight: 600; min-width: 22px; padding: 1px 7px; border-radius: 999px; text-align: center; }
+.seo-group-bad .seo-group-count { background: var(--danger-soft); color: var(--danger); }
+.seo-group-ok .seo-group-count { background: var(--warn-soft); color: var(--warn); }
+.seo-group-done .seo-group-count { background: var(--ok-soft); color: var(--ok); } .seo-bad .seo-dot { background: var(--danger); }
 .seo-advanced { margin-top: 18px; }
 .seo-advanced summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
 img.serp-icon { object-fit: cover; padding: 3px; }

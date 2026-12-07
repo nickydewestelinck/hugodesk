@@ -59,7 +59,10 @@ window.
 - **Images by paste or drag and drop**: stored with the post, made lighter automatically, with a prompt for a
   description (alt text).
 - **Code blocks** with a language picker, colours and line numbers.
-- **Drafts and scheduling**, and an **SEO panel** with a checklist, a Google preview and a social media preview.
+- **Drafts and scheduling**, and an **SEO panel** with a checklist, a Google preview and a social media preview. The
+  checklist is split into three cards you can open and close: **Needs attention** (red), **To improve** (orange) and
+  **Done** (green). A check moves to the right card as soon as it changes, each one explains how to improve it or why
+  it is good, link cards count as links, and a **Refresh** button runs all checks again.
 - **Posts and pages lists** with Published / Drafts / Scheduled / All posts / Pages tabs, search, and publishing,
   unpublishing or deleting several posts at once.
 - **Safe deleting**: deleted posts, pages and images go to a trash folder.
