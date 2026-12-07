@@ -114,6 +114,8 @@ const featuresFor = preset => ({
 });
 /** Where the Google Analytics Measurement ID lives in the config: Beacon reads params.analytics.google, Hugo services.googleAnalytics.id. */
 const analyticsKeyFor = preset => SETTINGS.analyticsIdKey || (preset === 'beacon' ? 'params.analytics.google' : 'services.googleAnalytics.id');
+/** Where the Google Tag Manager container ID lives: Beacon reads params.analytics.tagManager, the Cookie consent add-on params.hugodesk.tagManager. */
+const tagManagerKeyFor = preset => SETTINGS.tagManagerKey || (preset === 'beacon' ? 'params.analytics.tagManager' : 'params.hugodesk.tagManager');
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|avif|ico)$/i;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -539,7 +541,7 @@ async function analyticsConsent() {
         if (!/\.html$/i.test(e.name)) continue;
         const text = await fsp.readFile(f, 'utf8').catch(() => '');
         if (/google_analytics(_async)?\.html/.test(text)) builtIn = true;
-        if (/googletagmanager\.com\/gtag\/js|google-analytics\.com\/analytics\.js/.test(text)) direct.push(`${label}/${path.relative(dir, f).split(path.sep).join('/')}`);
+        if (/googletagmanager\.com\/(gtag\/js|gtm\.js)|google-analytics\.com\/analytics\.js/.test(text)) direct.push(`${label}/${path.relative(dir, f).split(path.sep).join('/')}`);
       }
     };
     await walkDir(dir);
@@ -552,6 +554,17 @@ async function writeMeasurementId(input) {
     throw new HttpError(400, 'A Measurement ID looks like G-AB12CD34EF (Google Analytics → Admin → Data streams → your web stream).');
   if (!id && !(await readMeasurementId())) return;
   await setConfig(analyticsKeyFor(await sitePreset()), id || undefined);
+}
+/** The Google Tag Manager container ID in the site config, at tagManagerKeyFor(preset). Empty = remove it. */
+async function readTagManagerId() {
+  try { return tagManagerKeyFor(await sitePreset()).split('.').reduce((o, k) => o?.[k], await readConfig()) || ''; } catch { return ''; }
+}
+async function writeTagManagerId(input) {
+  const id = String(input || '').trim().toUpperCase();
+  if (id && !/^GTM-[A-Z0-9]{4,12}$/.test(id))
+    throw new HttpError(400, 'A container ID looks like GTM-AB12CD3 (Tag Manager → your container, top right).');
+  if (!id && !(await readTagManagerId())) return;
+  await setConfig(tagManagerKeyFor(await sitePreset()), id || undefined);
 }
 
 /** Matches page paths and titles from statistics to the site's posts and pages (old WordPress URLs and aliases too). */
@@ -912,7 +925,7 @@ const routes = {
     return {
       needsSite: !SITE_OPEN, site: SITE_OPEN ? ROOT : '', configFile: relConfig(), configFormat: CONFIG_FORMAT, settingsFile: SETTINGS._file,
       preset, features: featuresFor(preset), postSections: await postSections(), mediaFolder: MEDIA,
-      frontMatter: await newFrontMatterFormat(), analyticsKey: analyticsKeyFor(preset),
+      frontMatter: await newFrontMatterFormat(), analyticsKey: analyticsKeyFor(preset), tagManagerKey: tagManagerKeyFor(preset),
       // Hugo accepts [menus] and [menu]; edit the one the site already uses
       menuKey: cfg.menus ? 'menus' : cfg.menu ? 'menu' : 'menus',
       title: cfg.title || '', hugoPort: HUGO_PORT,
@@ -1366,7 +1379,12 @@ const routes = {
   'GET /api/backup/job': async () => ({ job: backupJob }),
 
   // ---- analytics
-  'GET /api/analytics/settings': async () => ({ settings: await analytics.publicSettings(), measurementId: await readMeasurementId(), consent: await analyticsConsent() }),
+  'GET /api/analytics/settings': async () => ({ settings: await analytics.publicSettings(), measurementId: await readMeasurementId(), tagManagerId: await readTagManagerId(), consent: await analyticsConsent() }),
+  'PUT /api/analytics/tagmanager': async (req) => {
+    const { id } = await readJson(req);
+    await writeTagManagerId(id);
+    return { tagManagerId: await readTagManagerId() };
+  },
   'PUT /api/analytics/settings': async (req) => {
     const { propertyId, keyJson, clearKey } = await readJson(req);
     return { settings: await analytics.saveSettings({ propertyId, keyJson, clearKey }) };

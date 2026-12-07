@@ -81,6 +81,9 @@ window.
 - **Header & top bar**, **Sidebar** and **Footer** (Beacon), each on its own screen, and **Social Icons** (Beacon,
   under Site & design) for the social media icons in the top bar. The Footer screen has one list of columns (the
   site column with the site's name and description can be placed anywhere) and sets the text of the bottom line (`{year}` for the current year, Markdown links allowed).
+- **Table of contents in the sidebar on every post** (Beacon, Site settings, `params.tocSidebar`): blog posts show
+  only their table of contents in the sidebar. The post editor shows the switch on for those posts; switching it off
+  there writes `tocSidebar = false` for just that post.
 
 ### Site add-ons (plugins)
 
@@ -102,6 +105,10 @@ window.
   theme** or **already in your site** gets buttons to where HugoDesk manages it (for Beacon: Sidebar, Header & top
   bar, Speaking, Events, Settings → Cookie banner; for any theme: the editor tools, Code highlighting style,
   Navigation menus or Theme settings), and **Edit …** opens your website's own template.
+- **Share buttons & author card**: recognised when your theme or website has share and author card templates
+  under its posts (`post-share.html`, `author-card.html`). Each post then gets two switches in its **Options**,
+  *Share buttons under the post* and *Author card under the post* (`showShare` and `showAuthorCard`, on unless set
+  to false). HugoDesk doesn't install these templates, so the add-on is only listed on websites that have them.
 - **Deactivating** an add-on whose shortcode is still used (Link cards, Google AdSense) first lists those posts and
   pages (file and line) and warns that the site no longer builds without it.
 - Add-ons follow your visitors' light or dark mode and use an accent colour of your choice.
@@ -126,6 +133,11 @@ window.
 - **Stats** from Google Analytics 4 per page, referrer, country and device, with **Overview**, **Months**,
   **Years** and **Realtime** tabs.
 - **Import** of older Google Analytics exports, and **Settings** to connect your GA4 property.
+- **Google Tag Manager** (optional): a container ID under Google Analytics → Settings (and Site settings), saved at
+  `params.analytics.tagManager` (Beacon) or `params.hugodesk.tagManager`. Like Analytics, the container is only
+  loaded after a visitor clicks *Accept* in the cookie banner (Cookie consent add-on or Beacon's own banner), and
+  its tags get the same consent: analytics yes, advertising cookies no. Templates that load Tag Manager themselves
+  are flagged, as they can't be stopped by a banner.
 
 ### Tools
 

@@ -3,8 +3,8 @@
   "name": "Cookie consent",
   "group": "Site",
   "order": 85,
-  "description": "A cookie banner that asks visitors before Google Analytics is used, with Accept and Reject, a link to your privacy policy and a Cookie settings button to change the choice later.",
-  "details": "Google Analytics is only loaded after a visitor clicks Accept; the choice is remembered for 12 months. While the add-on is active, Hugo's own Google Analytics template is switched off (privacy.googleAnalytics.disable = true, put back on deactivation), so the theme can't load Analytics without asking. Uses the Measurement ID from Google Analytics → Settings; without an ID, no banner is shown.",
+  "description": "A cookie banner that asks visitors before Google Analytics (and optionally Google Tag Manager) is used, with Accept and Reject, a link to your privacy policy and a Cookie settings button to change the choice later.",
+  "details": "Google Analytics and Tag Manager are only loaded after a visitor clicks Accept; the choice is remembered for 12 months. While the add-on is active, Hugo's own Google Analytics template is switched off (privacy.googleAnalytics.disable = true, put back on deactivation), so the theme can't load Analytics without asking. Uses the Measurement ID and the Tag Manager container ID from Google Analytics → Settings; without either, no banner is shown.",
   "files": ["layouts/_partials/hugodesk/cookie-consent.html"],
   "css": "addon.css",
   "js": "addon.js",
@@ -13,7 +13,7 @@
   "manage": [
     {"preset": "beacon", "href": "#/settings", "label": "Settings → Cookie banner", "note": "the banner's texts and privacy policy link"},
     {"preset": "!beacon", "href": "#/params", "label": "Theme settings", "note": "the cookie banner's options in your config"},
-    {"href": "#/analytics-settings", "label": "Google Analytics → Settings", "note": "the Measurement ID, and whether visitors are asked first"}
+    {"href": "#/analytics-settings", "label": "Google Analytics → Settings", "note": "the Measurement ID, the Tag Manager container ID, and whether visitors are asked first"}
   ],
   "detect": {
     "theme": ["layouts/_partials/cookie-consent.html", "layouts/partials/cookie-consent.html"],
@@ -23,7 +23,7 @@
     "route": "cookie-consent",
     "label": "Cookie consent",
     "title": "Cookie consent",
-    "intro": "The banner that asks visitors before Google Analytics is used. Analytics is only loaded after <b>Accept</b>; the choice is remembered for 12 months. The Measurement ID is set under <a href=\"#/analytics-settings\">Google Analytics → Settings</a>. To let visitors change their choice from a menu, add a link to <code>#cookie-settings</code> (for example in a footer menu under Navigation menus). Saved under <code>params.hugodesk.cookieConsent</code>.",
+    "intro": "The banner that asks visitors before Google Analytics (and Tag Manager) is used. Both are only loaded after <b>Accept</b>; the choice is remembered for 12 months. The Measurement ID and Tag Manager container ID are set under <a href=\"#/analytics-settings\">Google Analytics → Settings</a>. To let visitors change their choice from a menu, add a link to <code>#cookie-settings</code> (for example in a footer menu under Navigation menus). Saved under <code>params.hugodesk.cookieConsent</code>.",
     "fields": [
       { "key": "params.hugodesk.cookieConsent", "label": "Banner", "type": "group", "fields": [
         { "key": "showLogo", "label": "Show the site logo on the left of the banner", "type": "bool", "wide": true,

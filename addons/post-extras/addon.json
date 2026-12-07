@@ -1,0 +1,18 @@
+{
+  "id": "post-extras",
+  "name": "Share buttons & author card",
+  "group": "Content",
+  "order": 40,
+  "description": "Under each post: buttons to share it on social media, and a card about the author. Each post can turn them off in its Options.",
+  "details": "Recognised when your theme or website has its own share and author card templates (post-share.html, author-card.html). HugoDesk can't install them itself, so this add-on only appears on websites that have them.",
+  "install": false,
+  "files": [],
+  "editor": ["showShare", "showAuthorCard"],
+  "manage": [
+    {"href": "#/params", "label": "Theme settings", "note": "the buttons, title, bio and on/off switches under params.share and params.authorCard"}
+  ],
+  "detect": {
+    "theme": ["layouts/_partials/post-share.html", "layouts/_partials/author-card.html", "layouts/partials/post-share.html", "layouts/partials/author-card.html"],
+    "site": ["layouts/_partials/post-share.html", "layouts/_partials/author-card.html", "layouts/partials/post-share.html", "layouts/partials/author-card.html"]
+  }
+}

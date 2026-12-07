@@ -23,6 +23,8 @@
 //   content: { "content/links.md": "…" }       pages created on install when missing (kept on removal)
 //   data: { "data/hugodesk/x.toml": "…" }      data files created on install when missing (kept on removal)
 //   detect: { theme: [paths], site: [paths] }  the feature already exists: built into the theme / in the site
+//   install: false                             HugoDesk can't install it (no files of its own): the add-on is only
+//                                              listed when detected, for its editor extras and manage links
 //   manage: [{ preset?, state?, href, label, note }]   where HugoDesk manages the feature when the theme has it built in
 //                                              or the site has its own version (preset "beacon": only for that preset;
 //                                              "!beacon": all others; none: any theme. state "theme" | "site": only then)
@@ -133,6 +135,7 @@ export class Addons {
       out.push({
         id: a.id, name: a.name, group: a.group || 'Other', description: a.description || '', details: a.details || '',
         state, where, changed, missing, installed: rec?.installed || null, screen: a.screen || null, editor: a.editor || [], manage: a.manage || [],
+        install: a.install !== false,
         update: update && update.available ? { files: update.steps.filter(s => s.do !== 'keep').map(s => s.rel), kept: update.steps.filter(s => s.do === 'keep').map(s => s.rel), config: update.config, create: update.create } : null,
         needsHooks: Object.keys(a.hooks || {}).some(k => k !== 'head') ? Object.keys(a.hooks).filter(k => k !== 'head') : [],
       });
@@ -160,6 +163,7 @@ export class Addons {
     const st = (await this.status()).addons.find(x => x.id === id);
     if (st.state === 'theme') throw new AddonError(`${a.name} is built into your theme (${st.where}), so it doesn't need the add-on.`);
     if (st.state === 'site') throw new AddonError(`Your site already has its own ${a.name.toLowerCase()} (${st.where}). Remove that first if you want the add-on instead.`);
+    if (a.install === false) throw new AddonError(`${a.name} can't be installed by HugoDesk: it needs templates in your theme or website.`);
     const v = await this.hugoVersion();
     if (v && cmpVersion(v, '0.146.0') < 0) throw new AddonError(`Add-ons need Hugo 0.146 or newer; this PC has Hugo ${v}.`);
 

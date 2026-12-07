@@ -1,21 +1,29 @@
-// HugoDesk add-on: Cookie consent + Google Analytics. Analytics is loaded only after the visitor clicks Accept
-// ("basic" Google Consent Mode: nothing from Google before that). The choice is kept for 12 months in this browser.
-// Reject (also later, under Cookie settings) removes the _ga cookies again.
+// HugoDesk add-on: Cookie consent + Google Analytics and Google Tag Manager. Both are loaded only after the visitor
+// clicks Accept ("basic" Google Consent Mode: nothing from Google before that). The choice is kept for 12 months in
+// this browser. Reject (also later, under Cookie settings) removes Google's cookies again.
 (() => {
   const box = document.getElementById('hd-cookie-consent');
   if (!box) return;
   const KEY = 'cookie-consent';
   const MAX_AGE = 365 * 24 * 60 * 60 * 1000; // ask again after 12 months
   const gaId = box.dataset.ga;
+  const gtmId = box.dataset.gtm;
   const settingsBtn = document.querySelector('.hd-cookie-settings');
+
+  // Google's consent settings, once, before any Google script. Analytics only: no advertising storage or
+  // personalisation. Tags in the Tag Manager container get the same consent.
+  const consentDefaults = () => {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+    if (window.__consentSet) return;
+    window.__consentSet = true;
+    window.gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  };
 
   const loadAnalytics = () => {
     if (!gaId || window.__gaLoaded) return;
     window.__gaLoaded = true;
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
-    // Analytics only: no advertising storage or personalisation
-    window.gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    consentDefaults();
     window.gtag('js', new Date());
     window.gtag('config', gaId);
     const s = document.createElement('script');
@@ -24,12 +32,25 @@
     document.head.append(s);
   };
 
-  // Remove the Google Analytics cookies (_ga, _ga_XXXX) on this domain and its parent domains
+  // Google Tag Manager container (params.hugodesk.tagManager)
+  const loadTagManager = () => {
+    if (!gtmId || window.__gtmLoaded) return;
+    window.__gtmLoaded = true;
+    consentDefaults();
+    window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(gtmId);
+    document.head.append(s);
+  };
+  const loadAll = () => { loadAnalytics(); loadTagManager(); };
+
+  // Remove Google's cookies (_ga, _ga_XXXX, _gid, _gcl_…) on this domain and its parent domains
   const clearAnalyticsCookies = () => {
     const parts = location.hostname.split('.');
     const domains = [''];
     for (let i = 0; i < parts.length - 1; i++) domains.push('; domain=.' + parts.slice(i).join('.'));
-    document.cookie.split(';').map(c => c.split('=')[0].trim()).filter(n => /^_ga/.test(n)).forEach(name => {
+    document.cookie.split(';').map(c => c.split('=')[0].trim()).filter(n => /^(_ga|_gid|_gcl)/.test(n)).forEach(name => {
       domains.forEach(d => { document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + d; });
     });
   };
@@ -53,13 +74,13 @@
   };
 
   const choose = choice => {
-    const wasLoaded = window.__gaLoaded;
+    const wasLoaded = window.__gaLoaded || window.__gtmLoaded;
     try { localStorage.setItem(KEY, JSON.stringify({ choice, time: Date.now() })); } catch (e) { /* storage blocked */ }
     hide();
-    if (choice === 'granted') loadAnalytics();
+    if (choice === 'granted') loadAll();
     else {
       clearAnalyticsCookies();
-      if (wasLoaded) location.reload(); // fully unload the Analytics script
+      if (wasLoaded) location.reload(); // fully unload the Google scripts
     }
   };
 
@@ -74,6 +95,6 @@
   if (location.hash === '#cookie-settings') show();
 
   const saved = read();
-  if (saved === 'granted') loadAnalytics();
+  if (saved === 'granted') loadAll();
   if (saved === null) show(); else hide();
 })();

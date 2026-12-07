@@ -91,9 +91,10 @@ your theme* and is left alone, a feature your website already has its own versio
 | **Top bar** | A slim bar above your site with the date and time, a few links, a message and your social media icons. |
 | **Speaking page** | Your talks, upcoming and past, with slides and recordings, and buttons to your Sessionize and run.events speaker profiles. |
 | **Events page** | Events you organise, with a Register button for upcoming ones. |
-| **Cookie consent** | A cookie banner that asks visitors before Google Analytics is used: Analytics only starts after *Accept*, and visitors can change their choice later. |
+| **Cookie consent** | A cookie banner that asks visitors before Google Analytics (and optionally Google Tag Manager) is used: both only start after *Accept*, and visitors can change their choice later. |
 | **Google AdSense** | Ads from your AdSense account: a card in the sidebar, ads in posts where you want them, and optionally Auto ads. Creates `ads.txt` for you. |
 | **Maintenance mode** | One switch to show a "we'll be right back" page on your live site, and another to bring it back online. |
+| **Share buttons & author card** | Only listed when your theme or website has its own share and author card templates: each post then gets switches to turn them off in its Options. |
 
 You can pick an accent colour so the add-ons match your website. They also follow your visitors' light or dark mode.
 When a newer HugoDesk brings a newer version of an add-on, **Plugins** shows *Update available*: one click updates

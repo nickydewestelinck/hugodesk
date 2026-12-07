@@ -1,10 +1,11 @@
 {{- /*
-  HugoDesk add-on: Cookie consent. A banner that asks visitors before Google Analytics is used.
+  HugoDesk add-on: Cookie consent. A banner that asks visitors before Google Analytics (and Tag Manager) is used.
   Google Analytics is loaded by the add-on's script (assets/hugodesk/cookie-consent.js) only after the visitor
   clicks Accept; Hugo's own Analytics template is switched off while the add-on is active
   (privacy.googleAnalytics.disable = true), so the theme can't load it without asking.
   The Measurement ID: services.googleAnalytics.id (HugoDesk > Google Analytics > Settings), or params.analytics.google.
-  No ID: no banner and no Analytics.
+  The Tag Manager container (optional): params.hugodesk.tagManager (HugoDesk > Google Analytics > Settings), also
+  loaded only after Accept. No Measurement ID and no container: no banner.
   Texts (HugoDesk > Cookie consent), in the site config under params.hugodesk.cookieConsent:
     title, text, accept, reject, policyPage, policyLabel, settingsButton (false: no "Cookie settings" button)
     showLogo = true    the site logo on the left of the banner: logo (and logoDark) set here, else the site's own
@@ -12,7 +13,9 @@
   Any link to #cookie-settings (e.g. in a footer menu) or element with data-cookie-settings opens the banner again.
 */ -}}
 {{- $id := site.Config.Services.GoogleAnalytics.ID | default site.Params.analytics.google }}
-{{- with $id }}
+{{- /* Google Tag Manager container (optional): params.hugodesk.tagManager, or params.analytics.tagManager (Beacon) */}}
+{{- $gtm := site.Params.hugodesk.tagManager | default site.Params.analytics.tagManager }}
+{{- if or $id $gtm }}
 {{- $c := site.Params.hugodesk.cookieConsent | default dict }}
 {{- $policy := $c.policyPage | default "/privacy-policy" }}
 {{- $policyURL := "" }}
@@ -30,7 +33,7 @@
 {{- end }}
 {{- with $c.logoDark }}{{ $logoDark = . }}{{ end }}
 {{- end }}
-<div id="hd-cookie-consent" class="hd-cookie{{ if $logo }} has-logo{{ end }}" role="dialog" aria-live="polite" aria-labelledby="hd-cookie-title" data-ga="{{ . }}" hidden>
+<div id="hd-cookie-consent" class="hd-cookie{{ if $logo }} has-logo{{ end }}" role="dialog" aria-live="polite" aria-labelledby="hd-cookie-title" data-ga="{{ $id }}" data-gtm="{{ $gtm }}" hidden>
   {{- with $logo }}
   <picture class="hd-cookie-logo">
     {{- with $logoDark }}<source srcset="{{ . | relURL }}" media="(prefers-color-scheme: dark)">{{ end }}

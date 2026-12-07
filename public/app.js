@@ -94,7 +94,7 @@ function previewUrl(src, bundleDir) {
 const state = { dirty: false, save: null, hash: location.hash, content: null, hugo: { running: false } };
 
 /** What the server says about this site and the HugoDesk settings (GET /api/hugodesk), loaded before the first screen. */
-let HD = { preset: 'generic', features: {}, postSections: ['posts'], mediaFolder: 'images', menuKey: 'menus', configFile: 'hugo.toml', configFormat: 'toml', analyticsKey: 'services.googleAnalytics.id', frontMatter: 'toml' };
+let HD = { preset: 'generic', features: {}, postSections: ['posts'], mediaFolder: 'images', menuKey: 'menus', configFile: 'hugo.toml', configFormat: 'toml', analyticsKey: 'services.googleAnalytics.id', tagManagerKey: 'params.hugodesk.tagManager', frontMatter: 'toml' };
 const isBeacon = () => !!HD.features.beacon;
 const feature = name => HD.features[name] !== false;
 const postSection = () => HD.postSections[0] || 'posts';
@@ -196,7 +196,8 @@ function renderField(f, obj, ctx) {
   switch (f.type) {
     case 'bool': {
       // falseFlag: ticking writes `key = false`, unticking removes the key (e.g. "Hide sidebar" -> sidebar = false)
-      const checked = f.falseFlag ? val === false : f.invert ? !val : !!val;
+      // defaultOn: on when the key is missing (e.g. "Share buttons" -> showShare); writes true or false
+      const checked = f.falseFlag ? val === false : f.defaultOn ? val !== false : f.invert ? !val : !!val;
       const onchange = e => {
         const [o, k] = parentOf(obj, f.key), c = e.target.checked;
         if (f.falseFlag) { if (c) o[k] = false; else delete o[k]; }
@@ -498,6 +499,7 @@ const SETTING_NAMES = {
   description: ['Site description', 'One or two sentences about the site: used by search engines and when the site is shared.'],
   mainSections: ['Sections with posts', 'The content folders that hold blog posts (usually "posts").'],
   toc: ['Table of contents on posts', 'Show a table of contents at the top of each post.'],
+  tocSidebar: ['Table of contents in the sidebar on posts', 'Blog posts show only their table of contents in the sidebar. A post can switch it off (tocSidebar = false).'],
   favicon: ['Favicon', 'The small icon in the browser tab.'],
   logo: ['Logo'], imageDark: ['Image for dark mode', 'Used instead of the normal image when the site is shown in dark mode.'],
   height: ['Height (pixels)'], width: ['Width (pixels)'],
@@ -1149,8 +1151,13 @@ async function deleteContent(p, after) {
 const SEO_FIELDS = ['description', 'keyphrase', 'seoTitle', 'ogImage', 'canonical', 'noindex', 'sitemap', 'lastmod'];
 // beacon preset: the fields its theme reads. Generic: only Hugo's own fields get a special editor; the rest shows under "Other front matter".
 const BEACON_POST_FIELDS = ['title', 'date', 'draft', 'slug', 'tags', 'description', 'image', 'imageAlt', 'imageCaption', 'toc', 'tocSidebar', 'author', 'sidebar', 'searchExclude', 'aliases', ...SEO_FIELDS];
-const postFields = () => isBeacon() ? BEACON_POST_FIELDS : ['title', 'date', 'draft', 'slug', 'tags', 'categories', 'description', 'aliases', ...(feature('seo') ? SEO_FIELDS : []),
-  ...(editorHas('tocSidebar') ? ['tocSidebar', 'sidebar'] : [])];
+// Share buttons & author card add-on (detected in the theme or website): a switch for each in the post's Options
+const POST_EXTRA_FIELDS = () => [
+  editorHas('showShare') && { key: 'showShare', label: 'Share buttons under the post', type: 'bool', defaultOn: true },
+  editorHas('showAuthorCard') && { key: 'showAuthorCard', label: 'Author card under the post', type: 'bool', defaultOn: true },
+].filter(Boolean);
+const postFields = () => [...(isBeacon() ? BEACON_POST_FIELDS : ['title', 'date', 'draft', 'slug', 'tags', 'categories', 'description', 'aliases', ...(feature('seo') ? SEO_FIELDS : []),
+  ...(editorHas('tocSidebar') ? ['tocSidebar', 'sidebar'] : [])]), ...POST_EXTRA_FIELDS().map(f => f.key)];
 
 // =====================================================================================
 // SEO panel for posts: keyphrase, SEO title, meta description, Google preview and a live checklist
@@ -1888,6 +1895,7 @@ routes.edit = async params => {
         help: 'The sidebar shows only the table of contents (no other boxes), stays in view while scrolling and highlights the section being read. On phones it is shown above the text.',
         onChange: on => { if (!on) delete fm.tocSidebar; showSideOpts(); } },
     ], fm, fieldCtx), sideOpts, renderFields([
+      ...POST_EXTRA_FIELDS(),
       !feature('seo') && { key: 'description', label: 'Description (search engines, summaries)', type: 'textarea', rows: 3, wide: true },
       { key: 'aliases', label: 'Old URLs that redirect here', type: 'tags', wide: true },
     ].filter(Boolean), fm, fieldCtx)));
@@ -1906,18 +1914,24 @@ routes.edit = async params => {
       { key: 'imageAlt', label: 'Alt text', wide: true },
       { key: 'imageCaption', label: 'Caption', wide: true },
     ], fm, fieldCtx)));
-    // "Table of contents in the sidebar" replaces the two options below it, so those are hidden while it is on
+    // "Table of contents in the sidebar" replaces the two options below it, so those are hidden while it is on.
+    // Site settings → "Table of contents in the sidebar on every post" (params.tocSidebar) turns it on for posts
+    // without their own tocSidebar; then switching it off here writes tocSidebar = false.
+    const tocDefault = (await api('GET', '/api/config').catch(() => ({}))).config?.params?.tocSidebar === true;
+    const tocOn = () => fm.tocSidebar ?? tocDefault;
     const replacedOpts = renderFields([
       { key: 'toc', label: 'Table of contents', type: 'bool' },
       { key: 'sidebar', label: 'Hide sidebar on this post', type: 'bool', falseFlag: true },
     ], fm, fieldCtx);
-    const showReplaced = () => { replacedOpts.style.display = fm.tocSidebar ? 'none' : ''; };
+    const showReplaced = () => { replacedOpts.style.display = tocOn() ? 'none' : ''; };
     showReplaced();
     side.push(card('Options', renderFields([
-      { key: 'tocSidebar', label: 'Table of contents in the sidebar', type: 'bool', wide: true,
-        help: 'The sidebar shows only the table of contents (no other boxes), stays in view while scrolling and highlights the section being read. On phones it is shown above the text.',
-        onChange: on => { if (!on) delete fm.tocSidebar; showReplaced(); } },
+      { key: 'tocSidebar', label: 'Table of contents in the sidebar', type: 'bool', wide: true, defaultOn: tocDefault,
+        help: 'The sidebar shows only the table of contents (no other boxes), stays in view while scrolling and highlights the section being read. On phones it is shown above the text.' +
+          (tocDefault ? ' On for every post in Site settings; switch it off here for just this post.' : ''),
+        onChange: on => { if (!on && !tocDefault) delete fm.tocSidebar; showReplaced(); } },
     ], fm, fieldCtx), replacedOpts, renderFields([
+      ...POST_EXTRA_FIELDS(),
       { key: 'searchExclude', label: 'Hide from site search', type: 'bool' },
       { key: 'author', label: 'Author (if not you)', wide: true },
       { key: 'aliases', label: 'Old URLs that redirect here', type: 'tags', wide: true },
@@ -2318,6 +2332,7 @@ const GENERIC_SETTINGS = () => [
   { key: 'markup.highlight.style', label: 'Code highlighting style', type: 'suggest', options: ['github-dark', 'github', 'monokai', 'dracula', 'nord', 'onedark', 'solarized-dark', 'solarized-light', 'vs', 'xcode'] },
   permalinkGroup(),
   { key: HD.analyticsKey, label: 'Google Analytics ID', placeholder: 'G-XXXXXXXXXX', help: `Stored at <code>${HD.analyticsKey}</code>. Your theme must include Hugo's Google Analytics template for it to load (or set "analyticsIdKey" in hugodesk.json to where your theme reads it). Clear it to turn analytics off.` },
+  { key: HD.tagManagerKey, label: 'Google Tag Manager container ID (optional)', placeholder: 'GTM-XXXXXXX', help: `Stored at <code>${HD.tagManagerKey}</code>. Loaded by the <b>Cookie consent</b> add-on, only after a visitor accepts cookies. If the container also has a Google Analytics tag, clear the Analytics ID above, or every visit is counted twice.` },
   { key: 'enableRobotsTXT', label: 'Generate robots.txt', type: 'bool' },
 ];
 function permalinkGroup() {
@@ -2358,11 +2373,15 @@ const BEACON_SETTINGS = () => [
     { key: 'locale', label: 'Locale', placeholder: 'en-us' },
     { key: 'pagination.pagerSize', label: 'Posts per page', type: 'number' },
     { key: 'params.toc', label: 'Table of contents on every post by default', type: 'bool' },
+    { key: 'params.tocSidebar', label: 'Table of contents in the sidebar on every post', type: 'bool',
+      help: 'Blog posts show only their table of contents in the sidebar (no other boxes, such as the sidebar ad), kept in view while scrolling. A post can switch it off in its Options. Posts without headings keep the normal sidebar.' },
     { key: 'markup.highlight.style', label: 'Code highlighting style', type: 'suggest', options: ['github-dark', 'github', 'monokai', 'dracula', 'nord', 'onedark', 'solarized-dark', 'solarized-light', 'vs', 'xcode'] },
     permalinkGroup(),
     { key: 'params.speaking.slidesRepo', label: 'Default slides link (Speaking page)', type: 'url' },
     { key: 'params.events.logo', label: 'Default event logo', type: 'image', folder: 'images/events' },
     { key: HD.analyticsKey, label: 'Google Analytics ID', placeholder: 'G-XXXXXXXXXX', help: 'Only loads after a visitor accepts cookies. Clear it to turn analytics off.' },
+    { key: HD.tagManagerKey, label: 'Google Tag Manager container ID (optional)', placeholder: 'GTM-XXXXXXX',
+      help: 'Also only loads after a visitor accepts cookies. If the container also has a Google Analytics tag, clear the Analytics ID above, or every visit is counted twice.' },
     { key: 'params.cookieConsent', label: 'Cookie banner', type: 'group', fields: [
       { key: 'title', label: 'Title' }, { key: 'text', label: 'Text', type: 'textarea', rows: 2 },
       { key: 'policyPage', label: 'Policy page', type: 'suggest', options: pageUrlOptions }, { key: 'policyLabel', label: 'Policy link text' },
@@ -3165,7 +3184,7 @@ function consentCard(c, measurementId) {
   if (!c) return false;
   const status = (cls, text) => h('p', { class: cls, html: text });
   const direct = c.direct?.length > 0 && h('div', { class: 'note-warn' },
-    h('p', { style: 'margin:0 0 6px' }, h('b', {}, 'These templates load Google Analytics themselves, so a banner can\'t stop them:')),
+    h('p', { style: 'margin:0 0 6px' }, h('b', {}, 'These templates load Google Analytics or Tag Manager themselves, so a banner can\'t stop them:')),
     h('ul', { style: 'margin:0 0 6px' }, c.direct.map(f => h('li', {}, h('code', {}, f)))),
     h('p', { class: 'small', style: 'margin:0' }, 'Remove the Google Analytics code from them (in a copy in your website\'s own layouts/ folder, not in the theme), so Analytics is only loaded after consent.'));
   let body;
@@ -3666,7 +3685,8 @@ async function analyticsRealtime(body) {
 
 // ---- Settings
 async function analyticsSettings(body) {
-  let { settings, measurementId, consent } = await api('GET', '/api/analytics/settings');
+  let { settings, measurementId, tagManagerId, consent } = await api('GET', '/api/analytics/settings');
+  const gtm = h('input', { value: tagManagerId || '', placeholder: 'GTM-AB12CD3', style: 'max-width:260px' });
   const placeholder = /^G-X+$/i.test(measurementId);
   const mid = h('input', { value: placeholder ? '' : measurementId, placeholder: 'G-AB12CD34EF', style: 'max-width:260px' });
   const prop = h('input', { value: settings.propertyId, placeholder: '412345678', inputmode: 'numeric', style: 'max-width:260px' });
@@ -3694,6 +3714,23 @@ async function analyticsSettings(body) {
         try { ({ measurementId } = await api('PUT', '/api/analytics/measurement', { id: mid.value })); toast(measurementId ? `Measurement ID saved: ${measurementId}` : 'Google Analytics switched off on the website'); routes['analytics-settings'](); }
         catch (err) { fail(err); } finally { e.target.disabled = false; }
       } }, 'Save Measurement ID'))),
+
+    h('div', { class: 'card' },
+      h('h2', {}, 'Google Tag Manager (optional)'),
+      h('p', { class: 'muted' }, 'Tag Manager loads the tags you set up in its container, such as conversion tracking or other analytics tools. ' +
+        'Like Google Analytics, it is only loaded after a visitor clicks Accept in the cookie banner, and its tags get the same consent: analytics yes, advertising cookies no.'),
+      steps([
+        'Go to <a href="https://tagmanager.google.com/" target="_blank">tagmanager.google.com</a> and open your container (or create one for the website).',
+        'Copy the <b>container ID</b> (starts with <code>GTM-</code>, top right) and paste it below.',
+        'If the container has a <b>Google Analytics</b> tag, clear the Measurement ID above, or every visit is counted twice.',
+      ]),
+      h('div', { class: 'fields' }, aField('Container ID', gtm,
+        `Saved in ${cfgCode()} at <code>${HD.tagManagerKey}</code>. Loaded by your cookie banner (the Cookie consent add-on, or Beacon's own) after a visitor accepts. Goes live after you build and commit.`)),
+      h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn primary', onclick: async e => {
+        e.target.disabled = true;
+        try { ({ tagManagerId } = await api('PUT', '/api/analytics/tagmanager', { id: gtm.value })); toast(tagManagerId ? `Container ID saved: ${tagManagerId}` : 'Google Tag Manager switched off on the website'); routes['analytics-settings'](); }
+        catch (err) { fail(err); } finally { e.target.disabled = false; }
+      } }, 'Save container ID'))),
 
     consentCard(consent, measurementId),
 
@@ -4735,9 +4772,11 @@ routes.addons = async () => {
 
   const list = h('div');
   const draw = () => {
-    const groups = [...new Set(ADDONS.list.map(a => a.group))];
+    // Add-ons HugoDesk can't install (install: false) are only listed when the theme or website has them
+    const shown = ADDONS.list.filter(a => a.install !== false || a.state !== 'available');
+    const groups = [...new Set(shown.map(a => a.group))];
     list.replaceChildren(...groups.map(g => h('div', { class: 'card' }, h('h2', {}, g),
-      h('div', { class: 'addon-list' }, ADDONS.list.filter(a => a.group === g).map(a => {
+      h('div', { class: 'addon-list' }, shown.filter(a => a.group === g).map(a => {
         const [label, cls] = ADDON_STATE[a.state] || [a.state, ''];
         const btns = [];
         if (a.state === 'active' && a.update) btns.push(h('button', { class: 'btn small primary', disabled: busy.has(a.id), onclick: () => update(a),
