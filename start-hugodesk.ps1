@@ -207,18 +207,30 @@ if ($Site) {
 }
 
 # ---------------------------------------------------------------- Node.js, Hugo, packages
-$node = Get-Command node -ErrorAction SilentlyContinue
-if (-not $node) {
-  Write-Host 'Node.js was not found. Install version 20 or newer from https://nodejs.org/ and try again.' -ForegroundColor Red
-  Read-Host 'Press Enter to close'
-  exit 1
+# Node.js 20 or newer is the one thing HugoDesk can't run without. Missing or too old: offer to install the LTS
+# version with winget (part of Windows 10 and 11), then pick up the new PATH so this start can go on.
+function Get-NodeMajor {
+  if (-not (Get-Command node -ErrorAction SilentlyContinue)) { return 0 }
+  try { return [int](((node --version) -replace '^v', '') -split '\.')[0] } catch { return 0 }
 }
-$major = [int](((node --version) -replace '^v', '') -split '\.')[0]
-if ($major -lt 20) {
-  Write-Host "HugoDesk needs Node.js 20 or newer; this PC has $(node --version). Update it from https://nodejs.org/." -ForegroundColor Red
-  Read-Host 'Press Enter to close'
-  exit 1
+if ((Get-NodeMajor) -lt 20) {
+  $what = if (Get-Command node -ErrorAction SilentlyContinue) { "HugoDesk needs Node.js 20 or newer; this PC has $(node --version)." } else { 'HugoDesk needs Node.js, and it was not found on this PC.' }
+  Write-Host $what -ForegroundColor Yellow
+  if (Get-Command winget -ErrorAction SilentlyContinue) {
+    $answer = Read-Host 'Install Node.js (LTS) now? Windows may ask for permission. [Y/n]'
+    if ($answer -notmatch '^(n|no)$') {
+      winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements
+      $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+    }
+  }
+  if ((Get-NodeMajor) -lt 20) {
+    Write-Host 'Install Node.js (the LTS version) from https://nodejs.org/, then start HugoDesk again.' -ForegroundColor Red
+    Read-Host 'Press Enter to close'
+    exit 1
+  }
+  Write-Host "Node.js $(node --version) is ready." -ForegroundColor Green
 }
+$node = Get-Command node
 if (-not (Get-Command hugo -ErrorAction SilentlyContinue)) {
   Write-Host '  Hugo was not found: editing works, but the preview, build and add-ons need Hugo on your PATH.' -ForegroundColor Yellow
 }

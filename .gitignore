@@ -19,7 +19,7 @@ hugodesk.log
 
 sites.json
 
-# Built by build-portable.ps1
+# Old build output (no longer made)
 dist/
 
 # Maintenance mode settings (Tools → Maintenance mode)

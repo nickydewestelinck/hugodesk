@@ -1,15 +1,15 @@
 # Releasing a new version of HugoDesk
 
 How versions of HugoDesk are kept and published. Old versions are never copied into folders: every version is a
-**Git tag** (a permanent name on one commit, like `v1.0`) and a **GitHub Release** (a page with the notes and the
-portable download). The code always lives in the same place, on `main`; Git keeps every old version.
+**Git tag** (a permanent name on one commit, like `v1.0`) and a **GitHub Release** (a page with the notes and
+GitHub's own *Source code (zip)* of exactly that version). The code always lives in the same place, on `main`; Git keeps every old version.
 
 | What | Where | Example |
 |---|---|---|
 | The version number | `package.json` → `"version"` | `1.1.0` (shown as 1.1) |
 | What changed | `CHANGELOG.md`, newest version at the top | `## 1.1 (15 January 2027)` |
 | The exact code of a version | a Git tag | `v1.1` |
-| The download for users | a GitHub Release with the portable zip | `HugoDesk-portable-v1.1.zip` |
+| The download for users | the zip of `main` (**Code → Download ZIP**), or a release's *Source code (zip)* | `hugodesk-1.1.zip` |
 
 All commands below are for **PowerShell**, run in the HugoDesk folder (`C:\temp\HugoDesk\hugodesk`). In VS Code:
 **Terminal → New Terminal**.
@@ -39,7 +39,7 @@ HugoDesk uses three numbers: **major.minor.patch**.
 | **Minor** | 1.0 → 1.1 | New features; everything that worked keeps working |
 | **Major** | 1.x → 2.0 | Big changes: settings, files or screens that work differently, something removed |
 
-In `package.json` the number always has three parts (`1.1.0`); HugoDesk and the portable build show `1.1.0` as
+In `package.json` the number always has three parts (`1.1.0`); HugoDesk shows `1.1.0` as
 **1.1**, and `1.0.1` stays **1.0.1**. Tags are written with a `v` and the short form: `v1.0`, `v1.1`, `v1.0.1`.
 
 ---
@@ -79,17 +79,6 @@ gh auth status
 > Prefer the website? Every `gh` step below also has a **"On the GitHub website"** alternative, so the CLI is
 > optional.
 
-### 2.3 Check that the portable build works
-
-The portable build needs Node.js and the packages:
-
-```powershell
-npm install
-.\build-portable.ps1 -NoZip
-```
-
-This should end with `Folder ready: …\dist\HugoDesk-portable-v1.0`. (`dist\` is not stored in Git.)
-
 ---
 
 ## 3. The first release: 1.0
@@ -102,9 +91,9 @@ There are two reasonable choices:
 |---|---|---|
 | **v1.0 is** | the current state (after committing today's work) | the first upload, commit `5323ace` ("Upload versie 1.0") |
 | **Then** | `CHANGELOG.md` stays as it is | today's state becomes **v1.1**; the 1.0 section of `CHANGELOG.md` must be split into 1.0 and 1.1 |
-| **Why** | `package.json` still says 1.0.0 and the changelog describes everything as 1.0; the portable v1.0 was built from it | the version history then shows how HugoDesk grew |
+| **Why** | `package.json` still says 1.0.0 and the changelog describes everything as 1.0 | the version history then shows how HugoDesk grew |
 
-The steps below follow **option A**. For option B, see [3.7](#37-option-b-tag-the-first-upload-as-10).
+The steps below follow **option A**. For option B, see [3.7](#36-option-b-tag-the-first-upload-as-10).
 
 ### 3.2 Commit everything that belongs in 1.0
 
@@ -149,18 +138,7 @@ git tag -l
 git show v1.0 --stat
 ```
 
-### 3.5 Build the portable version
-
-```powershell
-.\build-portable.ps1
-```
-
-Result:
-
-- `dist\HugoDesk-portable-v1.0\`, the folder (test it: start `HugoDesk.exe` in it once);
-- `dist\HugoDesk-portable-v1.0.zip`, the download for the release.
-
-### 3.6 Create the GitHub Release
+### 3.5 Create the GitHub Release
 
 First put the notes of this version in a file. This takes the `## 1.0` section out of `CHANGELOG.md`:
 
@@ -176,7 +154,7 @@ if ($text -match "(?s)\n## $([regex]::Escape($version)) .*?(?=\n## |\z)") {
 **With the GitHub CLI:**
 
 ```powershell
-gh release create v1.0 "dist\HugoDesk-portable-v1.0.zip" `
+gh release create v1.0 `
   --title "HugoDesk 1.0" `
   --notes-file "$env:TEMP\hugodesk-notes.md" `
   --verify-tag
@@ -191,13 +169,12 @@ gh release create v1.0 "dist\HugoDesk-portable-v1.0.zip" `
 2. **Choose a tag**: `v1.0`.
 3. **Release title**: `HugoDesk 1.0`.
 4. **Description**: paste the contents of `hugodesk-notes.md` (or the 1.0 section of `CHANGELOG.md`).
-5. Drag `dist\HugoDesk-portable-v1.0.zip` into **Attach binaries**.
-6. Tick **Set as the latest release** → **Publish release**.
+5. Tick **Set as the latest release** → **Publish release**.
 
-Check: `https://github.com/nickydewestelinck/hugodesk/releases` shows **HugoDesk 1.0** with the zip and GitHub's
+Check: `https://github.com/nickydewestelinck/hugodesk/releases` shows **HugoDesk 1.0** with GitHub's
 own *Source code (zip)* and *Source code (tar.gz)* of exactly that version.
 
-### 3.7 Option B: tag the first upload as 1.0
+### 3.6 Option B: tag the first upload as 1.0
 
 Only if you chose option B in [3.1](#31-decide-which-commit-is-10):
 
@@ -208,24 +185,8 @@ Only if you chose option B in [3.1](#31-decide-which-commit-is-10):
    git push origin v1.0
    ```
 
-2. Build the portable version **of that commit**, in a separate folder, so your work folder is not touched:
-
-   ```powershell
-   git worktree add ..\hugodesk-v1.0 v1.0
-   cd ..\hugodesk-v1.0
-   npm install
-   ```
-
-   That commit has no `build-portable.ps1` yet: the portable version only exists from 1.1, so release 1.0
-   **without** a zip (GitHub's source code zip is still attached). Go back and remove the extra folder:
-
-   ```powershell
-   cd ..\hugodesk
-   git worktree remove ..\hugodesk-v1.0
-   ```
-
-3. Create the 1.0 release without a file: `gh release create v1.0 --title "HugoDesk 1.0" --notes "First release." --verify-tag --latest=false`.
-4. Split `CHANGELOG.md` into `## 1.1` (everything after the first upload) and `## 1.0`, set `package.json` to
+2. Create the 1.0 release: `gh release create v1.0 --title "HugoDesk 1.0" --notes "First release." --verify-tag --latest=false`.
+3. Split `CHANGELOG.md` into `## 1.1` (everything after the first upload) and `## 1.0`, set `package.json` to
    `1.1.0`, and follow [4. Every next release](#4-every-next-release) for 1.1.
 
 ---
@@ -293,22 +254,18 @@ git push
 git push origin v1.1
 ```
 
-### 4.5 Build and release
+### 4.5 Release
+
+Make the notes file as in [3.6](#35-create-the-github-release) with `$version = '1.1'`, then:
 
 ```powershell
-.\build-portable.ps1
-```
-
-Make the notes file as in [3.6](#36-create-the-github-release) with `$version = '1.1'`, then:
-
-```powershell
-gh release create v1.1 "dist\HugoDesk-portable-v1.1.zip" `
+gh release create v1.1 `
   --title "HugoDesk 1.1" `
   --notes-file "$env:TEMP\hugodesk-notes.md" `
   --verify-tag
 ```
 
-The 1.0 release stays on GitHub, with its own zip: nothing is ever overwritten.
+The 1.0 release stays on GitHub, with its own source zip: nothing is ever overwritten.
 
 ---
 
@@ -333,9 +290,8 @@ git tag -a v1.1.1 -m "HugoDesk 1.1.1"
 git push -u origin release/1.x
 git push origin v1.1.1
 
-# 4. Build and release; --latest=false keeps 2.0 marked as the newest release
-.\build-portable.ps1
-gh release create v1.1.1 "dist\HugoDesk-portable-v1.1.1.zip" --title "HugoDesk 1.1.1" `
+# 4. Release; --latest=false keeps 2.0 marked as the newest release
+gh release create v1.1.1 --title "HugoDesk 1.1.1" `
   --notes-file "$env:TEMP\hugodesk-notes.md" --verify-tag --latest=false
 
 # 5. Back to the newest version
@@ -355,7 +311,7 @@ Does `main` need the same fix? Copy that one commit over: `git cherry-pick <comm
 | see what changed between two versions | `git log v1.0..v1.1 --oneline` |
 | see which files changed | `git diff v1.0 v1.1 --stat` |
 | open an old version next to the current one | `git worktree add ..\hugodesk-v1.0 v1.0` (remove it later with `git worktree remove ..\hugodesk-v1.0`) |
-| download an old version | `https://github.com/nickydewestelinck/hugodesk/releases`: every release has its zip |
+| download an old version | `https://github.com/nickydewestelinck/hugodesk/releases`: every release has its *Source code (zip)* |
 
 `git worktree` puts the old version in a separate folder, so your work folder, your settings and `node_modules`
 are untouched. Avoid `git checkout v1.0` in your work folder: that switches all your files to the old version.
@@ -380,14 +336,6 @@ git push origin --delete v1.1
 **Wrong release:** `gh release delete v1.1` (or on GitHub: the release → **Delete**). This removes the release
 page and its files, not the tag. Then fix the problem, and tag and release again.
 
-**Forgot a file in the release:**
-
-```powershell
-gh release upload v1.1 "dist\HugoDesk-portable-v1.1.zip" --clobber
-```
-
-`--clobber` replaces a file with the same name.
-
 **Release notes wrong:** `gh release edit v1.1 --notes-file "$env:TEMP\hugodesk-notes.md"`, or on GitHub: the
 release → **Edit**.
 
@@ -406,9 +354,9 @@ Copy this into the release's issue or a note, and tick it off:
 [ ] package.json: "version" set (x.y.0)
 [ ] Committed and pushed
 [ ] Tag vx.y made and pushed (git push origin vx.y)
-[ ] .\build-portable.ps1 run; HugoDesk.exe from dist\ started once and works,
+[ ] HugoDesk started once with start-hugodesk.ps1 and works,
     and the bottom of its menu shows the new version (HugoDesk vx.y)
 [ ] Notes file made from CHANGELOG.md
-[ ] GitHub Release vx.y with the zip; marked as latest
+[ ] GitHub Release vx.y; marked as latest
 [ ] Release page checked on GitHub
 ```

@@ -166,10 +166,18 @@ Don't need some of these? They can be switched off, so the menu only shows what 
 
 ## Getting started
 
-1. Make sure you have a Hugo website (or create one; the [installation instructions](InstallInstructions.md#prerequisites)
-   explain how in a few steps).
-2. Install and start HugoDesk: see [Install and start HugoDesk](InstallInstructions.md#install-and-start-hugodesk).
-3. Choose your website on the welcome screen, and start writing.
+On Windows, three steps and no commands:
+
+1. **Download** HugoDesk: on this GitHub page, click **Code → Download ZIP**.
+2. **Unpack** the zip (right-click → **Extract All…**), next to your website's folder.
+3. **Start** it: right-click **`start-hugodesk.ps1`** → **Run with PowerShell**.
+
+The first start installs what HugoDesk needs: it offers to install Node.js when it's missing, and its system check
+installs Hugo and Git with one click. Then choose your website on the welcome screen, and start writing.
+
+You need an existing Hugo website; HugoDesk doesn't create one yet. The
+[installation instructions](InstallInstructions.md) have the details, macOS and Linux, and help when something
+doesn't work.
 
 ## License
 

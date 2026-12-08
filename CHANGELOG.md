@@ -28,8 +28,6 @@ window.
 
 - **Its own app window**: on Windows, HugoDesk opens in a window of its own (Microsoft Edge WebView2), with its own
   icon (on a white background) in the taskbar and no browser involved. A normal browser tab is still possible as an option.
-- **Portable version for Windows**: `HugoDesk.exe` in a folder with everything it needs, including Node.js. Nothing
-  to install; the folder can live on a USB stick or in OneDrive, and keeps its settings in `data\`.
 - **System check**: before you choose a website, HugoDesk checks the software it needs (Node.js, Hugo, Git, the
   GitHub CLI…), shows each in green or red, and installs what is missing with one click (winget on Windows, Homebrew
   on macOS).

@@ -1,6 +1,6 @@
 # HugoDesk: installation instructions and reference
 
-A local, browser-based CMS for **any Hugo site**. HugoDesk runs on your own computer, opens in your browser and
+A local, browser-based CMS for **any Hugo site**. HugoDesk runs on your own computer, opens in its own window and
 edits the same files you would edit by hand: the site config, the Markdown files in `content/`, the files in
 `data/` and the images in `static/`. There is no database and no hosting. Your site stays a normal Hugo site
 that you build and publish however you already do.
@@ -27,27 +27,32 @@ pages, link cards, nicer code blocks, maintenance mode) without changing the the
 11. [Optional integrations](#optional-integrations)
 12. [Files HugoDesk creates](#files-hugodesk-creates)
 13. [Security](#security) · [Limitations](#limitations) · [Updating](#updating-hugodesk) · [Troubleshooting](#troubleshooting)
+14. [Appendix: creating a Hugo site](#appendix-creating-a-hugo-site)
 
 ---
 
 ## Quick start
 
-For people who already have Node.js, Hugo and a Hugo site:
+You need a Hugo website and a Windows PC. No terminal, no commands:
 
-```sh
-cd hugodesk
-npm install
-```
+1. **Download HugoDesk.** Open [github.com/nickydewestelinck/hugodesk](https://github.com/nickydewestelinck/hugodesk),
+   click the green **Code** button → **Download ZIP**. (Or use this direct link:
+   [hugodesk-main.zip](https://github.com/nickydewestelinck/hugodesk/archive/refs/heads/main.zip).)
+2. **Unpack it.** Right-click the zip → **Extract All…**. Put the unpacked folder next to your website's folder.
+3. **Start it.** In the unpacked folder (open `hugodesk-main` until you see `start-hugodesk.ps1`), right-click **`start-hugodesk.ps1`** → **Run with PowerShell**.
 
-Then start it:
+The first start takes a minute or two. HugoDesk gets what it needs:
 
-- **Windows:** right-click `start-hugodesk.ps1` → **Run with PowerShell**. The first time, HugoDesk opens with a
-  welcome screen where you choose your website's folder; after that it opens that website straight away.
-- **macOS / Linux:** `HUGO_SITE=/path/to/my-hugo-site ./start-hugodesk.sh`
+- **Node.js** (the engine HugoDesk runs on). If it isn't on your PC, the start script asks *Install Node.js (LTS) now?*.
+  Press Enter, and allow the installation when Windows asks.
+- **Its own parts**: installed by the start script, nothing to do.
+- **Hugo and Git**: HugoDesk opens with a **system check** that shows what is missing, with an **Install** button
+  for each.
 
-Your browser opens HugoDesk. Go to **Tools → Plugins** to see which extra features your theme can get.
+Then choose your website's folder on the welcome screen, and you're ready. From now on, step 3 is all you do to
+start HugoDesk; it opens your website straight away.
 
-Everything else in these instructions explains these steps in detail.
+On macOS or Linux? See [Start it on macOS or Linux](#start-it-on-macos-or-linux).
 
 ---
 
@@ -55,23 +60,21 @@ Everything else in these instructions explains these steps in detail.
 
 ### 1. Software on your computer
 
-| Software | Needed for | How to check |
+You don't have to install these yourself first: HugoDesk offers to install them (on Windows with winget, which is
+part of Windows 10 and 11; on macOS with Homebrew).
+
+| Software | Needed for | Installed by |
 |---|---|---|
-| **Node.js 20 or newer** ([nodejs.org](https://nodejs.org/), the LTS version) | Running HugoDesk | `node --version` shows `v20` or higher |
-| **Hugo**, *extended* edition, **0.146 or newer** ([gohugo.io/installation](https://gohugo.io/installation/)) | The preview, the build button, image optimisation and **add-ons** | `hugo version` shows `v0.146` or higher and `+extended` |
-| **Git** (optional) ([git-scm.com](https://git-scm.com/)) | The Publish screen (commit & push), maintenance mode, social posts | `git --version` |
+| **Node.js 20 or newer** | Running HugoDesk | The start script, on the first start (Windows) |
+| **Hugo**, *extended* edition, **0.146 or newer** | The preview, the build button, image optimisation and **add-ons** | The system check's **Install** button |
+| **Git** (optional) | The Publish screen (commit & push), maintenance mode, social posts | The system check's **Install** button |
 
-**HugoDesk checks this for you.** When it starts without a website, the first screen is a **system check**: every program above (plus the GitHub CLI, Go and, on Windows, the WebView2 Runtime) in green when it is installed or red when it is missing, with an **Install** button that uses winget (Windows) or Homebrew (macOS). Find it again later under **Tools → System check**.
+The **system check** is the first screen when HugoDesk starts without a website: every program above (plus the
+GitHub CLI, Go and, on Windows, the WebView2 Runtime) in green when it is installed or red when it is missing.
+Find it again later under **Tools → System check**.
 
-On Windows, the easiest way to install them is with `winget` in a terminal:
-
-```powershell
-winget install OpenJS.NodeJS.LTS
-winget install Hugo.Hugo.Extended
-winget install Git.Git
-```
-
-Close and reopen the terminal afterwards so the new commands are found. On macOS use `brew install node hugo git`.
+Rather install them yourself? Get them from [nodejs.org](https://nodejs.org/) (the LTS version),
+[gohugo.io/installation](https://gohugo.io/installation/) and [git-scm.com](https://git-scm.com/).
 
 HugoDesk works on Windows, macOS and Linux.
 
@@ -79,49 +82,18 @@ HugoDesk works on Windows, macOS and Linux.
 
 HugoDesk edits an **existing** Hugo site: a folder with a config file (`hugo.toml`, `hugo.yaml`, `hugo.json`,
 or `config.toml` / `.yaml` / `.json`, in the folder itself or in `config/_default/`), a `content/` folder and a
-theme. It does not create a site from scratch.
+theme. It does not create a site from scratch yet.
 
-**Already have a site?** Skip to the checklist below.
+**No site yet?** Someone who set up a Hugo site for you can hand you its folder. Or make one yourself with a few
+Hugo commands: see [Appendix: creating a Hugo site](#appendix-creating-a-hugo-site).
 
-**No site yet?** Create one with a theme in a few commands. This example uses the popular
-[PaperMod](https://github.com/adityatelange/hugo-PaperMod) theme; any theme from
-[themes.gohugo.io](https://themes.gohugo.io/) works the same way.
-
-```sh
-hugo new site my-hugo-site --format toml       # creates the folder with hugo.toml, content/, themes/ …
-cd my-hugo-site
-git init                                       # optional, but needed to publish with Git later
-git submodule add --depth=1 https://github.com/adityatelange/hugo-PaperMod.git themes/PaperMod
-```
-
-No Git? Download the theme as a ZIP from its GitHub page and unpack it into `themes/PaperMod/` instead.
-
-Then open `hugo.toml` and make it look like this (use your own title and address):
-
-```toml
-baseURL = "https://example.org/"     # the address your site will have; can stay like this for now
-languageCode = "en-us"
-title = "My Blog"
-theme = "PaperMod"                   # the folder name in themes/
-
-[params]
-mainSections = ["posts"]             # the folder in content/ that holds your blog posts
-```
-
-Check that the site works:
-
-```sh
-hugo new content posts/hello-world.md          # a first post (a draft)
-hugo server -D                                 # then open http://localhost:1313/
-```
-
-You should see your site with the "Hello World" post. Press **Ctrl+C** to stop the preview.
-
-**Checklist: your site is ready for HugoDesk when**
+**Your site is ready for HugoDesk when**
 
 - [ ] the folder has a config file (`hugo.toml` or similar) with a `theme` that exists in `themes/<name>/`;
-- [ ] `hugo server -D` in that folder shows your site without errors;
 - [ ] you know which folder in `content/` holds your posts (usually `posts/`; set it in `params.mainSections`).
+
+When something is wrong with the site, HugoDesk's preview shows Hugo's error message (**Show preview log** on the
+dashboard).
 
 > Themes loaded as **Hugo Modules** (`module.imports` instead of `theme = "…"`) work for editing, but the
 > Theme screen and the add-on detection need the theme in `themes/`. See [Limitations](#limitations).
@@ -130,9 +102,14 @@ You should see your site with the "Hello World" post. Press **Ctrl+C** to stop t
 
 ## Install and start HugoDesk
 
-### 1. Put the HugoDesk folder somewhere
+### 1. Download and unpack HugoDesk
 
-Choose one of these:
+On [github.com/nickydewestelinck/hugodesk](https://github.com/nickydewestelinck/hugodesk), click **Code** →
+**Download ZIP**, then right-click the zip → **Extract All…**. Windows makes a folder `hugodesk-main` with
+another `hugodesk-main` folder inside: that inner folder is HugoDesk (it holds `start-hugodesk.ps1`). Move it where
+you want it (see below); you may rename it to `hugodesk`.
+
+Where to put it:
 
 - **Next to your site (recommended).** Keeps HugoDesk, its backups and its secrets out of your site's Git repository.
   ```
@@ -140,26 +117,20 @@ Choose one of these:
     hugodesk/        ← this folder
     my-hugo-site/    ← your site
   ```
+  HugoDesk's welcome screen then lists your site by itself.
 - **Inside your site**, as a subfolder such as `my-hugo-site/hugodesk/`. HugoDesk then finds the site by itself
   (the folder above it). Add `hugodesk/` to your site's `.gitignore`.
 
-### 2. Install the packages
+### 2. Start it
 
-Open a terminal in the HugoDesk folder:
+Right-click **`start-hugodesk.ps1`** → **Run with PowerShell**. (Double-clicking a `.ps1` file opens it in Notepad
+instead; that's Windows' default.) A console window opens next to HugoDesk; leave it open. The script:
 
-```sh
-npm install
-```
-
-### 3. Start it
-
-**Windows:** right-click **`start-hugodesk.ps1`** → **Run with PowerShell**, or run `.\start-hugodesk.ps1` in a
-PowerShell terminal in the HugoDesk folder. (Double-clicking a `.ps1` file opens it in Notepad instead; that's
-Windows' default.) The script:
-
-- checks Node.js and Hugo, and installs the packages on the first start;
-- doesn't ask anything: **HugoDesk itself** opens the website you used last time. On the very first start (or when
-  that folder is gone) it shows a **welcome screen**: choose the website folder in File Explorer, open a recent
+- checks **Node.js** and offers to install it when it is missing or older than version 20 (with winget; Windows may
+  ask for permission);
+- installs HugoDesk's packages on the first start;
+- doesn't ask anything else: **HugoDesk itself** opens the website you used last time. On the very first start (or
+  when that folder is gone) it shows a **welcome screen**: choose the website folder in File Explorer, open a recent
   website, or one of the Hugo websites it finds next to the HugoDesk folder;
 - **picks free ports**: when another program already uses port 4321 (or the preview port 1313), it uses the next
   free one and tells you;
@@ -169,7 +140,9 @@ Windows' default.) The script:
   Ctrl+C there also stops everything;
 - if HugoDesk is already running, it only brings up its window.
 
-Choose the site directly when starting, or how HugoDesk opens:
+Windows won't run the script? See [Troubleshooting](#troubleshooting).
+
+Choose the site directly when starting, or how HugoDesk opens (in a PowerShell window in the HugoDesk folder):
 
 ```powershell
 .\start-hugodesk.ps1 -Site "C:\Projects\my-hugo-site"             # this time
@@ -197,34 +170,32 @@ for you.
   the console and opens an **Edge or Chrome window in app mode** instead (its own profile in
   `%LOCALAPPDATA%\HugoDesk\app-window`). Without Edge or Chrome, HugoDesk opens in your default browser.
 
-**macOS / Linux:** run `./start-hugodesk.sh`. Set the site with `hugodesk.json` (below) or per run with
-`HUGO_SITE=/path/to/my-hugo-site ./start-hugodesk.sh`.
+#### Start it on macOS or Linux
 
-**Any system:** `npm start` in the HugoDesk folder, then open <http://localhost:4321/>.
+Install Node.js 20 or newer first ([nodejs.org](https://nodejs.org/), or `brew install node` on macOS). Then
+download and unpack HugoDesk as above, open a terminal in its folder and run:
 
-The terminal shows which site and which config file HugoDesk is editing. Press **Ctrl+C** in the terminal to stop it.
+```sh
+sh start-hugodesk.sh                                   # the welcome screen lets you choose the site
+HUGO_SITE=/path/to/my-hugo-site sh start-hugodesk.sh   # or open this site straight away
+```
 
-### Portable version (Windows): HugoDesk.exe
+It installs the packages on the first start and opens <http://localhost:4321/> in your browser. Press **Ctrl+C**
+in the terminal to stop it.
 
-A folder with **HugoDesk.exe** that runs without installing anything: Node.js and the packages come with it. Handy
-on a PC where you can't install software, on a USB stick or in OneDrive.
+#### For developers: with Git and npm
 
-- **Build it** on a PC with Node.js and the packages (`npm install`): run `.\build-portable.ps1` in the HugoDesk
-  folder. The result is `dist\HugoDesk-portable\` and `dist\HugoDesk-portable-<version>.zip` (about 40 MB). It uses
-  the C# compiler that is part of Windows; nothing else to install.
-- **Use it:** unpack the zip anywhere and double-click **HugoDesk.exe**. It starts HugoDesk with the bundled Node.js
-  on free ports, opens it in its own window (WebView2) and stops it when the window closes. Open a website straight
-  away with `HugoDesk.exe "C:\path\to\my-hugo-site"`.
-- **Settings travel with it:** everything HugoDesk keeps (settings, recent websites, backups, trash, the window's
-  size) is in the folder's `data\`, not in the program files. To update, replace everything except `data\`.
-- **Not included:** Hugo and Git. The first screen (system check) shows whether they are installed and installs
-  them. Without the WebView2 Runtime, HugoDesk opens in the default browser instead.
-- **Something wrong?** `data\hugodesk-server.log` has the server's messages.
+```sh
+git clone https://github.com/nickydewestelinck/hugodesk.git
+cd hugodesk
+npm install
+npm start                                              # then open http://localhost:4321/
+```
 
-The folder holds `HugoDesk.exe`, `app\` (HugoDesk), `runtime\` (node.exe), `webview2\` (the window's SDK files) and
-`data\` (made on the first start).
+The terminal shows which site and which config file HugoDesk is editing. Press **Ctrl+C** to stop it. Update with
+`git pull` and `npm install`.
 
-### 4. Remembering the site without the script
+### 3. Remembering the site without the script
 
 Copy `hugodesk.example.json` to `hugodesk.json` and set `site` to your site's folder, absolute or relative to
 the HugoDesk folder:
@@ -238,7 +209,7 @@ the HugoDesk folder:
 Every other setting is optional; see [Settings file](#settings-file-hugodeskjson). Restart HugoDesk after
 changing it.
 
-### 5. Switching between websites
+### 4. Switching between websites
 
 Click the website name **under the HugoDesk logo** (*Local CMS · My Blog ▾*). The menu shows:
 
@@ -629,17 +600,23 @@ commit them with it.
 
 ## Updating HugoDesk
 
-Replace the program files (`*.js`, `*.mjs`, `public/`, `addons/`, `package*.json`, the start scripts and
-`hugodesk-window.ps1`) with the
-new version and run `npm install` again. Keep your `hugodesk.json`, the `*-settings.json` files and the
-`backups/`, `trash/` and `social-queue/` folders. After an update, open **Add-ons** and click **Check and update
-placement** if you use add-ons; to get newer versions of an add-on's files, deactivate and activate it again
-(your settings and content are kept).
+1. Download and unpack the new version, as in [Download and unpack HugoDesk](#1-download-and-unpack-hugodesk).
+2. Copy your own files from the old HugoDesk folder into the new one: `hugodesk.json`, `sites.json`, the
+   `*-settings.json` files and the `backups/`, `trash/` and `social-queue/` folders (those that exist).
+3. Start the new version with `start-hugodesk.ps1`. It installs its packages again on the first start.
+4. Works? Delete the old folder.
+
+Used `git clone`? Then `git pull` and `npm install` instead; your own files are not in Git.
+
+After an update, open **Add-ons** and click **Check and update placement** if you use add-ons; to get newer
+versions of an add-on's files, deactivate and activate it again (your settings and content are kept).
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
+| Right-click → **Run with PowerShell** shows red text such as *running scripts is disabled* or *is not digitally signed*, or the window closes at once | Your PC (often a work PC) doesn't allow PowerShell scripts downloaded from the internet. Double-click **`start-hugodesk.cmd`** in the same folder instead: it starts the same script. Still blocked? Right-click the downloaded zip → **Properties** → tick **Unblock** → **OK**, unpack it again and start again. |
+| *Install Node.js (LTS) now?* fails, or the start script says Node.js was not found | Install Node.js yourself from [nodejs.org](https://nodejs.org/) (the LTS version), then start HugoDesk again. |
 | HugoDesk opens with the welcome screen instead of my website | It didn't find a website (first start, or the folder moved). Choose it there, or start with `-Site "C:\path\to\site"`, or set `site` in `hugodesk.json`. The folder must contain `hugo.toml`, `hugo.yaml`, `hugo.json` (or `config.*`), directly or in `config/_default/`. |
 | HugoDesk opens in an Edge/Chrome window instead of its WebView2 window | The console says why. Usually the WebView2 Runtime is missing (install it from [Microsoft's WebView2 page](https://developer.microsoft.com/microsoft-edge/webview2/), *Evergreen Bootstrapper*) or the first-start download was blocked (check the internet connection or proxy, then start again). To start the window setup over, delete `%LOCALAPPDATA%\HugoDesk\webview2-sdk`. |
 | *Port 4321 is already in use* | The Windows start script picks the next free port by itself. With `npm start`, set `"port": 4322` in `hugodesk.json`. |
@@ -652,3 +629,40 @@ placement** if you use add-ons; to get newer versions of an add-on's files, deac
 | The sidebar or top bar doesn't appear | Check **Add-ons → How add-ons are placed in your theme** for a message; click **Check and update placement**. Also check that the add-on's settings have content (an empty About box is hidden). |
 | The add-ons look wrong after a theme update | **Add-ons → Check and update placement**. |
 | Changes don't show on the live site | HugoDesk only edits files. Build and publish your site (see [Publishing your site](#publishing-your-site)), including the add-on files. |
+
+## Appendix: creating a Hugo site
+
+Create a site with a theme in a few Hugo commands, in a terminal. They need Hugo: install it first with the
+Install button in HugoDesk's system check, or from [gohugo.io](https://gohugo.io/installation/). This example uses the popular
+[PaperMod](https://github.com/adityatelange/hugo-PaperMod) theme; any theme from
+[themes.gohugo.io](https://themes.gohugo.io/) works the same way.
+
+```sh
+hugo new site my-hugo-site --format toml       # creates the folder with hugo.toml, content/, themes/ …
+cd my-hugo-site
+git init                                       # optional, but needed to publish with Git later
+git submodule add --depth=1 https://github.com/adityatelange/hugo-PaperMod.git themes/PaperMod
+```
+
+No Git? Download the theme as a ZIP from its GitHub page and unpack it into `themes/PaperMod/` instead.
+
+Then open `hugo.toml` and make it look like this (use your own title and address):
+
+```toml
+baseURL = "https://example.org/"     # the address your site will have; can stay like this for now
+languageCode = "en-us"
+title = "My Blog"
+theme = "PaperMod"                   # the folder name in themes/
+
+[params]
+mainSections = ["posts"]             # the folder in content/ that holds your blog posts
+```
+
+Check that the site works:
+
+```sh
+hugo new content posts/hello-world.md          # a first post (a draft)
+hugo server -D                                 # then open http://localhost:1313/
+```
+
+You should see your site with the "Hello World" post. Press **Ctrl+C** to stop the preview.
