@@ -1,0 +1,9 @@
+{{- /*
+  HugoDesk add-on: Links in a new tab. Renders every Markdown link as usual; a link with the title "_blank",
+  [text](https://… "_blank"), opens in a new tab (and gets no tooltip). Set with Open in a new tab in HugoDesk's link dialog.
+*/ -}}
+{{- $blank := eq .Title "_blank" -}}
+<a href="{{ .Destination | safeURL }}"
+  {{- with and (not $blank) .Title }} title="{{ . }}"{{ end }}
+  {{- if $blank }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- /**/ -}}

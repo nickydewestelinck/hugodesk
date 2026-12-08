@@ -1,0 +1,17 @@
+{
+  "id": "new-tab-links",
+  "name": "Links in a new tab",
+  "group": "Content",
+  "order": 18,
+  "description": "Let a link in a post open in a new browser tab. Tick Open in a new tab when you add a link with Link in the post editor.",
+  "details": "Installs a link template (layouts/_markup/render-link.html). A link with the title \"_blank\", [text](https://… \"_blank\"), opens in a new tab (target=\"_blank\" rel=\"noopener noreferrer\"); every other link stays as it is.",
+  "files": ["layouts/_markup/render-link.html"],
+  "editor": ["newTabLinks"],
+  "manage": [
+    {"href": "#/posts", "label": "Posts", "note": "tick Open in a new tab when you add a link"}
+  ],
+  "detect": {
+    "theme": ["layouts/_markup/render-link.html", "layouts/_default/_markup/render-link.html"],
+    "site": ["layouts/_default/_markup/render-link.html"]
+  }
+}

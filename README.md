@@ -50,6 +50,7 @@ Close the HugoDesk window when you're done; HugoDesk stops by itself.
 | **Undo and redo** | Made a mistake? Undo it, including toolbar actions and pasted images (Ctrl+Z / Ctrl+Y). |
 | **Images by paste or drag** | Paste a screenshot or drag a photo straight into your post. It's stored with the post, made lighter automatically, and HugoDesk asks for a description for screen readers and search engines. |
 | **Code blocks** | Pick the language (PowerShell, JSON, Bash, YAML…) from a menu; the preview shows it in editor colours with line numbers. |
+| **Links** | Add a link with its address and text in a small dialog, and choose to open it in a new tab (with the Links in a new tab add-on). |
 | **Link cards** | Paste a link and turn it into a card with the page's image, title and description (with the Link cards add-on). |
 | **Drafts and scheduling** | Keep posts as drafts until they're ready, or set a future date to publish them later. |
 | **SEO help** | A checklist, a Google preview and a social media preview help your posts get found and shared. |
@@ -86,6 +87,7 @@ your theme* and is left alone, a feature your website already has its own versio
 |---|---|
 | **Code blocks** | Code with colours, line numbers, a language label and a Copy button. |
 | **Link cards** | Links shown as attractive cards. |
+| **Links in a new tab** | Tick *Open in a new tab* when you add a link, so visitors keep your page open. |
 | **Images & captions** | Centred images with captions; click to see them larger. |
 | **Sidebar** | About me, your recommended websites (with a page listing all of them) and your latest posts. A long post can show just its table of contents in the sidebar, highlighting where the reader is. |
 | **Top bar** | A slim bar above your site with the date and time, a few links, a message and your social media icons. |

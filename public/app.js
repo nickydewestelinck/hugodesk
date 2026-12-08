@@ -645,6 +645,44 @@ function pickImage({ folder = HD.mediaFolder, bundle = null, title = 'Choose an 
   });
 }
 
+/**
+ * Asks for a link: address, text and (with the Links in a new tab add-on) whether it opens in a new tab.
+ * Resolves to { url, text, newTab }, or null on cancel. selected: the text selected in the editor.
+ */
+function linkDetails(selected = '') {
+  return new Promise(resolve => {
+    const close = v => { backdrop.remove(); window.removeEventListener('keydown', esc); resolve(v); };
+    const esc = e => { if (e.key === 'Escape') close(null); };
+    const field = (label, control, help) => h('div', { class: 'field wide' }, h('label', { for: control.id }, label), control, help && h('div', { class: 'help', html: help }));
+    const looksLikeUrl = /^(https?:\/\/|mailto:|\/)\S+$/i.test(selected.trim());
+    const url = h('input', { id: 'link-url', type: 'url', value: looksLikeUrl ? selected.trim() : 'https://', placeholder: 'https://… or /about/' });
+    const text = h('input', { id: 'link-text', value: looksLikeUrl ? '' : selected, placeholder: 'link text' });
+    const can = editorHas('newTabLinks');
+    const newTab = h('input', { type: 'checkbox', disabled: !can, checked: false });
+    const error = h('div', { class: 'help', style: 'color:var(--danger)' });
+    const form = h('form', { class: 'fields', onsubmit: e => {
+      e.preventDefault();
+      const u = url.value.trim();
+      if (!u || u === 'https://') { error.textContent = 'Please fill in the link address.'; url.focus(); return; }
+      close({ url: u, text: text.value.replace(/\s+/g, ' ').trim(), newTab: can && newTab.checked });
+    } },
+      field('Link address *', url, 'A full address (https://…) or a page on this site (e.g. /about/).'),
+      field('Link text', text, 'The words that are clicked. Leave empty to use the selected text, or "link text".'),
+      h('div', { class: 'field wide' }, h('label', { class: 'switch' }, newTab, 'Open in a new tab'),
+        h('div', { class: 'help', html: can ? 'Visitors keep your page open; handy for links to other websites.'
+          : 'Activate the <a href="#/addons">Links in a new tab</a> add-on under Plugins to use this.' })),
+      error,
+      h('div', { class: 'row field wide', style: 'flex-direction:row;justify-content:flex-end;gap:8px' },
+        h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, 'Cancel'),
+        h('button', { type: 'submit', class: 'btn primary' }, 'Insert link')));
+    const backdrop = h('div', { class: 'modal-backdrop', onclick: e => e.target === backdrop && close(null) },
+      h('div', { class: 'modal img-details' }, h('div', { class: 'topbar' }, h('h1', {}, 'Link')), form));
+    document.body.append(backdrop);
+    window.addEventListener('keydown', esc);
+    url.focus(); url.select();
+  });
+}
+
 /** Asks for the details of an image being inserted into a post. Resolves to the Markdown, or null on cancel. */
 function imageDetails(src, previewSrc) {
   return new Promise(resolve => {
@@ -1565,6 +1603,8 @@ routes.edit = async params => {
         : '`{{< adsense >}}`')
       .replace(/\{\{[<%][\s\S]*?[>%]\}\}/g, m => '`' + m + '`'));
     preview.querySelectorAll('img').forEach(img => { img.src = previewUrl(img.getAttribute('src'), fieldCtx.bundleDir) || img.src; });
+    // Links in a new tab add-on: [text](url "_blank") opens in a new tab, as on the site
+    preview.querySelectorAll('a[title="_blank"]').forEach(a => { a.removeAttribute('title'); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.classList.add('md-newtab'); });
     renderCallouts(preview);
     renderImageFigures(preview);
     highlightPreview(preview);
@@ -1853,7 +1893,16 @@ routes.edit = async params => {
     } },
       h('option', { value: '' }, 'Code block…'),
       ...CODE_LANGS.map(([v, label]) => h('option', { value: v }, label))),
-    tbi('link', 'Link', 'Link', () => { const url = prompt('Link URL:', 'https://'); if (url) wrapSel('[', `](${url})`, 'link text'); }),
+    tbi('link', 'Link', 'Link', async () => {
+      const { selectionStart: s, selectionEnd: e } = textarea;
+      const r = await linkDetails(textarea.value.slice(s, e));
+      if (!r) return textarea.focus();
+      // The add-on's link template opens a link with the title "_blank" in a new tab
+      const dest = r.url.replace(/ /g, '%20') + (r.newTab ? ' "_blank"' : '');
+      textarea.setSelectionRange(s, e);
+      if (r.text) { commitHist(); textarea.setRangeText(`[${r.text.replace(/([[\]])/g, '\\$1')}](${dest})`, s, e, 'end'); textarea.focus(); edited(); }
+      else wrapSel('[', `](${dest})`, 'link text');
+    }),
     editorHas('linkCard') && tbi('linkCard', 'Link card', 'Link card: a link shown as a card with the page\'s image, title and description', addLinkCard),
     editorHas('adsense') && tbi('ad', 'Advertisement', 'Advertisement: place a Google AdSense ad here (the ad unit from Google AdSense → Ads in posts)', () => insert('\n{{< adsense >}}\n')),
 
