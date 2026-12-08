@@ -91,6 +91,7 @@ your theme* and is left alone, a feature your website already has its own versio
 | **Top bar** | A slim bar above your site with the date and time, a few links, a message and your social media icons. |
 | **Speaking page** | Your talks, upcoming and past, with slides and recordings, and buttons to your Sessionize and run.events speaker profiles. |
 | **Events page** | Events you organise, with a Register button for upcoming ones. |
+| **Tools page** | The tools you built, with their number at the top, each in a card with its logo, a short description, a Free or Paid label and buttons to its GitHub repository and README. |
 | **Cookie consent** | A cookie banner that asks visitors before Google Analytics (and optionally Google Tag Manager) is used: both only start after *Accept*, and visitors can change their choice later. |
 | **Google AdSense** | Ads from your AdSense account: a card in the sidebar, ads in posts where you want them, and optionally Auto ads. Creates `ads.txt` for you. |
 | **Maintenance mode** | One switch to show a "we'll be right back" page on your live site, and another to bring it back online. |

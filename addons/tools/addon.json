@@ -1,0 +1,28 @@
+{
+  "id": "tools",
+  "name": "Tools page",
+  "group": "Pages",
+  "order": 85,
+  "description": "A Tools page for the tools or projects you built: a title card with the number of tools, then one card per tool with its logo, title, a short description, a Free or Paid label and buttons to its GitHub repository and README.",
+  "details": "Installs the page layout (layouts/tools.html), creates content/tools.md and the data file data/hugodesk/tools.toml that HugoDesk edits for you.",
+  "files": ["layouts/tools.html", "layouts/_partials/hugodesk/tool-item.html"],
+  "css": "addon.css",
+  "hooks": { "head": true },
+  "content": { "content/tools.md": "+++\ntitle = 'Tools'\nlayout = 'tools'\ndescription = 'Free and open-source tools I built.'\n+++\n" },
+  "data": { "data/hugodesk/tools.toml": "# Tools on the Tools page. Edited in HugoDesk > Tools.\ntools = []\n" },
+  "detect": { "theme": ["layouts/tools.html", "layouts/_default/tools.html"], "site": ["layouts/tools.html", "layouts/_default/tools.html"] },
+  "screen": {
+    "route": "tools", "label": "Tools", "title": "Tools", "type": "data",
+    "file": "hugodesk/tools", "listKey": "tools", "dated": false,
+    "intro": "Tools shown on the Tools page (<code>data/hugodesk/tools.toml</code>), one card each, in the order of this list.",
+    "newItem": { "title": "", "pricing": "free" },
+    "fields": [
+      { "key": "title", "label": "Title", "wide": true },
+      { "key": "description", "label": "Short description", "type": "textarea", "wide": true },
+      { "key": "pricing", "label": "Free or paid", "type": "select", "options": [["", "Not shown"], ["free", "Free"], ["paid", "Paid"]], "help": "Shown as a label on the tool's card, and counted at the top of the page." },
+      { "key": "logo", "label": "Logo", "type": "image", "folder": "images/tools" },
+      { "key": "repo", "label": "GitHub repository", "type": "url", "placeholder": "https://github.com/you/tool" },
+      { "key": "readme", "label": "README", "type": "url", "placeholder": "https://github.com/you/tool#readme", "help": "Leave empty to link to the README on the repository's page." }
+    ]
+  }
+}

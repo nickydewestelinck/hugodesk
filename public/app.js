@@ -506,7 +506,7 @@ const SETTING_NAMES = {
   sidebar: ['Sidebar'], about: ['About me box'], communities: ['Communities box'], coffee: ['"Buy me a coffee" box'],
   recommendations: ['Recommendations box'], latest: ['Latest posts box'],
   topbar: ['Top bar'], header: ['Header'], footer: ['Footer'], social: ['Social links'], socialIcons: ['Social icons'],
-  analytics: ['Analytics'], cookieConsent: ['Cookie consent banner'], speaking: ['Speaking page'], events: ['Events page'],
+  analytics: ['Analytics'], cookieConsent: ['Cookie consent banner'], speaking: ['Speaking page'], events: ['Events page'], tools: ['Tools page'],
   tagColors: ['Tag colours'], palette: ['Colour palette'], hugodesk: ['HugoDesk add-ons'],
   title: ['Title'], name: ['Name'], role: ['Role or job title'], image: ['Image'], photo: ['Photo'], icon: ['Icon'],
   link: ['Link'], links: ['Links'], text: ['Text'], url: ['Link (URL)', 'A page on this site (e.g. /about/) or a full address (https://…).'],
@@ -1256,7 +1256,7 @@ function seoCard(ctx) {
     else { delete fm.noindex; if (fm.sitemap) { delete fm.sitemap.disable; if (!Object.keys(fm.sitemap).length) delete fm.sitemap; } }
     setDirty(); update();
   } });
-  const lastmod = h('input', { type: 'datetime-local', value: toLocalInput(fm.lastmod), oninput: e => { setPath(fm, 'lastmod', fromLocalInput(e.target.value)); update(); } });
+  const lastmod = h('input', { type: 'datetime-local', 'data-fm': 'lastmod', value: toLocalInput(fm.lastmod), oninput: e => { setPath(fm, 'lastmod', fromLocalInput(e.target.value)); update(); } });
   const advanced = h('details', { class: 'seo-advanced' }, h('summary', {}, 'Social image, canonical URL, hide from Google, last updated'),
     renderFields([
       { key: 'ogImage', label: 'Social media image (optional)', type: 'image', wide: true, help: 'Shown when the post is shared on LinkedIn, X, Teams… Leave empty to use the featured image. Cropped to 1200 × 630.' },
@@ -1460,7 +1460,15 @@ routes.edit = async params => {
     const no = changeNo;
     if (onThisPage()) showStatus('Saving…');
     saving = api('PUT', '/api/content/file', { path: ctx.path, frontMatter: fm, body: textarea.value, autosave });
-    try { await saving; }
+    try {
+      const r = await saving;
+      // Publishing set "Last updated" to the post's date (server): keep it, or the next save would put the old one back
+      if (r?.lastmod !== undefined && fm.lastmod !== r.lastmod) {
+        fm.lastmod = r.lastmod;
+        document.querySelectorAll('input[data-fm="lastmod"]').forEach(i => { i.value = toLocalInput(r.lastmod); });
+        if (onThisPage()) toast('Last updated set to the publish date');
+      }
+    }
     catch (e) { autoFailed = autosave; if (onThisPage()) showStatus(autosave ? 'Autosave failed: press Save' : 'Not saved', 'error'); throw e; }
     finally { saving = null; }
     savedNo = Math.max(savedNo, no); autoFailed = false; state.content = null;
@@ -2536,8 +2544,9 @@ function addThemeCard(siteHasGit) {
  * A screen with a list from a data file (talks, events…). settings (optional): { title, intro, fields } with site
  * settings shown in a card above the list (e.g. the speaker profile links). Their keys are full config keys
  * ("params.speaking.sessionize"); only the ones that changed are saved, with minimal edits to the config file.
+ * dated: false for a list without dates (e.g. tools): kept in its own order, with the description under each title.
  */
-function dataView({ name, title, intro, listKey, fields, newItem, settings }) {
+function dataView({ name, title, intro, listKey, fields, newItem, settings, dated = true }) {
   return async () => {
     const file = name + '.toml';
     const { data } = await api('GET', '/api/data?name=' + encodeURIComponent(file));
@@ -2563,10 +2572,11 @@ function dataView({ name, title, intro, listKey, fields, newItem, settings }) {
       renderFields(settings.fields, cfgVals)));
     const today = new Date().toISOString().slice(0, 10);
     body.append(h('div', { class: 'card' }, renderFields([{
-      key: listKey, type: 'list', searchable: true, addTop: true, addLabel: 'Add ' + name.split('/').pop().replace(/s$/, ''),
-      sortBy: (a, b) => String(b.date || '').localeCompare(String(a.date || '')),
+      key: listKey, type: 'list', searchable: true, addTop: dated, addLabel: 'Add ' + name.split('/').pop().replace(/s$/, ''),
+      sortBy: dated ? (a, b) => String(b.date || '').localeCompare(String(a.date || '')) : undefined,
       itemTitle: s => s.title || '(untitled)',
-      itemMeta: s => `${fmtDate(s.date)}${String(s.endDate || s.date) >= today ? ' · upcoming' : ''}`,
+      itemMeta: dated ? s => `${fmtDate(s.date)}${String(s.endDate || s.date) >= today ? ' · upcoming' : ''}`
+        : s => { const d = String(s.description || ''); return d.length > 90 ? d.slice(0, 90) + '…' : d; },
       fields, newItem,
     }], data)));
   };
@@ -2952,6 +2962,19 @@ routes.backup = async () => {
   const field = (label, control, help, wide = true) => h('div', { class: 'field' + (wide ? ' wide' : '') }, h('label', {}, label), control, help && h('div', { class: 'help', html: help }));
 
   const nowCard = h('div'), listCard = h('div'), jobBox = h('div'), settingsCard = h('div');
+  // "Last backup was on …": filled in by drawList from the newest backup, local or in Azure
+  const lastLine = h('p', { class: 'muted' }, 'Last backup: checking…');
+  function drawLast(local, azure) {
+    const all = [...local.map(b => ({ ...b, where: 'local' })), ...azure.map(b => ({ ...b, where: 'azure' }))]
+      .filter(b => b.created && !isNaN(new Date(b.created)));
+    if (!all.length) return lastLine.replaceChildren('No backups yet.');
+    const t = b => new Date(b.created).getTime();
+    const newest = all.reduce((a, b) => t(b) > t(a) ? b : a);
+    // The same backup saved to both places (same name) counts as one
+    const where = new Set(all.filter(b => b.name === newest.name).map(b => b.where));
+    const label = [where.has('local') && 'Local folder', where.has('azure') && 'Azure Storage'].filter(Boolean).join(' and ');
+    lastLine.replaceChildren('Last backup was on ', h('strong', {}, fmtWhen(newest.created)), ' (', label, ').');
+  }
   body.append(nowCard, jobBox, listCard, settingsCard);
 
   // ---- 1. back up now
@@ -2961,6 +2984,7 @@ routes.backup = async () => {
     const what = [settings.include.git && 'Git history', settings.include.public && 'the built public/ folder'].filter(Boolean);
     nowCard.replaceChildren(h('div', { class: 'card' },
       h('h2', {}, 'Back up now'),
+      lastLine,
       h('p', { class: 'muted' }, `Website folder: `, h('code', {}, site), '. ',
         what.length ? `Includes ${what.join(' and ')}.` : 'Without Git history and the built public/ folder (both can be recreated); change this under Settings below.'),
       h('div', { class: 'row' },
@@ -2980,7 +3004,8 @@ routes.backup = async () => {
     listCard.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Backups'), h('p', { class: 'muted' }, 'Loading…')));
     let data;
     try { data = await api('GET', '/api/backup/list' + (azureReady() ? '?azure=1' : '')); }
-    catch (e) { fail(e); return; }
+    catch (e) { fail(e); lastLine.replaceChildren('Last backup: unknown (the list of backups could not be loaded).'); return; }
+    drawLast(data.local || [], data.azure || []);
     const table = (items, where) => !items.length ? h('p', { class: 'muted' }, 'No backups yet.') :
       h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Made on'), h('th', {}, 'Size'), h('th', {}, 'Files'), h('th', {}, 'Contains'), h('th'))),
         h('tbody', {}, items.map(b => h('tr', {},
@@ -4581,7 +4606,8 @@ async function loadAddons() {
     if (s.type === 'custom') routes['addon-' + a.id] = ADDON_CUSTOM[a.id] || routes.addons;
     else if (s.type === 'data') routes['addon-' + a.id] = dataView({ name: s.file, title: s.title || a.name, intro: s.intro || '', listKey: s.listKey, fields: s.fields,
       settings: s.settings === 'speakerProfiles' ? speakerProfileSettings('params.hugodesk.speaking') : s.settings,
-      newItem: () => ({ date: new Date().toISOString().slice(0, 10), ...(s.newItem || {}) }) });
+      dated: s.dated !== false,
+      newItem: () => ({ ...(s.dated !== false && { date: new Date().toISOString().slice(0, 10) }), ...(s.newItem || {}) }) });
     else routes['addon-' + a.id] = configView({ title: s.title || a.name, intro: s.intro || '', fields: s.fields });
   }
   drawAddonNav();

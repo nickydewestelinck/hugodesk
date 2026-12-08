@@ -268,6 +268,24 @@ async function writeStructured(file, obj) {
 // ---------------------------------------------------------------- content files
 let CONTENT = path.join(ROOT, 'content');
 
+/**
+ * "Last updated" (lastmod) when a post goes live: publishing a draft sets lastmod to the post's date, and a published
+ * post never keeps a lastmod older than its date (e.g. after moving the date later). Otherwise the sitemap, the RSS
+ * feed's lastBuildDate and article:modified_time say the new post is older than it is, and feed readers miss it.
+ * before: the front matter as it was in the file (null for a new file); now: as it will be saved.
+ * Returns the new lastmod (the date's own value), or undefined when nothing changes.
+ */
+function lastmodOnPublish(before, now) {
+  if (!now || now.draft || !now.date) return undefined;
+  const t = v => { const d = v instanceof Date ? v : new Date(String(v)); return isNaN(d) ? null : d.getTime(); };
+  const date = t(now.date);
+  if (date === null) return undefined;
+  const published = !!before?.draft; // a draft that goes live now
+  const lm = now.lastmod ? t(now.lastmod) : null;
+  if (published ? lm !== date : lm !== null && lm < date) return now.date;
+  return undefined;
+}
+
 function splitFrontMatter(text) {
   try {
     const r = splitFm(text);
@@ -1189,15 +1207,18 @@ const routes = {
     if (!/\.md$/.test(rel || '')) throw new HttpError(400, 'Only .md files can be saved');
     const file = safeJoin(CONTENT, rel);
     // Keep the file's own front matter format (TOML, YAML or JSON); new files get the site's default
-    let format = await newFrontMatterFormat();
-    if (await exists(file)) { const f = splitFrontMatter(await fsp.readFile(file, 'utf8')).format; if (f !== 'none') format = f; }
-    const text = joinFrontMatter(frontMatter || {}, body, format);
+    let format = await newFrontMatterFormat(), before = null;
+    if (await exists(file)) { const old = splitFrontMatter(await fsp.readFile(file, 'utf8')); before = old.fm; if (old.format !== 'none') format = old.format; }
+    const fm = frontMatter || {};
+    const lastmod = lastmodOnPublish(before, fm);
+    if (lastmod !== undefined) fm.lastmod = lastmod;
+    const text = joinFrontMatter(fm, body, format);
     splitFrontMatter(text); // validate
     // A manual save always makes a backup. Autosaves (every few seconds while typing) make at most one per file per 10 minutes.
     if (!autosave || Date.now() - (autoBackupAt.get(file) || 0) > AUTO_BACKUP_EVERY) { await backup(file); autoBackupAt.set(file, Date.now()); }
     await fsp.mkdir(path.dirname(file), { recursive: true });
     await fsp.writeFile(file, text, 'utf8');
-    return { ok: true };
+    return { ok: true, ...(lastmod !== undefined && { lastmod }) };
   },
   /** Bulk publish / unpublish: { paths: [...], draft: false }. Only the draft line changes; the rest of the file is kept as-is. */
   'POST /api/content/draft': async (req) => {
@@ -1209,8 +1230,11 @@ const routes = {
         if (!/\.md$/.test(rel || '')) throw new Error('Not a Markdown file');
         const file = safeJoin(CONTENT, rel);
         const text = await fsp.readFile(file, 'utf8');
-        const updated = setTopLevelFrontMatter(text, 'draft', !!draft);
-        if (Boolean(splitFrontMatter(updated).fm.draft) !== Boolean(draft)) throw new Error('Could not change the draft setting');
+        let updated = setTopLevelFrontMatter(text, 'draft', !!draft);
+        const { fm: now } = splitFrontMatter(updated);
+        if (Boolean(now.draft) !== Boolean(draft)) throw new Error('Could not change the draft setting');
+        const lastmod = lastmodOnPublish(splitFrontMatter(text).fm, now);
+        if (lastmod !== undefined) updated = setTopLevelFrontMatter(updated, 'lastmod', lastmod instanceof Date ? lastmod.toISOString() : lastmod);
         if (updated !== text) { await backup(file); await fsp.writeFile(file, updated, 'utf8'); }
         results.push({ path: rel, ok: true });
       } catch (e) { results.push({ path: rel, ok: false, error: e.code === 'ENOENT' ? 'File not found' : e.message }); }

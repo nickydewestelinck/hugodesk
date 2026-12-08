@@ -1,0 +1,28 @@
+{{- /*
+  HugoDesk add-on: Tools. The tools from data/hugodesk/tools.toml (HugoDesk > Tools), one card each, in the
+  order of the list. Used by a page with layout = "tools" (content/tools.md).
+  Fields per tool: title, description, pricing ("free" | "paid"), logo, repo, readme
+*/ -}}
+{{ define "main" }}
+{{- $all := hugo.Data.hugodesk.tools.tools | default slice }}
+{{- $free := where $all "pricing" "free" }}{{ $paid := where $all "pricing" "paid" }}
+<article class="hd-page hd-tools">
+  <header class="hd-page-head hd-head-card">
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}<p class="hd-lead">{{ . }}</p>{{ end }}
+    {{- with $all }}
+    <div class="hd-stats">
+      <div><strong>{{ len . }}</strong><span>{{ cond (eq (len .) 1) "tool" "tools" }} available</span></div>
+      {{- with $free }}<div><strong>{{ len . }}</strong><span>free</span></div>{{ end }}
+      {{- with $paid }}<div><strong>{{ len . }}</strong><span>paid</span></div>{{ end }}
+    </div>
+    {{- end }}
+  </header>
+  {{- with .Content }}<div class="hd-page-intro">{{ . }}</div>{{ end }}
+  {{- with $all }}
+  <ul class="hd-items hd-tool-list">{{ range . }}{{ partial "hugodesk/tool-item.html" . }}{{ end }}</ul>
+  {{- else }}
+  <p class="hd-muted">No tools yet. Add them in HugoDesk under Tools.</p>
+  {{- end }}
+</article>
+{{ end }}
