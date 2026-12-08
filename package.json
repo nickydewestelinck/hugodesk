@@ -1,6 +1,6 @@
 {
   "name": "hugodesk",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "private": true,
   "description": "HugoDesk: a local, browser-based CMS for any Hugo site",
   "license": "MIT",

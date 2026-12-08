@@ -19,29 +19,6 @@ under **Help & about → Version**.
   - …
 -->
 
-## 1.0.1 (8 December 2026)
-
-### New
-- **Tools page** add-on: a page with a card per tool (logo, title, short description, *Free* or *Paid*, a GitHub
-  button and a Read me button) and the number of tools at the top. Edit the tools under **Add-ons → Tools page**.
-- **Links in a new tab** add-on: the editor's **Link** button opens a dialog (address, text) with an **Open in a
-  new tab** switch. Such links open in a new tab on your site and in the preview.
-
-### Improved
-- **Simpler installation**: download the zip from GitHub, unpack it and run `start-hugodesk.ps1`. When Node.js is
-  missing, the start script offers to install it. The installation instructions and the Read me are rewritten
-  around these steps; Hugo is listed as a requirement you install yourself.
-- **Backup & restore** shows when the last backup was made, and where (Local or Azure).
-- **Publishing a post** sets *Last updated* (`lastmod`) to the publish date, so the post doesn't look updated
-  before it was published.
-
-### Fixed
-- **System check**: no Install button or install link for Hugo anymore; it is a requirement you install yourself.
-- An install request for a program HugoDesk doesn't install no longer ends in "undefined".
-
-### Removed
-- The portable `HugoDesk.exe` and `build-portable.ps1`: use the zip and `start-hugodesk.ps1` instead.
-
 ## 1.0 (3 December 2026)
 
 The first release of HugoDesk: a local control panel for Hugo websites that runs on your own computer, in its own
@@ -49,11 +26,13 @@ window.
 
 ### Getting started
 
+- **Easy installation**: download the zip from GitHub, unpack it and run `start-hugodesk.ps1`. When Node.js is
+  missing, the start script offers to install it. Hugo is a requirement you install yourself.
 - **Its own app window**: on Windows, HugoDesk opens in a window of its own (Microsoft Edge WebView2), with its own
   icon (on a white background) in the taskbar and no browser involved. A normal browser tab is still possible as an option.
 - **System check**: before you choose a website, HugoDesk checks the software it needs (Node.js, Hugo, Git, the
   GitHub CLI…), shows each in green or red, and installs what is missing with one click (winget on Windows, Homebrew
-  on macOS).
+  on macOS). Hugo is only checked: you install it yourself.
 - **Welcome screen**: pick your website folder, or click one of the Hugo websites HugoDesk finds for you. HugoDesk
   remembers it for next time.
 - **Several websites**: switch between websites from the website name under the logo, open a recent one, or forget
@@ -86,6 +65,8 @@ window.
   it is good, link cards count as links, and a **Refresh** button runs all checks again.
 - **Posts and pages lists** with Published / Drafts / Scheduled / All posts / Pages tabs, search, and publishing,
   unpublishing or deleting several posts at once.
+- **Last updated on publish**: publishing a post sets *Last updated* (`lastmod`) to the publish date, so the post
+  doesn't look updated before it was published.
 - **Safe deleting**: deleted posts, pages and images go to a trash folder.
 - **About** and **Speaking** (Beacon): your profile, experience, expertise and certifications, and your talks.
 - **Speaker profiles**: buttons to your **Sessionize** and **run.events** profiles on the Speaking page, filled in
@@ -110,8 +91,12 @@ window.
 
 - Extra features for any theme, without changing the theme: **Code blocks**, **Link cards**, **Images & captions**,
   **Sidebar**, **Top bar** (date and time, links, a message and social icons), **Speaking page**, **Events page**,
-  **Styled boxes** (tip, note, warning and other coloured boxes in posts), **Cookie consent**, **Google AdSense** and
-  **Maintenance mode**.
+  **Styled boxes** (tip, note, warning and other coloured boxes in posts), **Cookie consent**, **Google AdSense**,
+  **Tools page**, **Links in a new tab** and **Maintenance mode**.
+- **Tools page**: a page with a card per tool (logo, title, short description, *Free* or *Paid*, a GitHub button and
+  a Read me button) and the number of tools at the top. Edit the tools under **Add-ons → Tools page**.
+- **Links in a new tab**: the editor's **Link** button opens a dialog (address, text) with an **Open in a new tab**
+  switch. Such links open in a new tab on your site and in the preview.
 - **Cookie consent**: a banner that asks visitors before Google Analytics is used. Analytics is only loaded after
   *Accept*, *Reject* removes its cookies, and a *Cookie settings* button lets visitors change their choice. It can
   show your site logo on the left. Works
@@ -163,7 +148,8 @@ window.
 ### Tools
 
 - **WordPress import**: posts and pages with images, tags, SEO data and old addresses.
-- **Backup & restore** to a local folder and/or Azure Blob Storage.
+- **Backup & restore** to a local folder and/or Azure Blob Storage, with the date and place (Local or Azure) of the
+  last backup.
 - **Plugins**: activate and deactivate the site add-ons, and **update** them to the version in this HugoDesk with one
   click (files you changed yourself are kept).
 - **Maintenance mode**: a "we'll be right back" page on your live site with one switch, in your website's own
