@@ -27,13 +27,12 @@ pages, link cards, nicer code blocks, maintenance mode) without changing the the
 11. [Optional integrations](#optional-integrations)
 12. [Files HugoDesk creates](#files-hugodesk-creates)
 13. [Security](#security) · [Limitations](#limitations) · [Updating](#updating-hugodesk) · [Troubleshooting](#troubleshooting)
-14. [Appendix: creating a Hugo site](#appendix-creating-a-hugo-site)
 
 ---
 
 ## Quick start
 
-You need a Hugo website and a Windows PC. No terminal, no commands:
+You need a Windows PC, **Hugo** (*extended* edition, 0.146 or newer) and a Hugo website. No terminal, no commands:
 
 1. **Download HugoDesk.** Open [github.com/nickydewestelinck/hugodesk](https://github.com/nickydewestelinck/hugodesk),
    click the green **Code** button → **Download ZIP**. (Or use this direct link:
@@ -46,8 +45,8 @@ The first start takes a minute or two. HugoDesk gets what it needs:
 - **Node.js** (the engine HugoDesk runs on). If it isn't on your PC, the start script asks *Install Node.js (LTS) now?*.
   Press Enter, and allow the installation when Windows asks.
 - **Its own parts**: installed by the start script, nothing to do.
-- **Hugo and Git**: HugoDesk opens with a **system check** that shows what is missing, with an **Install** button
-  for each.
+- **Git** (optional, for publishing): HugoDesk opens with a **system check** that shows what is missing, with an
+  **Install** button.
 
 Then choose your website's folder on the welcome screen, and you're ready. From now on, step 3 is all you do to
 start HugoDesk; it opens your website straight away.
@@ -60,21 +59,23 @@ On macOS or Linux? See [Start it on macOS or Linux](#start-it-on-macos-or-linux)
 
 ### 1. Software on your computer
 
-You don't have to install these yourself first: HugoDesk offers to install them (on Windows with winget, which is
-part of Windows 10 and 11; on macOS with Homebrew).
+**Required: Hugo**, the *extended* edition, **0.146 or newer**, on your computer. HugoDesk uses it for the
+preview, the build button, image optimisation and **add-ons**.
+
+HugoDesk offers to install the rest (on Windows with winget, which is part of Windows 10 and 11; on macOS with
+Homebrew):
 
 | Software | Needed for | Installed by |
 |---|---|---|
 | **Node.js 20 or newer** | Running HugoDesk | The start script, on the first start (Windows) |
-| **Hugo**, *extended* edition, **0.146 or newer** | The preview, the build button, image optimisation and **add-ons** | The system check's **Install** button |
 | **Git** (optional) | The Publish screen (commit & push), maintenance mode, social posts | The system check's **Install** button |
 
-The **system check** is the first screen when HugoDesk starts without a website: every program above (plus the
-GitHub CLI, Go and, on Windows, the WebView2 Runtime) in green when it is installed or red when it is missing.
-Find it again later under **Tools → System check**.
+The **system check** is the first screen when HugoDesk starts without a website: Hugo, Node.js, Git and a few
+optional programs (the GitHub CLI, Go and, on Windows, the WebView2 Runtime) in green when they are found or red
+when they are missing. Find it again later under **Tools → System check**.
 
-Rather install them yourself? Get them from [nodejs.org](https://nodejs.org/) (the LTS version),
-[gohugo.io/installation](https://gohugo.io/installation/) and [git-scm.com](https://git-scm.com/).
+Rather install Node.js and Git yourself? Get them from [nodejs.org](https://nodejs.org/) (the LTS version) and
+[git-scm.com](https://git-scm.com/).
 
 HugoDesk works on Windows, macOS and Linux.
 
@@ -84,8 +85,7 @@ HugoDesk edits an **existing** Hugo site: a folder with a config file (`hugo.tom
 or `config.toml` / `.yaml` / `.json`, in the folder itself or in `config/_default/`), a `content/` folder and a
 theme. It does not create a site from scratch yet.
 
-**No site yet?** Someone who set up a Hugo site for you can hand you its folder. Or make one yourself with a few
-Hugo commands: see [Appendix: creating a Hugo site](#appendix-creating-a-hugo-site).
+**No site yet?** Create one with Hugo first, or ask the person who set up your Hugo site for its folder.
 
 **Your site is ready for HugoDesk when**
 
@@ -326,7 +326,7 @@ and take them away again. They never change the theme itself, so updating the th
 
 ### Step by step: enable an add-on
 
-1. Make sure Hugo **0.146 or newer** is installed (`hugo version`) and your theme is in `themes/`.
+1. Make sure you have Hugo **0.146 or newer** (see [Prerequisites](#prerequisites)) and your theme is in `themes/`.
 2. In HugoDesk, open **Tools → Plugins**. For every add-on you see a status:
 
    | Status | Meaning | What you can do |
@@ -621,48 +621,11 @@ versions of an add-on's files, deactivate and activate it again (your settings a
 | HugoDesk opens in an Edge/Chrome window instead of its WebView2 window | The console says why. Usually the WebView2 Runtime is missing (install it from [Microsoft's WebView2 page](https://developer.microsoft.com/microsoft-edge/webview2/), *Evergreen Bootstrapper*) or the first-start download was blocked (check the internet connection or proxy, then start again). To start the window setup over, delete `%LOCALAPPDATA%\HugoDesk\webview2-sdk`. |
 | *Port 4321 is already in use* | The Windows start script picks the next free port by itself. With `npm start`, set `"port": 4322` in `hugodesk.json`. |
 | My posts show up as Pages | Your posts are in another folder than `params.mainSections` says. Set `postsSection` in `hugodesk.json`. |
-| **Start preview** does nothing | Hugo is not on your `PATH`. Run `hugo version` in a terminal to check. **Show preview log** on the dashboard shows Hugo's output. |
+| **Start preview** does nothing | HugoDesk can't find Hugo: **Tools → System check** shows whether it is found. **Show preview log** on the dashboard shows Hugo's output. |
 | A post shows *Could not read the front matter* | The front matter has a syntax error. Open the file in a text editor and fix it; HugoDesk won't save over a file it cannot read. |
 | A field my theme needs is missing | Add it under **Other front matter → + Add field** (posts) or **Theme settings → + Add setting** (config). |
-| An add-on can't be activated: *Add-ons need Hugo 0.146 or newer* | Update Hugo (`winget upgrade Hugo.Hugo.Extended` or from gohugo.io) and restart HugoDesk. |
+| An add-on can't be activated: *Add-ons need Hugo 0.146 or newer* | Update Hugo to 0.146 or newer and restart HugoDesk. |
 | An add-on says *Built into your theme* (or *Already in your site*) but I want the add-on | HugoDesk never replaces a feature your theme or website already has, so the two can't get in each other's way. Use that version instead: the buttons under the add-on on **Plugins** open the screens where HugoDesk manages it (**Theme settings** for themes HugoDesk has no screen for; **Edit …** for your website's own template). |
 | The sidebar or top bar doesn't appear | Check **Add-ons → How add-ons are placed in your theme** for a message; click **Check and update placement**. Also check that the add-on's settings have content (an empty About box is hidden). |
 | The add-ons look wrong after a theme update | **Add-ons → Check and update placement**. |
 | Changes don't show on the live site | HugoDesk only edits files. Build and publish your site (see [Publishing your site](#publishing-your-site)), including the add-on files. |
-
-## Appendix: creating a Hugo site
-
-Create a site with a theme in a few Hugo commands, in a terminal. They need Hugo: install it first with the
-Install button in HugoDesk's system check, or from [gohugo.io](https://gohugo.io/installation/). This example uses the popular
-[PaperMod](https://github.com/adityatelange/hugo-PaperMod) theme; any theme from
-[themes.gohugo.io](https://themes.gohugo.io/) works the same way.
-
-```sh
-hugo new site my-hugo-site --format toml       # creates the folder with hugo.toml, content/, themes/ …
-cd my-hugo-site
-git init                                       # optional, but needed to publish with Git later
-git submodule add --depth=1 https://github.com/adityatelange/hugo-PaperMod.git themes/PaperMod
-```
-
-No Git? Download the theme as a ZIP from its GitHub page and unpack it into `themes/PaperMod/` instead.
-
-Then open `hugo.toml` and make it look like this (use your own title and address):
-
-```toml
-baseURL = "https://example.org/"     # the address your site will have; can stay like this for now
-languageCode = "en-us"
-title = "My Blog"
-theme = "PaperMod"                   # the folder name in themes/
-
-[params]
-mainSections = ["posts"]             # the folder in content/ that holds your blog posts
-```
-
-Check that the site works:
-
-```sh
-hugo new content posts/hello-world.md          # a first post (a draft)
-hugo server -D                                 # then open http://localhost:1313/
-```
-
-You should see your site with the "Hello World" post. Press **Ctrl+C** to stop the preview.

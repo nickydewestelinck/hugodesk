@@ -173,9 +173,9 @@ On Windows, three steps and no commands:
 3. **Start** it: right-click **`start-hugodesk.ps1`** → **Run with PowerShell**.
 
 The first start installs what HugoDesk needs: it offers to install Node.js when it's missing, and its system check
-installs Hugo and Git with one click. Then choose your website on the welcome screen, and start writing.
+installs Git with one click. Then choose your website on the welcome screen, and start writing.
 
-You need an existing Hugo website; HugoDesk doesn't create one yet. The
+You need **Hugo** (*extended* edition, 0.146 or newer) and an existing Hugo website; HugoDesk doesn't create one yet. The
 [installation instructions](InstallInstructions.md) have the details, macOS and Linux, and help when something
 doesn't work.
 
