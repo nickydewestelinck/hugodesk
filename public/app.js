@@ -5318,7 +5318,8 @@ function systemCheckCard({ onContinue } = {}) {
       h('td', { style: 'text-align:right;white-space:nowrap' },
         i.ok ? h('span', { class: 'prereq-ok' }, '✓ Installed')
           : i.canInstall ? h('button', { class: 'btn small primary', disabled: busy, title: i.command, onclick: () => install(i, jobLog) }, busy && st.job.id === i.id ? 'Installing…' : 'Install')
-          : h('a', { class: 'btn small', href: i.url, target: '_blank', title: i.command || 'Download page' }, 'How to install ↗'))));
+          : i.url ? h('a', { class: 'btn small', href: i.url, target: '_blank', title: i.command || 'Download page' }, 'How to install ↗')
+          : null)));
     card.replaceChildren(...[ // (filtered: replaceChildren() would print a false as text)
       h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, h('h2', { style: 'margin:0' }, 'Software on this PC'),
         h('button', { class: 'btn small ghost', onclick: draw }, '↻ Check again')),

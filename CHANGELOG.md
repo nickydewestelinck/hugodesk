@@ -19,6 +19,29 @@ under **Help & about → Version**.
   - …
 -->
 
+## 1.0.1 (8 December 2026)
+
+### New
+- **Tools page** add-on: a page with a card per tool (logo, title, short description, *Free* or *Paid*, a GitHub
+  button and a Read me button) and the number of tools at the top. Edit the tools under **Add-ons → Tools page**.
+- **Links in a new tab** add-on: the editor's **Link** button opens a dialog (address, text) with an **Open in a
+  new tab** switch. Such links open in a new tab on your site and in the preview.
+
+### Improved
+- **Simpler installation**: download the zip from GitHub, unpack it and run `start-hugodesk.ps1`. When Node.js is
+  missing, the start script offers to install it. The installation instructions and the Read me are rewritten
+  around these steps; Hugo is listed as a requirement you install yourself.
+- **Backup & restore** shows when the last backup was made, and where (Local or Azure).
+- **Publishing a post** sets *Last updated* (`lastmod`) to the publish date, so the post doesn't look updated
+  before it was published.
+
+### Fixed
+- **System check**: no Install button or install link for Hugo anymore; it is a requirement you install yourself.
+- An install request for a program HugoDesk doesn't install no longer ends in "undefined".
+
+### Removed
+- The portable `HugoDesk.exe` and `build-portable.ps1`: use the zip and `start-hugodesk.ps1` instead.
+
 ## 1.0 (3 December 2026)
 
 The first release of HugoDesk: a local control panel for Hugo websites that runs on your own computer, in its own
