@@ -10,8 +10,9 @@ const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const ITEMS = [
   { id: 'node', name: 'Node.js', need: 'required', usedFor: 'Runs HugoDesk itself.', min: '20',
     winget: 'OpenJS.NodeJS.LTS', brew: 'node', url: 'https://nodejs.org/' },
+  // Hugo is a requirement you install yourself: no winget/brew id, so there is no Install button, only the link
   { id: 'hugo', name: 'Hugo', need: 'required', usedFor: 'The live preview, building the site and add-ons.', min: '0.146',
-    winget: 'Hugo.Hugo.Extended', brew: 'hugo', url: 'https://gohugo.io/installation/' },
+    url: 'https://gohugo.io/installation/' },
   { id: 'git', name: 'Git', need: 'recommended', usedFor: 'Publish (commit and push), commit history, maintenance mode, themes as submodules.',
     winget: 'Git.Git', brew: 'git', url: 'https://git-scm.com/' },
   { id: 'gh', name: 'GitHub CLI', need: 'optional', usedFor: 'Social posts (sending the keys to GitHub).',
