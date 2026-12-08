@@ -328,6 +328,42 @@ async function listContent() {
   return items.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.title.localeCompare(b.title));
 }
 
+// ---- Post view counts (sites with the view counter: layouts/_partials/view-count.html and/or data/viewcounts.json)
+let viewsCache = { root: null, at: 0, live: new Map() }; // live counts per post slug, kept for a minute
+async function postViews(urls) {
+  const partial = ['layouts/_partials/view-count.html', 'layouts/partials/view-count.html'];
+  const hasPartial = (await Promise.all(partial.map(p => exists(path.join(ROOT, p))))).some(Boolean);
+  let base = null;
+  try { base = JSON.parse(await fsp.readFile(path.join(DATA_DIR, 'viewcounts.json'), 'utf8')).posts || {}; } catch { /* no starting numbers */ }
+  if (!hasPartial && !base) return { available: false, live: false, views: {} };
+
+  // Same key as the site: the last part of the post's address, lowercase
+  const slugOf = u => path.posix.basename(u).toLowerCase();
+  let origin = null;
+  try { const cfg = await readConfig(); origin = new URL(cfg.baseURL || cfg.baseurl).origin; } catch { /* no live site address */ }
+
+  if (viewsCache.root !== ROOT || Date.now() - viewsCache.at > 60000) viewsCache = { root: ROOT, at: Date.now(), live: new Map() };
+  let live = false;
+  if (hasPartial && origin && !/localhost|127\.0\.0\.1|example\.(org|com)/i.test(origin)) {
+    const todo = [...new Set(urls)].filter(u => !viewsCache.live.has(slugOf(u)));
+    const one = async u => {
+      try {
+        const r = await fetch(`${origin}/api/views?path=${encodeURIComponent(u)}`, { headers: { 'User-Agent': SITE_UA, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+        const d = r.ok ? await r.json() : null;
+        viewsCache.live.set(slugOf(u), typeof d?.views === 'number' ? d.views : null);
+      } catch { viewsCache.live.set(slugOf(u), null); }
+    };
+    for (let i = 0; i < todo.length; i += 8) await Promise.all(todo.slice(i, i + 8).map(one)); // 8 at a time
+    live = urls.some(u => viewsCache.live.get(slugOf(u)) != null);
+  }
+  const views = {};
+  for (const u of urls) {
+    const b = Number(base?.[slugOf(u)]) || 0, l = viewsCache.live.get(slugOf(u));
+    views[u] = l == null && !b ? null : b + (l || 0);
+  }
+  return { available: true, live, views };
+}
+
 /** URL the post/page will have on the site (used for "View" links), following [permalinks] in the site config. */
 function siteUrl(item, permalinks = {}) {
   // [permalinks.page] posts = '…' (Hugo 0.120+) or the older [permalinks] posts = '…'
@@ -1192,6 +1228,13 @@ const routes = {
     let permalinks = {};
     try { permalinks = (await readConfig()).permalinks || {}; } catch { /* fall back to defaults */ }
     return { items: items.map(i => ({ ...i, url: siteUrl(i, permalinks) })) };
+  },
+  // View counts per post, the same number as the eye on the live post: the starting number in data/viewcounts.json
+  // plus the live count from the site's /api/views (a GET only reads, it never adds a view).
+  // body { urls: ['/2026/12/08/my-post/', …] } -> { available, live, views: { url: total | null } }
+  'POST /api/content/views': async req => {
+    const { urls = [] } = await readJson(req);
+    return postViews(Array.isArray(urls) ? urls.filter(u => typeof u === 'string' && u.startsWith('/')).slice(0, 2000) : []);
   },
   'GET /api/content/file': async (req, url) => {
     const rel = url.searchParams.get('path');

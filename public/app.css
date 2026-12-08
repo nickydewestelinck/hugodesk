@@ -395,6 +395,14 @@ tr.selected td { background: var(--accent-soft); }
 .chart-table table { margin-top: 8px; }
 .chart-table td { padding: 4px 10px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Posts list: views column, eye icon like on the live post */
+/* Sortable column headers: the whole label is the button */
+.th-sort { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; }
+.th-sort:hover, .th-sort.active { color: var(--text, inherit); text-decoration: underline; text-underline-offset: 3px; }
+.th-sort:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; border-radius: 3px; }
+.th-sort-arrow { font-size: 10px; opacity: .45; }
+.th-sort.active .th-sort-arrow { opacity: 1; }
+td.post-views .post-views-icon { display: inline-flex; vertical-align: -2px; margin-right: 5px; color: var(--muted); }
 table.rank { table-layout: fixed; }
 table.rank th.num, table.rank td.num { width: 90px; }
 table.rank td { padding: 6px 10px; }

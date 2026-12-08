@@ -1053,9 +1053,56 @@ function contentListView(kind) {
     const tbody = h('tbody');
     const isPost = kind === 'post';
     const noun = n => isPost ? `post${n === 1 ? '' : 's'}` : `page${n === 1 ? '' : 's'}`;
-    const visible = () => all.filter(p =>
+    // ---- view counts (sites with the view counter): same number as the eye on the live post. Loaded after the
+    // list is shown, for published posts only; the column is in the Published and All posts tabs.
+    let views = null; // null: not loaded (yet) or no view counter on this site
+    const showViews = () => isPost && views && (status === 'live' || status === 'all');
+    const EYE = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    const viewsCell = p => {
+      const n = postStatus(p) === 'live' ? views.views[p.url] : undefined;
+      if (n == null) return h('td', { class: 'num muted' }, postStatus(p) === 'live' ? '–' : '');
+      return h('td', { class: 'num post-views', title: `Viewed ${n.toLocaleString('en-US')} ${n === 1 ? 'time' : 'times'}` },
+        h('span', { class: 'post-views-icon', html: EYE }), n.toLocaleString('en-US'));
+    };
+    if (isPost) {
+      const urls = all.filter(p => postStatus(p) === 'live' && p.url).map(p => p.url);
+      if (urls.length) api('POST', '/api/content/views', { urls }).then(r => {
+        // Only with a working connection to the site's view counter; otherwise there is no Views column
+        if (!r.available || !r.live) return;
+        views = r;
+        if (body.isConnected) draw();
+      }).catch(() => { /* no view counts: the column stays away */ });
+    }
+    // ---- sorting: click Title, Date or Views; again to reverse. Default: the list's own order (newest first).
+    // Kept while the CMS is open. Posts without a number sort last either way.
+    let sort = state.contentSort?.[kind] || null; // { key: 'title' | 'date' | 'views', dir: 1 | -1 }
+    const sortValue = (p, key) => key === 'title' ? p.title.toLowerCase()
+      : key === 'date' ? (p.date ? new Date(p.date).getTime() : null)
+      : (views && postStatus(p) === 'live' ? views.views[p.url] ?? null : null);
+    const sorted = list => {
+      if (!sort || (sort.key === 'views' && !showViews())) return list;
+      const { key, dir } = sort;
+      return list.map((p, i) => ({ p, i, v: sortValue(p, key) })).sort((a, b) =>
+        a.v == null || b.v == null ? (a.v == null) - (b.v == null) || a.i - b.i
+          : (typeof a.v === 'string' ? a.v.localeCompare(b.v) : a.v - b.v) * dir || a.i - b.i).map(x => x.p);
+    };
+    const setSort = key => {
+      // First click: Views and Date high to low, Title A to Z
+      const first = key === 'title' ? 1 : -1;
+      sort = sort?.key === key ? { key, dir: -sort.dir } : { key, dir: first };
+      (state.contentSort ||= {})[kind] = sort;
+      draw();
+      headRow.querySelector(`[data-sort="${key}"]`)?.focus();
+    };
+    const sortTh = (key, label, attrs = {}) => {
+      const on = sort?.key === key && (key !== 'views' || showViews());
+      return h('th', { ...attrs, 'aria-sort': on ? (sort.dir > 0 ? 'ascending' : 'descending') : null },
+        h('button', { type: 'button', class: 'th-sort' + (on ? ' active' : ''), 'data-sort': key, onclick: () => setSort(key) },
+          label, h('span', { class: 'th-sort-arrow', 'aria-hidden': 'true' }, on ? (sort.dir > 0 ? '▲' : '▼') : '↕')));
+    };
+    const visible = () => sorted(all.filter(p =>
       (!isPost || status === 'all' || postStatus(p) === status) &&
-      (!q || (p.title + ' ' + p.tags.join(' ') + ' ' + p.path).toLowerCase().includes(q)));
+      (!q || (p.title + ' ' + p.tags.join(' ') + ' ' + p.path).toLowerCase().includes(q))));
 
     // ---- selection + bulk actions (publish / unpublish for posts, delete for both)
     const selected = new Set();
@@ -1172,20 +1219,25 @@ function contentListView(kind) {
         h('input', { type: 'search', placeholder: 'Search…', oninput: e => { q = e.target.value.toLowerCase(); draw(); } }),
         deleteBtn),
       bulkBar,
-      h('table', {}, h('thead', {}, h('tr', {}, h('th', { class: 'check-cell' }, selectAll), h('th', {}, 'Title'), isPost && [h('th', {}, 'Status'), h('th', {}, 'Date')], h('th', {}, isPost ? 'Tags' : 'Layout'), h('th'))), tbody)));
+      h('table', {}, h('thead', {}, headRow), tbody)));
     draw();
   };
 }
 routes.posts = contentListView('post');
 routes.pages = contentListView('page');
 
+      showViews() && viewsCell(p),
 async function deleteContent(p, after) {
   if (!confirm(`Delete "${p.title}"?\n\nIt is moved to the trash folder in the HugoDesk folder, so you can still get it back.`)) return;
   try { const r = await api('POST', '/api/content/delete', { path: p.path }); state.content = null; toast('Moved to ' + r.movedTo); after?.(); }
   catch (e) { fail(e); }
 }
+      headRow.replaceChildren(...[h('th', { class: 'check-cell' }, selectAll), sortTh('title', 'Title'), isPost && [h('th', {}, 'Status'), sortTh('date', 'Date')],
+        showViews() && sortTh('views', 'Views', { class: 'num', title: 'Views on the live site: the same number as the eye on the post (starting number plus the live counter)' }),
+        h('th', {}, isPost ? 'Tags' : 'Layout'), h('th')].flat().filter(Boolean));
 
 // ---------- Post / page editor
+    const headRow = h('tr');
 const SEO_FIELDS = ['description', 'keyphrase', 'seoTitle', 'ogImage', 'canonical', 'noindex', 'sitemap', 'lastmod'];
 // beacon preset: the fields its theme reads. Generic: only Hugo's own fields get a special editor; the rest shows under "Other front matter".
 const BEACON_POST_FIELDS = ['title', 'date', 'draft', 'slug', 'tags', 'description', 'image', 'imageAlt', 'imageCaption', 'toc', 'tocSidebar', 'author', 'sidebar', 'searchExclude', 'aliases', ...SEO_FIELDS];
