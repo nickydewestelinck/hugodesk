@@ -81,8 +81,10 @@ export class GitHub {
     if (!cli.installed) throw Object.assign(new Error('Install the GitHub CLI first (General → System check).'), { status: 400 });
     const command = 'gh auth login --hostname github.com --web --git-protocol https';
     if (process.platform !== 'win32') return { opened: false, command };
-    spawn('cmd.exe', ['/c', 'start', '"Sign in to GitHub"', 'cmd', '/k', `${command} && echo. && echo Signed in: you can close this window and go back to HugoDesk.`],
-      { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+    // One command line, passed to cmd as written: Node would otherwise escape the quotes around the window title as \"…\",
+    // which cmd doesn't understand, so start took "in" (from "Sign in…") as the program to run.
+    const line = `/d /c start "Sign in to GitHub" cmd /k "${command} && echo. && echo Signed in: you can close this window and go back to HugoDesk."`;
+    spawn('cmd.exe', [line], { detached: true, stdio: 'ignore', windowsHide: false, windowsVerbatimArguments: true }).unref();
     return { opened: true, command };
   }
 }
