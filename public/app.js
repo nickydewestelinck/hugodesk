@@ -214,8 +214,13 @@ function renderField(f, obj, ctx) {
       return wrap(h('input', { id, type: 'number', placeholder: f.placeholder, value: val ?? '', oninput: e => set(e.target.value === '' ? '' : Number(e.target.value)) }));
     case 'date':
       return wrap(h('input', { id, type: 'date', value: val ? String(val).slice(0, 10) : '', oninput: e => set(e.target.value) }));
-    case 'datetime':
-      return wrap(h('input', { id, type: 'datetime-local', value: toLocalInput(val), oninput: e => set(fromLocalInput(e.target.value)) }));
+    case 'datetime': {
+      const input = h('input', { id, type: 'datetime-local', value: toLocalInput(val), oninput: e => set(fromLocalInput(e.target.value)) });
+      if (!f.today) return wrap(input);
+      // Today: the current date and time, e.g. for a draft you finish weeks after you started it
+      const today = () => { input.value = toLocalInput(new Date().toISOString()); set(fromLocalInput(input.value)); input.dispatchEvent(new Event('change', { bubbles: true })); };
+      return wrap(h('div', { class: 'inline' }, input, h('button', { type: 'button', class: 'btn small', title: 'Set to the current date and time', onclick: today }, 'Today')));
+    }
     case 'select': {
       // options(obj) may depend on the item being edited; onChange(value, obj) runs after the value is stored
       const opts = (typeof f.options === 'function' ? f.options(obj) : f.options).map(o => Array.isArray(o) ? o : [o, o || '(none)']);
@@ -562,11 +567,11 @@ function inferField(key, v, parent = '', path = key) {
 // =====================================================================================
 // Media picker (modal)
 // =====================================================================================
-async function uploadFiles(files, { folder = HD.mediaFolder, bundlePath } = {}) {
+async function uploadFiles(files, { folder = HD.mediaFolder, bundlePath, optimize } = {}) {
   const results = [];
   for (const file of files) {
     const q = bundlePath
-      ? `dest=content&path=${encodeURIComponent(bundlePath)}&name=${encodeURIComponent(file.name)}&optimize=${imagePrefs.webp ? 'webp' : 'basic'}`
+      ? `dest=content&path=${encodeURIComponent(bundlePath)}&name=${encodeURIComponent(file.name)}&optimize=${optimize || (imagePrefs.webp ? 'webp' : 'basic')}`
       : `dest=static&dir=${encodeURIComponent(folder)}&name=${encodeURIComponent(file.name)}`;
     results.push(await api('POST', '/api/media/upload?' + q, file, { raw: true }));
   }
@@ -684,7 +689,26 @@ function linkDetails(selected = '') {
 }
 
 /** Asks for the details of an image being inserted into a post. Resolves to the Markdown, or null on cancel. */
-function imageDetails(src, previewSrc) {
+/** Frames the Images & captions add-on can draw around an image: {frame="…"} on the line under it. */
+const IMAGE_FRAMES = [['', 'None'], ['phone', 'Phone'], ['tablet', 'Tablet'], ['browser', 'Browser window'], ['border', 'Border and shadow']];
+
+/** Markdown for an image: ![alt](src "title") and an optional {caption="…" frame="…"} line under it. */
+function imageMarkdown(src, { alt, title, caption, frame }) {
+  const one = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const attr = s => one(s).replace(/"/g, "'");
+  let md = `![${one(alt).replace(/([[\]])/g, '\\$1')}](${src}${one(title) ? ` "${attr(title)}"` : ''})`;
+  // No description: the site doesn't show image descriptions, so the CMS no longer asks for one
+  const attrs = [one(caption) && `caption="${attr(caption)}"`, IMAGE_FRAMES.some(([v]) => v && v === frame) && `frame="${frame}"`].filter(Boolean);
+  if (attrs.length) md += `\n{${attrs.join(' ')}}`;
+  return md;
+}
+
+/**
+ * The Image details dialog. Resolves to the Markdown to insert, or null (Cancel).
+ * askName (pasted and dropped images, not saved yet): also asks for the file name, and resolves to
+ * { name, alt, title, caption, frame } so the image can be saved under that name first.
+ */
+function imageDetails(src, previewSrc, { askName = false, ext = 'webp', suggest = '' } = {}) {
   return new Promise(resolve => {
     const close = v => { backdrop.remove(); window.removeEventListener('keydown', esc); resolve(v); };
     const esc = e => { if (e.key === 'Escape') close(null); };
@@ -693,31 +717,42 @@ function imageDetails(src, previewSrc) {
     const alt = h('input', { id: 'img-alt', placeholder: 'e.g. The Devices page in the Intune admin center' });
     const title = h('input', { id: 'img-title', placeholder: 'e.g. Device overview' });
     const caption = h('input', { id: 'img-caption', placeholder: 'e.g. Figure 1: All enrolled devices' });
+    const frame = h('select', { id: 'img-frame' }, ...IMAGE_FRAMES.map(([v, label]) => h('option', { value: v }, label)));
+    const frameHelp = h('span', {}, 'Optional. Draws a device or window around the image on the site.');
     const error = h('div', { class: 'help', style: 'color:var(--danger)' });
+    // File name: follows the title until you type your own
+    let nameTouched = !!suggest;
+    const name = askName && h('input', { id: 'img-name', value: suggest, placeholder: 'e.g. intune-device-overview', spellcheck: false,
+      oninput: () => { nameTouched = !!name.value; } });
+    if (askName) title.addEventListener('input', () => { if (!nameTouched) name.value = slugifyText(title.value); });
 
     const one = s => s.replace(/\s+/g, ' ').trim();
-    const attr = s => one(s).replace(/"/g, "'");
     const insert = () => {
+      const stem = askName && slugifyText(name.value);
+      if (askName && !stem) { error.textContent = 'Please give the image a file name.'; name.focus(); return; }
       if (!one(alt.value)) { error.textContent = 'Please describe the image in the Alternative text field.'; alt.focus(); return; }
-      let md = `![${one(alt.value).replace(/([[\]])/g, '\\$1')}](${src}${one(title.value) ? ` "${attr(title.value)}"` : ''})`;
-      // No description: the site doesn't show image descriptions, so the CMS no longer asks for one
-      if (one(caption.value)) md += `\n{caption="${attr(caption.value)}"}`;
-      close(md);
+      const v = { alt: alt.value, title: title.value, caption: caption.value, frame: frame.value };
+      close(askName ? { name: stem, ...v } : imageMarkdown(src, v));
     };
     const form = h('form', { class: 'fields', onsubmit: e => { e.preventDefault(); insert(); } },
-      previewSrc && h('div', { class: 'field wide' }, h('img', { src: previewSrc, alt: '', class: 'img-details-preview' }), h('div', { class: 'help mono' }, src)),
+      previewSrc && h('div', { class: 'field wide' }, h('img', { src: previewSrc, alt: '', class: 'img-details-preview',
+        // A tall screenshot is probably from a phone: say so next to Frame
+        onload: e => { const i = e.target; if (i.naturalHeight > i.naturalWidth * 1.6) frameHelp.textContent = 'This looks like a phone screenshot: try Phone.'; } }),
+        !askName && h('div', { class: 'help mono' }, src)),
+      askName && field('File name *', name, `Saved in the post's folder as <code>name.${ext}</code>. Lowercase letters, numbers and dashes; filled in from the title until you change it.`),
       field('Title', title, 'Optional. Shown as a tooltip and as the heading when the image is enlarged.', false),
       field('Caption (optional)', caption, 'Shown in small text under the image.', false),
+      h('div', { class: 'field' }, h('label', { for: 'img-frame' }, 'Frame'), frame, h('div', { class: 'help' }, frameHelp)),
       field('Alternative text *', alt, 'Required. Describes the image for screen readers and search engines, and is shown if the image can\'t load.'),
       error,
       h('div', { class: 'row field wide', style: 'flex-direction:row;justify-content:flex-end;gap:8px' },
         h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, 'Cancel'),
-        h('button', { type: 'submit', class: 'btn primary' }, 'Insert image')));
+        h('button', { type: 'submit', class: 'btn primary' }, askName ? 'Save and insert' : 'Insert image')));
     const backdrop = h('div', { class: 'modal-backdrop', onclick: e => e.target === backdrop && close(null) },
       h('div', { class: 'modal img-details' }, h('div', { class: 'topbar' }, h('h1', {}, 'Image details')), form));
     document.body.append(backdrop);
     window.addEventListener('keydown', esc);
-    alt.focus();
+    (askName ? name : alt).focus();
   });
 }
 
@@ -835,7 +870,7 @@ function linkCardPreview(attrText) {
     `<span class="md-link-card-site">${esc(a.site || host)}</span></span></a></div>\n\n`;
 }
 
-/** Preview: turn an image followed by {caption="…"} into a figure, like the site does. A description="…" in older posts is ignored, as on the site. */
+/** Preview: turn an image followed by {caption="…" frame="…"} into a figure, like the site does. A description="…" in older posts is ignored, as on the site. */
 function renderImageFigures(root) {
   root.querySelectorAll('p').forEach(p => {
     const img = p.firstElementChild;
@@ -844,7 +879,10 @@ function renderImageFigures(root) {
     const m = rest.match(/^\s*\{([^}]*)\}\s*$/);
     if (!m) return;
     const attrs = Object.fromEntries([...m[1].matchAll(/(\w+)="([^"]*)"/g)].map(([, k, v]) => [k, v]));
-    const fig = h('figure', { class: 'md-figure' }, img, attrs.caption && h('figcaption', {}, attrs.caption));
+    const frame = IMAGE_FRAMES.some(([v]) => v && v === attrs.frame) ? attrs.frame : '';
+    const body = frame ? h('div', { class: `hd-frame hd-frame-${frame}` },
+      frame === 'browser' && h('span', { class: 'hd-frame-bar', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), img) : img;
+    const fig = h('figure', { class: 'md-figure' + (frame ? ` hd-figure-${frame}` : '') }, body, attrs.caption && h('figcaption', {}, attrs.caption));
     p.replaceWith(fig);
   });
 }
@@ -1206,13 +1244,18 @@ function contentListView(kind) {
       h('td', {}, h('a', { class: 'title-link', href: editHref(p) }, p.title), h('div', { class: 'muted small' }, p.error ? '⚠ ' + p.error : 'content/' + p.path)),
       kind === 'post' && h('td', {}, statusPill(p)),
       kind === 'post' && h('td', { class: 'muted' }, fmtDate(p.date)),
+      showViews() && viewsCell(p),
       h('td', {}, kind === 'post' ? p.tags.map(t => h('span', { class: 'minitag' }, '#' + t)) : h('span', { class: 'muted' }, p.layout || 'default')),
       h('td', { style: 'text-align:right;white-space:nowrap' },
         viewOnSite(p.url),
         h('a', { class: 'btn small', href: editHref(p) }, 'Edit'), ' ',
         h('button', { class: 'btn small danger', onclick: () => deleteContent(p, () => routes[kind === 'post' ? 'posts' : 'pages']()) }, 'Delete')))));
+      headRow.replaceChildren(...[h('th', { class: 'check-cell' }, selectAll), sortTh('title', 'Title'), isPost && [h('th', {}, 'Status'), sortTh('date', 'Date')],
+        showViews() && sortTh('views', 'Views', { class: 'num', title: 'Views on the live site: the same number as the eye on the post (starting number plus the live counter)' }),
+        h('th', {}, isPost ? 'Tags' : 'Layout'), h('th')].flat().filter(Boolean));
       updateBulk();
     };
+    const headRow = h('tr');
     body.append(h('div', { class: 'card' },
       tabBar,
       h('div', { class: 'list-tools' },
@@ -1226,18 +1269,13 @@ function contentListView(kind) {
 routes.posts = contentListView('post');
 routes.pages = contentListView('page');
 
-      showViews() && viewsCell(p),
 async function deleteContent(p, after) {
   if (!confirm(`Delete "${p.title}"?\n\nIt is moved to the trash folder in the HugoDesk folder, so you can still get it back.`)) return;
   try { const r = await api('POST', '/api/content/delete', { path: p.path }); state.content = null; toast('Moved to ' + r.movedTo); after?.(); }
   catch (e) { fail(e); }
 }
-      headRow.replaceChildren(...[h('th', { class: 'check-cell' }, selectAll), sortTh('title', 'Title'), isPost && [h('th', {}, 'Status'), sortTh('date', 'Date')],
-        showViews() && sortTh('views', 'Views', { class: 'num', title: 'Views on the live site: the same number as the eye on the post (starting number plus the live counter)' }),
-        h('th', {}, isPost ? 'Tags' : 'Layout'), h('th')].flat().filter(Boolean));
 
 // ---------- Post / page editor
-    const headRow = h('tr');
 const SEO_FIELDS = ['description', 'keyphrase', 'seoTitle', 'ogImage', 'canonical', 'noindex', 'sitemap', 'lastmod'];
 // beacon preset: the fields its theme reads. Generic: only Hugo's own fields get a special editor; the rest shows under "Other front matter".
 const BEACON_POST_FIELDS = ['title', 'date', 'draft', 'slug', 'tags', 'description', 'image', 'imageAlt', 'imageCaption', 'toc', 'tocSidebar', 'author', 'sidebar', 'searchExclude', 'aliases', ...SEO_FIELDS];
@@ -1865,27 +1903,31 @@ routes.edit = async params => {
 
   // Paste (Ctrl+V) or drag an image into the editor: it is saved in the post's own folder and inserted here
   const IMAGE_FILE = /^image\/(png|jpe?g|gif|webp|svg\+xml|avif)$/;
-  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
+  // Each image first asks for its file name, title, caption and alt text; only then is it saved, always as WebP
+  // (PNG and JPEG; GIF and SVG stay as they are, so animations and drawings keep working).
   function addImageFiles(files) {
     files = files.filter(f => IMAGE_FILE.test(f.type));
     if (!files.length) return false;
-    // Screenshots from the clipboard are all called image.png: give them a readable, unique name
     const ext = f => ({ jpeg: 'jpg', 'svg+xml': 'svg' })[f.type.split('/')[1]] || f.type.split('/')[1] || 'png';
-    files = files.map((f, i) => !f.name || /^image\.\w+$/i.test(f.name)
-      ? new File([f], `screenshot-${stamp()}${files.length > 1 ? '-' + (i + 1) : ''}.${ext(f)}`, { type: f.type })
-      : f);
     (async () => {
-      try {
-        toast(files.length > 1 ? `Saving ${files.length} images in the post folder…` : 'Saving the image in the post folder…');
-        const saved = await uploadFiles(files, { bundlePath: fieldCtx.uploadPath });
-        fieldCtx.onUpload(saved.at(-1).path);
-        for (const r of saved) {
-          const md = await imageDetails(r.name, previewUrl(r.name, fieldCtx.bundleDir));
-          if (md) insertImage(md);
-          else toast(`${r.name} is saved in the post folder. Insert it later with the Image button.`);
-        }
-        textarea.focus();
-      } catch (e) { fail(e); }
+      let last = null;
+      for (const f of files) {
+        const local = URL.createObjectURL(f);
+        try {
+          const keepsType = /gif|svg|avif/.test(f.type);
+          // A real file name (dragged from a folder) is suggested; clipboard screenshots are all called image.png
+          const suggest = f.name && !/^image\.\w+$/i.test(f.name) ? slugifyText(f.name.replace(/\.\w+$/, '')) : '';
+          const d = await imageDetails('', local, { askName: true, ext: keepsType ? ext(f) : 'webp', suggest });
+          if (!d) continue;
+          toast('Saving the image in the post folder…');
+          const file = new File([f], `${d.name}.${ext(f)}`, { type: f.type });
+          const [r] = await uploadFiles([file], { bundlePath: fieldCtx.uploadPath, optimize: 'webp-always' });
+          last = r;
+          insertImage(imageMarkdown(r.name, d));
+        } catch (e) { fail(e); break; } finally { URL.revokeObjectURL(local); }
+      }
+      if (last) fieldCtx.onUpload(last.path);
+      textarea.focus();
     })();
     return true;
   }
@@ -1988,7 +2030,7 @@ routes.edit = async params => {
     // Generic Hugo post: Hugo's own front matter fields. Theme-specific fields appear under "Other front matter".
     side.push(card('Publishing', renderFields([
       { key: 'draft', label: 'Published (visible on the live site)', type: 'bool', invert: true, help: 'Unpublished posts are drafts: visible in the preview only.' },
-      { key: 'date', label: 'Publish date', type: 'datetime', help: 'A future date schedules the post (Hugo builds it once the date has passed).' },
+      { key: 'date', label: 'Publish date', type: 'datetime', today: true, help: 'A future date schedules the post (Hugo builds it once the date has passed).' },
       { key: 'slug', label: 'URL slug', help: 'Last part of the URL. Lowercase, dashes between words.' },
     ], fm, fieldCtx)));
     side.push(card('Taxonomies', renderFields([
@@ -2012,7 +2054,7 @@ routes.edit = async params => {
   if (kind === 'post' && isBeacon()) {
     side.push(card('Publishing', renderFields([
       { key: 'draft', label: 'Published (visible on the live site)', type: 'bool', invert: true, help: 'Unpublished posts are drafts: visible in the preview only.' },
-      { key: 'date', label: 'Publish date', type: 'datetime', help: 'Used in the URL (/year/month/day/slug/). A future date schedules the post.' },
+      { key: 'date', label: 'Publish date', type: 'datetime', today: true, help: 'Used in the URL (/year/month/day/slug/). A future date schedules the post.' },
       { key: 'slug', label: 'URL slug', help: 'Last part of the URL. Lowercase, dashes between words.' },
     ], fm, fieldCtx)));
     side.push(card('Tags', renderFields([

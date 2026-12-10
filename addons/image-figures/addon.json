@@ -4,7 +4,7 @@
   "group": "Content",
   "order": 30,
   "description": "Images in posts are centred (at most 75% wide), get an optional caption, and open larger when clicked.",
-  "details": "Installs an image template (layouts/_markup/render-image.html) and a small lightbox script. Write a caption on the line under the image: {caption=\"…\"}. Large images get a lighter WebP copy automatically.",
+  "details": "Installs an image template (layouts/_markup/render-image.html) and a small lightbox script. Write a caption on the line under the image: {caption=\"…\"}. Add frame=\"phone\", \"tablet\", \"browser\" or \"border\" to draw a device or window around it. Large images get a lighter WebP copy automatically.",
   "files": ["layouts/_markup/render-image.html"],
   "css": "addon.css",
   "js": "addon.js",
@@ -14,7 +14,7 @@
     "markup.goldmark.parser.wrapStandAloneImageWithinParagraph": false
   },
   "manage": [
-    {"href": "#/posts", "label": "Posts", "note": "fill in Caption when you insert an image in the editor"}
+    {"href": "#/posts", "label": "Posts", "note": "fill in Caption and Frame when you insert an image in the editor"}
   ],
   "detect": {
     "theme": ["layouts/_markup/render-image.html", "layouts/_default/_markup/render-image.html"],

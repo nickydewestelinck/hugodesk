@@ -7,6 +7,8 @@
   - Alternative text: read by screen readers and search engines.
   - Title (optional): tooltip, and heading in the enlarged view.
   - The {caption="…"} line (optional, directly under the image) shows a caption.
+  - frame="phone" | "tablet" | "browser" | "border" in that line draws a device or window around the image:
+      {caption="The app on iOS" frame="phone"}
   - Looks for the image next to the post (page bundle), then in assets/, else uses the address as-is.
   - Large images get a WebP copy of at most 1920 px wide.
   - Click to enlarge (lightbox). Add #nolightbox to the address to skip it: ![Logo](logo.png#nolightbox)
@@ -18,6 +20,8 @@
 {{- $alt := .PlainText }}
 {{- $title := .Title }}
 {{- $caption := index .Attributes "caption" | default "" }}
+{{- $frame := index .Attributes "frame" | default "" | lower }}
+{{- if not (in (slice "phone" "tablet" "browser" "border") $frame) }}{{ $frame = "" }}{{ end }}
 {{- $width := "" }}{{ $height := "" }}
 {{- if not $u.IsAbs }}
   {{- $path := strings.TrimPrefix "./" $u.Path }}
@@ -37,10 +41,12 @@
   (cond (ne $title "") (printf ` title="%s"` ($title | htmlEscape)) "")
   (cond (ne (printf "%v" $width) "") (printf ` width="%v" height="%v"` $width $height) "") }}
 {{- if .IsBlock -}}
-<figure class="hd-figure">
+<figure class="hd-figure{{ with $frame }} hd-figure-{{ . }}{{ end }}">
+  {{- with $frame }}<div class="hd-frame hd-frame-{{ . }}">{{ if eq . "browser" }}<span class="hd-frame-bar" aria-hidden="true"><i></i><i></i><i></i></span>{{ end }}{{ end }}
   {{- if $noLightbox }}{{ $img | safeHTML }}{{ else -}}
   <a class="hd-zoom" href="{{ $src }}" data-hd-lightbox{{ with $title }} data-title="{{ . }}"{{ end }}{{ with $caption }} data-caption="{{ . }}"{{ end }} aria-label="Open image: {{ $alt | default "enlarge" }}">{{ $img | safeHTML }}</a>
   {{- end }}
+  {{- with $frame }}</div>{{ end }}
   {{- with $caption }}<figcaption>{{ . }}</figcaption>{{ end -}}
 </figure>
 {{- else -}}

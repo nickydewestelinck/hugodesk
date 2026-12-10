@@ -52,7 +52,7 @@ Close the HugoDesk window when you're done; HugoDesk stops by itself.
 | **Code blocks** | Pick the language (PowerShell, JSON, Bash, YAML…) from a menu; the preview shows it in editor colours with line numbers. |
 | **Links** | Add a link with its address and text in a small dialog, and choose to open it in a new tab (with the Links in a new tab add-on). |
 | **Link cards** | Paste a link and turn it into a card with the page's image, title and description (with the Link cards add-on). |
-| **Drafts and scheduling** | Keep posts as drafts until they're ready, or set a future date to publish them later. |
+| **Drafts and scheduling** | Keep posts as drafts until they're ready, or set a future date to publish them later. The Today button next to the publish date sets it to now. |
 | **SEO help** | A checklist, a Google preview and a social media preview help your posts get found and shared. |
 | **Posts and pages lists** | Tabs for Published, Drafts, Scheduled, All posts and Pages, with search. Tick several posts to publish, unpublish or delete them at once. |
 | **Safe deleting** | Deleted posts, pages and images go to a trash folder, so you can always get them back. |
@@ -88,7 +88,7 @@ your theme* and is left alone, a feature your website already has its own versio
 | **Code blocks** | Code with colours, line numbers, a language label and a Copy button. |
 | **Link cards** | Links shown as attractive cards. |
 | **Links in a new tab** | Tick *Open in a new tab* when you add a link, so visitors keep your page open. |
-| **Images & captions** | Centred images with captions; click to see them larger. |
+| **Images & captions** | Centred images with captions and an optional frame (phone, tablet, browser window, border); click to see them larger. |
 | **Sidebar** | About me, your recommended websites (with a page listing all of them) and your latest posts. A long post can show just its table of contents in the sidebar, highlighting where the reader is. |
 | **Top bar** | A slim bar above your site with the date and time, a few links, a message and your social media icons. |
 | **Speaking page** | Your talks, upcoming and past, with slides and recordings, and buttons to your Sessionize and run.events speaker profiles. |

@@ -72,7 +72,7 @@ function run(cmd, args, { cwd, timeout = 300_000 } = {}) {
  * { renames: Map(oldName -> newName), before, after, changed, notes: [] }. Never throws: on any problem
  * the files are simply left as they were and a note explains why.
  */
-export async function optimizeImages(dir, files, { workDir, hugo = 'hugo', keepTemp = false, webp = false } = {}) {
+export async function optimizeImages(dir, files, { workDir, hugo = 'hugo', keepTemp = false, webp = false, alwaysWebp = false } = {}) {
   const result = { renames: new Map(), before: 0, after: 0, changed: 0, notes: [] };
   const list = [...new Set(files)].filter(f => CANDIDATE.test(f));
   if (!list.length) return result;
@@ -106,7 +106,8 @@ export async function optimizeImages(dir, files, { workDir, hugo = 'hugo', keepT
       const outFile = path.join(tmp, 'public', decodeURIComponent(e.out.replace(/^\//, '')));
       const size = (await fsp.stat(outFile)).size;
       // Conversions are needed, resizes always help; a re-encode must really pay off (WebP: 20%, JPEG: 10%)
-      const keep = e.why === 'converted' || e.why === 'resized' ? true : size < orig * (e.why === 'webp' ? 0.8 : 0.9);
+      // alwaysWebp (images pasted into the editor): keep the WebP version even when it is hardly smaller
+      const keep = e.why === 'converted' || e.why === 'resized' || (alwaysWebp && e.why === 'webp') ? true : size < orig * (e.why === 'webp' ? 0.8 : 0.9);
       if (!keep) { result.after += orig; continue; }
       let target = name;
       const newExt = path.extname(outFile).toLowerCase();
@@ -137,14 +138,14 @@ export async function optimizeImages(dir, files, { workDir, hugo = 'hugo', keepT
  *   Pass 2: what was not converted is still resized above 2400px, JPEGs lose EXIF/GPS, BMP/TIFF become PNG.
  * Returns { renames: Map(old -> final name), before, after, changed, notes }.
  */
-export async function optimizePostImages(dir, files, { workDir, webp = true, hugo } = {}) {
+export async function optimizePostImages(dir, files, { workDir, webp = true, alwaysWebp = false, hugo } = {}) {
   const size = async list => { let s = 0; for (const f of list) s += (await fsp.stat(path.join(dir, f)).catch(() => ({ size: 0 }))).size; return s; };
   const candidates = [...new Set(files)].filter(f => CANDIDATE.test(f));
   const out = { renames: new Map(), before: await size(candidates), after: 0, changed: 0, notes: [] };
   let current = candidates;
   for (const pass of webp ? [true, false] : [false]) {
     const list = pass ? current : current.filter(f => !/\.webp$/i.test(f));
-    const r = await optimizeImages(dir, list, { workDir, hugo, webp: pass });
+    const r = await optimizeImages(dir, list, { workDir, hugo, webp: pass, alwaysWebp: pass && alwaysWebp });
     for (const [from, to] of r.renames) {
       // Follow chains (a.bmp -> a.png in pass 2 after nothing in pass 1) back to the original name
       const original = [...out.renames].find(([, v]) => v === from)?.[0] || from;

@@ -8,6 +8,27 @@
 .hd-zoom:hover img { box-shadow: var(--hd-shadow); }
 .hd-zoom:focus-visible { outline: 2px solid var(--hd-accent); outline-offset: 3px; }
 @media (max-width: 640px) { .hd-figure { max-width: 100%; } }
+/* Frames: {frame="phone|tablet|browser|border"} on the line under the image */
+.hd-frame { position: relative; margin: 0 auto; width: fit-content; max-width: 100%; }
+.hd-frame img, .hd-frame .hd-zoom { border-radius: 0; }
+.hd-frame .hd-zoom:hover img { box-shadow: none; }
+.hd-frame-phone, .hd-frame-tablet { background: #1b1c1f; box-shadow: 0 0 0 2px #3a3b40, 0 14px 34px rgb(0 0 0 / .28); }
+.hd-frame-phone { padding: 30px 11px; border-radius: 38px; }
+.hd-figure-phone { max-width: min(320px, 100%); }
+.hd-frame-phone::before { content: ""; position: absolute; top: 12px; left: 50%; width: 56px; height: 6px; margin-left: -28px; border-radius: 6px; background: #3a3b40; }
+.hd-frame-phone::after { content: ""; position: absolute; bottom: 10px; left: 50%; width: 90px; height: 5px; margin-left: -45px; border-radius: 5px; background: #55565c; }
+.hd-frame-phone img, .hd-frame-phone .hd-zoom { border-radius: 6px; }
+.hd-frame-tablet { padding: 22px; border-radius: 26px; }
+.hd-figure-tablet { max-width: min(620px, 100%); }
+.hd-frame-tablet::before { content: ""; position: absolute; top: 8px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #3a3b40; }
+.hd-frame-tablet img, .hd-frame-tablet .hd-zoom { border-radius: 4px; }
+.hd-frame-browser { border: 1px solid var(--hd-border, #d0d4da); border-radius: 10px; overflow: hidden; background: var(--hd-surface, #fff); box-shadow: var(--hd-shadow, 0 8px 24px rgb(0 0 0 / .12)); }
+.hd-figure-browser { max-width: 100%; }
+.hd-frame-bar { display: flex; gap: 6px; padding: 9px 12px; background: var(--hd-surface-2, #eef0f3); border-bottom: 1px solid var(--hd-border, #d0d4da); }
+.hd-frame-bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.hd-frame-bar i:nth-child(2) { background: #febc2e; }
+.hd-frame-bar i:nth-child(3) { background: #28c840; }
+.hd-frame-border { border: 1px solid var(--hd-border, #d0d4da); border-radius: 10px; overflow: hidden; box-shadow: var(--hd-shadow, 0 8px 24px rgb(0 0 0 / .12)); }
 /* Lightbox */
 .hd-lightbox { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 48px 16px; background: rgb(0 0 0 / .88); cursor: zoom-out; }
 .hd-lightbox[hidden] { display: none; }

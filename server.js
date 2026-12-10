@@ -1523,11 +1523,12 @@ const routes = {
       const file = await uniqueName(dir, name);
       await fsp.writeFile(file, buf);
       // Same treatment as the WordPress import: optimize=webp (default) stores it as WebP q90 when that is
-      // 20%+ smaller; webp and basic both resize above 2400px and remove camera data (EXIF/GPS). off = as uploaded.
+      // 20%+ smaller; webp-always (images pasted into the editor) always stores PNG/JPEG as WebP q90; webp and basic
+      // both resize above 2400px and remove camera data (EXIF/GPS). off = as uploaded.
       const mode = url.searchParams.get('optimize') || 'webp';
       let saved = path.basename(file), optimized = null;
       if (mode !== 'off') {
-        const o = await optimizePostImages(dir, [saved], { workDir: WORK_DIR, webp: mode === 'webp' });
+        const o = await optimizePostImages(dir, [saved], { workDir: WORK_DIR, webp: mode === 'webp' || mode === 'webp-always', alwaysWebp: mode === 'webp-always' });
         saved = o.renames.get(saved) || saved;
         if (o.changed) optimized = { before: o.before, after: o.after, webp: /\.webp$/i.test(saved) && !/\.webp$/i.test(name) };
       }

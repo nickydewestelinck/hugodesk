@@ -337,6 +337,24 @@ pre.log { background: #0d1117; color: #c9d1d9; padding: 12px; border-radius: 6px
 .md-preview .md-figure { margin: 1em auto; width: fit-content; max-width: 75%; }
 .md-preview .md-figure > img { display: block; margin: 0 auto; }
 .md-preview .md-figure figcaption { font-size: 12.5px; color: var(--muted); margin-top: 6px; text-align: center; }
+/* Image frames, as the Images & captions add-on draws them on the site */
+.md-preview .hd-frame { position: relative; margin: 0 auto; width: fit-content; max-width: 100%; }
+.md-preview .hd-frame > img { display: block; max-width: 100%; margin: 0; }
+.md-preview .hd-frame-phone, .md-preview .hd-frame-tablet { background: #1b1c1f; box-shadow: 0 0 0 2px #3a3b40, 0 10px 24px rgb(0 0 0 / .25); }
+.md-preview .hd-frame-phone { padding: 24px 9px; border-radius: 30px; }
+.md-preview .md-figure.hd-figure-phone { max-width: min(260px, 100%); }
+.md-preview .hd-frame-phone::before { content: ""; position: absolute; top: 9px; left: 50%; width: 46px; height: 5px; margin-left: -23px; border-radius: 5px; background: #3a3b40; }
+.md-preview .hd-frame-phone::after { content: ""; position: absolute; bottom: 8px; left: 50%; width: 72px; height: 4px; margin-left: -36px; border-radius: 4px; background: #55565c; }
+.md-preview .hd-frame-phone > img { border-radius: 5px; }
+.md-preview .hd-frame-tablet { padding: 18px; border-radius: 22px; }
+.md-preview .md-figure.hd-figure-tablet { max-width: min(520px, 100%); }
+.md-preview .hd-frame-tablet::before { content: ""; position: absolute; top: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #3a3b40; }
+.md-preview .hd-frame-browser, .md-preview .hd-frame-border { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: 0 6px 18px rgb(0 0 0 / .12); }
+.md-preview .md-figure.hd-figure-browser { max-width: 100%; }
+.md-preview .hd-frame-bar { display: flex; gap: 5px; padding: 7px 10px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+.md-preview .hd-frame-bar i { width: 9px; height: 9px; border-radius: 50%; background: #ff5f57; }
+.md-preview .hd-frame-bar i:nth-child(2) { background: #febc2e; }
+.md-preview .hd-frame-bar i:nth-child(3) { background: #28c840; }
 /* Dragging an image over the post editor */
 .md-wrap textarea.drop-over { outline: 2px dashed var(--accent, #2563eb); outline-offset: -6px; background: color-mix(in srgb, var(--accent, #2563eb) 6%, transparent); }
 
