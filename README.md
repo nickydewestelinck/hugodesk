@@ -170,7 +170,8 @@ On Windows, three steps and no commands:
 
 1. **Download** HugoDesk: on this GitHub page, click **Code → Download ZIP**.
 2. **Unpack** the zip (right-click → **Extract All…**), next to your website's folder.
-3. **Start** it: right-click **`start-hugodesk.ps1`** → **Run with PowerShell**.
+3. **Start** it: right-click **`start-hugodesk.ps1`** → **Run with PowerShell**. Prefer a double-clickable `HugoDesk.exe`
+   with the logo? Run `launcher\build-launcher.ps1` once to make it; it starts the same script.
 
 The first start installs what HugoDesk needs: it offers to install Node.js when it's missing, and its system check
 installs Git with one click. Then choose your website on the welcome screen, and start writing.

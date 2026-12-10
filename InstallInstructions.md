@@ -124,7 +124,9 @@ Where to put it:
 ### 2. Start it
 
 Right-click **`start-hugodesk.ps1`** → **Run with PowerShell**. (Double-clicking a `.ps1` file opens it in Notepad
-instead; that's Windows' default.) A console window opens next to HugoDesk; leave it open. The script:
+instead; that's Windows' default.) Want a `HugoDesk.exe` with the HugoDesk logo to double-click instead? Run
+`.\launcher\build-launcher.ps1` once in PowerShell: it builds one with the C# compiler that is part of Windows, and the
+exe simply starts this script. A console window opens next to HugoDesk; leave it open. The script:
 
 - checks **Node.js** and offers to install it when it is missing or older than version 20 (with winget; Windows may
   ask for permission);

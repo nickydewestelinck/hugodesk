@@ -24,3 +24,7 @@ dist/
 
 # Maintenance mode settings (Tools → Maintenance mode)
 maintenance-settings.json
+
+# Launcher built by launcher/build-launcher.ps1 (not committed: unsigned exe)
+HugoDesk.exe
+launcher/hugodesk.ico
