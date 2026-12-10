@@ -1,4 +1,4 @@
-/* HugoDesk add-on: Styled boxes. Info / Warning / OK / Error boxes in posts (> [!INFO] … in Markdown).
+/* HugoDesk add-on: Styled boxes. Info / Note / Important / Warning / OK / Error boxes in posts (> [!INFO] … in Markdown).
    Uses the shared add-on colours (_base.css), so it follows the site's light and dark mode. */
 .callout {
   --c: #3b82f6;
@@ -10,6 +10,8 @@
   color: var(--hd-text);
 }
 .callout-info    { --c: #3b82f6; }
+.callout-note { --c: #64748b; }
+.callout-important { --c: #8b5cf6; }
 .callout-warning { --c: #f59e0b; }
 .callout-ok      { --c: #22c55e; }
 .callout-error   { --c: #ef4444; }

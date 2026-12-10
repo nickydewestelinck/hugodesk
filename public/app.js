@@ -7,10 +7,10 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const view = $('#view');
 
 // Styled boxes in the preview: "> [!INFO]" blockquotes, same as the site's render-blockquote.html
-const CALLOUT_KINDS = { info: 'info', note: 'info', important: 'info', warning: 'warning', warn: 'warning',
+const CALLOUT_KINDS = { info: 'info', note: 'note', important: 'important', warning: 'warning', warn: 'warning',
   ok: 'ok', success: 'ok', tip: 'ok', done: 'ok', error: 'error', danger: 'error', caution: 'error', fail: 'error' };
-const CALLOUT_LABELS = { info: 'Info', warning: 'Warning', ok: 'OK', error: 'Error' };
-const CALLOUT_ICONS = { info: 'M12 11v6M12 7.5h.01', warning: 'M12 6.5v7M12 17.5h.01', ok: 'M6.5 12.5l3.5 3.5 7.5-8', error: 'M7.5 7.5l9 9M16.5 7.5l-9 9' };
+const CALLOUT_LABELS = { info: 'Info', note: 'Note', important: 'Important', warning: 'Warning', ok: 'OK', error: 'Error' };
+const CALLOUT_ICONS = { info: 'M12 11v6M12 7.5h.01', note: 'M5.5 18.5l1-4 8.5-8.5a2 2 0 012.8 2.8l-8.5 8.5-3.8 1.2zM13.5 7.5l3 3', important: 'M7.5 19V5.5M7.5 5.5h9l-2.2 3.25 2.2 3.25h-9', warning: 'M12 6.5v7M12 17.5h.01', ok: 'M6.5 12.5l3.5 3.5 7.5-8', error: 'M7.5 7.5l9 9M16.5 7.5l-9 9' };
 function renderCallouts(root) {
   root.querySelectorAll('blockquote').forEach(bq => {
     const p = bq.firstElementChild;
@@ -2009,7 +2009,7 @@ routes.edit = async params => {
     }),
     tbi('table', 'Table', 'Table', () => insert('\n| Column | Column |\n|--------|--------|\n| Value  | Value  |\n')),
     // Styled boxes: built into Beacon, or the Styled boxes add-on (active, or the theme has it built in)
-    (isBeacon() || editorHas('styledBoxes')) && h('select', { class: 'md-callout-pick', title: 'Insert a styled box (Info, Warning, OK, Error)', onchange: e => {
+    (isBeacon() || editorHas('styledBoxes')) && h('select', { class: 'md-callout-pick', title: 'Insert a styled box (Info, Note, Important, Warning, OK, Error)', onchange: e => {
       const type = e.target.value; e.target.value = '';
       if (!type) return;
       const { selectionStart: s, selectionEnd: en, value } = textarea;
@@ -2017,7 +2017,7 @@ routes.edit = async params => {
       insert(`\n> [!${type}]\n` + text.split('\n').map(l => '> ' + l).join('\n') + '\n\n');
     } },
       h('option', { value: '' }, 'Box…'),
-      ...['INFO', 'WARNING', 'OK', 'ERROR'].map(t => h('option', { value: t }, t[0] + t.slice(1).toLowerCase()))),
+      ...['INFO', 'NOTE', 'IMPORTANT', 'WARNING', 'OK', 'ERROR'].map(t => h('option', { value: t }, t[0] + t.slice(1).toLowerCase()))),
       tbi('find', 'Find & Replace', 'Find & Replace (Ctrl+F, Ctrl+H)', () => (fr.open ? (findInput.focus(), findInput.select()) : openFind()))),
     h('div', { class: 'md-toolbar-row md-toolbar-row2' },
       kind === 'post' && webpToggle(),

@@ -314,6 +314,8 @@ pre.log { background: #0d1117; color: #c9d1d9; padding: 12px; border-radius: 6px
   background: color-mix(in srgb, var(--c) 6%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 18%, var(--border));
   border-left: 5px solid var(--c); border-radius: 8px; }
 .md-preview .callout-info { --c: #3b82f6; }
+.md-preview .callout-note { --c: #64748b; }
+.md-preview .callout-important { --c: #8b5cf6; }
 .md-preview .callout-warning { --c: #f59e0b; }
 .md-preview .callout-ok { --c: #22c55e; }
 .md-preview .callout-error { --c: #ef4444; }
